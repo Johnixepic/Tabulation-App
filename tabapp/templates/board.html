@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="brandbar">
+  {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
+  <div>
+    <h1>{{ brand.pageant_name }}</h1>
+    <p class="slogan">{{ brand.slogan|default:"" }} &nbsp;<span id="live" class="muted"><span class="live-dot"></span> waiting</span></p>
+  </div>
+</div>
+<div class="wrap">
+  {% if rounds %}
+  <table>
+    <thead><tr><th>#</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
+    <tbody id="board">
+      <tr><td colspan="100%" class="muted">Loading…</td></tr>
+    </tbody>
+  </table>
+  {% else %}
+  <div class="card muted">No rounds configured.</div>
+  {% endif %}
+</div>
+<script src="{% static 'tabapp/js/board.js' %}"></script>
+{% endblock %}

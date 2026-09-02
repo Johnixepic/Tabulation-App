@@ -1,0 +1,85 @@
+/* Local Tabulation — self-contained theme (zero external CDNs; LAN-safe).
+   Colors are CSS custom properties from the brand palette, so editing the
+   palette in admin (or via MCP) live-recolors every screen. */
+
+:root {
+  --primary: #1f6feb;
+  --accent: #f97316;
+  --bg: #0b1020;
+  --surface: #141b2e;
+  --surface-2: #1c2740;
+  --text: #e6edf7;
+  --muted: #9fb0cc;
+  --border: #2a3a5c;
+  --good: #3fb950;
+  --bad: #f85149;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+a { color: var(--primary); }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: clamp(12px, 3vw, 40px); }
+.brandbar { display: flex; align-items: center; gap: 16px; padding: 16px clamp(12px,3vw,24px);
+  border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+.brandbar h1 { font-size: clamp(18px, 3.2vw, 26px); margin: 0; }
+.brandbar .slogan { color: var(--muted); font-size: 14px; margin: 0; }
+.brandlogo { max-height: 54px; max-width: 160px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 16px 0; }
+.grid { display: grid; gap: 16px; }
+@media (min-width: 720px) { .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3,1fr); } }
+
+label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+input[type=text], input[type=email], input[type=password], input[type=number], select {
+  width: 100%; padding: 14px 16px; font-size: clamp(16px, 2.4vw, 20px);
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; }
+input:focus, select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+
+.btn { display: inline-block; cursor: pointer; border: none; border-radius: 8px; font-weight: 600;
+  padding: 14px 22px; font-size: clamp(15px, 2.2vw, 18px); text-decoration: none; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-accent { background: var(--accent); color: #1a1107; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--bad); color: white; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+table { width: 100%; border-collapse: collapse; font-size: clamp(13px, 2vw, 17px); }
+th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; }
+td.rank { font-weight: 700; color: var(--accent); }
+tr.leader td { background: rgba(249,115,22,.12); }
+
+.muted { color: var(--muted); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2);
+  border: 1px solid var(--border); color: var(--muted); }
+.pill.on { color: var(--good); border-color: var(--good); }
+.pill.off { color: var(--bad); border-color: var(--bad); }
+
+.msg { padding: 10px 14px; border-radius: 8px; margin: 8px 0; }
+.msg.error { background: rgba(248,81,73,.15); border: 1px solid var(--bad); color: var(--bad); }
+.msg.ok { background: rgba(63,185,80,.15); border: 1px solid var(--good); color: var(--good); }
+
+/* Live indicator */
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.live-dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); animation: pulse 1.6s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Score input grid for judges */
+.score-cell { display: flex; align-items: center; gap: 8px; }
+.score-input { width: 90px; text-align: right; }
+.status { position: fixed; bottom: 16px; right: 16px; padding: 12px 18px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; z-index: 20; }
+.status.ok { border-color: var(--good); color: var(--good); }
+.status.err { border-color: var(--bad); color: var(--bad); }
+
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px; }

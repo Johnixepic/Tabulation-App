@@ -1,0 +1,138 @@
+"""Data model for the Local Tabulation app.
+
+Scoring model (from Miss Totolan.xlsx):
+  - Each Round has its own max_score (e.g. Talent=10, Interview=30, Swimsuit/Gown=25).
+  - A round score = mean of valid judge inputs for a candidate in that round.
+  - Grand total = sum of the five round averages; rank descending.
+
+Live-board concurrency: writes are append-only + idempotent (unique round/candidate/judge);
+aggregates are recomputed from the Score log so reads never scan it under load.
+"""
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.utils import timezone
+
+
+class User(AbstractUser):
+    """admin (full control) or judge (unique, named, scoreable)."""
+
+    ROLE_ADMIN = "admin"
+    ROLEJudge = "judge"
+    ROLE_CHOICES = [
+        (ROLE_ADMIN, "Admin"),
+        ("judge", "Judge"),
+    ]
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_JUDGE)
+
+    def is_admin(self):
+        return self.role == self.ROLE_ADMIN
+
+
+
+
+class Brand(models.Model):
+    """Singleton: per-event branding + board visibility. Admin-configurable."""
+
+    def default_palette(self):
+        return {
+            "primary": "#1f6feb",
+            "accent": "#f97316",
+            "bg": "#0b1020",
+            "surface": "#141b2e",
+            "text": "#e6edf7",
+        }
+
+    palette = models.JSONField(default=default_palette)
+    pageant_name = models.CharField(max_length=120, default="Pageant Tabulation")
+    slogan = models.CharField(max_length=200, blank=True)
+    logo = models.ImageField(upload_to="brand/", blank=True, null=True)
+
+    board_public = models.BooleanField(
+        default=False,
+        help_text="If off, only staff/admin may view the live board.",
+    )
+
+    class Meta:
+        verbose_name = "Brand settings"
+        verbose_name_plural = "Brand settings"
+
+    def __str__(self):
+        return self.pageant_name or "Brand"
+
+
+class Candidate(models.Model):
+    number = models.PositiveIntegerField(unique=True)
+    name = models.CharField(max_length=150)
+    email = models.EmailField(blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["number"]
+
+    def __str__(self):
+        return f"{self.number}. {self.name}"
+
+
+class Round(models.Model):
+    name = models.CharField(max_length=100)
+    max_score = models.PositiveIntegerField(default=100)
+    order = models.PositiveIntegerField(default=0)
+    finalized = models.BooleanField(default=False, help_text="Round locked; scores frozen.")
+
+    class Meta:
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Judge(models.Model):
+    """Unique named identity so every score is attributable."""
+
+    name = models.CharField(max_length=150)
+    email = models.EmailField(unique=True, help_text="Used to identify the judge for auditing.")
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.SET_NULL,
+        related_name="judge_profile",
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Score(models.Model):
+    """One valid input from one judge for one candidate in one round."""
+
+    round_field = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="scores")
+    candidate = models.ForeignKey(Candidate, on_delete=models.CASCADE, related_name="scores")
+    judge = models.ForeignKey(Judge, on_delete=models.CASCADE, related_name="scores")
+    value = models.DecimalField(max_digits=8, decimal_places=3)
+
+    # Audit trail: who/when last touched this exact input.
+    created_at = models.DateTimeField(default=timezone.now)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        # Enforce one input per judge/candidate/round -> idempotent writes.
+        unique_together = ("round_field", "candidate", "judge")
+
+    def __str__(self):
+        return f"{self.judge} -> {self.candidate} ({self.round_field.name})"
+
+
+class GrandTotalLog(models.Model):
+    """Snapshot of the leaderboard, recomputed on each score write / board refresh."""
+
+    computed_at = models.DateTimeField(default=timezone.now, unique=True)
+    data = models.JSONField()
+
+    class Meta:
+        ordering = ["-computed_at"]

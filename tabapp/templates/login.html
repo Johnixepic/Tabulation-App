@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap" style="min-height:90vh;display:flex;align-items:center;justify-content:center;">
+  <div class="card" style="width:min(420px,94vw);">
+    {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
+    <h1 style="text-align:center;margin:8px 0;">{{ brand.pageant_name }}</h1>
+    {% if brand.slogan %}<p class="muted" style="text-align:center;">{{ brand.slogan }}</p>{% endif %}
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      {% for msg in messages %}<div class="msg error">{{ msg }}</div>{% endfor %}
+      <label>Email</label>
+      <input type="email" name="username" autofocus required>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <button class="btn btn-primary" style="width:100%;margin-top:18px;" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
