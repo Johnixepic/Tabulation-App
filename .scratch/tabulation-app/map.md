@@ -41,3 +41,17 @@ A local, LAN-hosted Django application that replaces the `Miss Totolan.xlsx` pag
 - Anything internet/cloud-based (multi-region hosting, cloud rendering). LAN-local only.
 - Candidate video/photo management, ticketing, or public voting beyond the leaderboard.
 - Native mobile apps — a responsive web UI on mobile browsers covers judges.
+
+## Frontier (post-locked decisions)
+
+| # | Ticket | Priority | Description |
+|---|--------|----------|-------------|
+| 10 | `10-per-round-judge-assignment` | P0 | Add ManyToMany Judge→Round; guard score_submit |
+| 11 | `11-production-hardening` | P0 | Real SECRET_KEY + DEBUG=0 on server |
+| 12 | `12-lan-integration-test` | P0 | End-to-end test on real Windows server + tablets |
+| 13 | `13-data-export` | P1 | CSV export view + backup procedure |
+| 14 | `14-reset-scores-button` | P1 | Staff-only reset button on board page |
+| 15 | `15-mcp-server-dependency` | P1 | Document fastmcp install + run in README |
+| 16 | `16-django-test-suite` | P2 | Automated tests for scoring, locking, permissions |
+| 17 | `17-empty-state-board-ui` | P2 | "No scores yet" placeholder on live board |
+| 18 | `18-broadcast-debouncing` | P2 | Debounce WebSocket broadcasts 200ms after last write |
