@@ -4,15 +4,19 @@ Judges write via plain HTTP (idempotent). Whenever a score changes, views broadc
 the recomputed leaderboard to every device on the `board` channel group here.
 Uses the default InMemoryChannelLayer (one ASGI process — fine for LAN).
 """
-from channels.generic.websocket import AsyncJsonWebSocketConsumer
+from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
 CHANNEL_GROUP = "board"
 
 
-class BoardConsumer(AsyncJsonWebSocketConsumer):
+class BoardConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
+        # Only allow authenticated users to see the live board.
+        if not self.scope["user"].is_authenticated:
+            await self.close()
+            return
         self.group_name = CHANNEL_GROUP
         await self.channel_layer.group_add(self.group_name, self.channel)
         await self.accept()

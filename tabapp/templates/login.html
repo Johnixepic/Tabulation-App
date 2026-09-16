@@ -5,7 +5,7 @@
     {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
     <h1 style="text-align:center;margin:8px 0;">{{ brand.pageant_name }}</h1>
     {% if brand.slogan %}<p class="muted" style="text-align:center;">{{ brand.slogan }}</p>{% endif %}
-    <form method="post" action="{% url 'login' %}">
+    <form method="post" action="{% url 'tabapp:login' %}">
       {% csrf_token %}
       {% for msg in messages %}<div class="msg error">{{ msg }}</div>{% endfor %}
       <label>Email</label>

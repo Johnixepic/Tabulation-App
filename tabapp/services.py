@@ -31,13 +31,13 @@ def compute_leaderboard():
     for cand in active_candidates:
         avgs = _round_averages(cand)
         rounds_detail = []
-        grand_total = Decimal(0)
+        grand_total = 0.0
         for rnd in rounds:
             avg = avgs.get(rnd.id, Decimal(0))
             rounds_detail.append(
                 {"round": rnd.name, "avg": float(avg), "max": rnd.max_score}
             )
-            grand_total += avg
+            grand_total += float(avg)
         board.append(
             {
                 "candidate": cand.pk,

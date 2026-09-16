@@ -23,7 +23,7 @@ class User(AbstractUser):
         (ROLE_ADMIN, "Admin"),
         ("judge", "Judge"),
     ]
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_JUDGE)
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLEJudge)
 
     def is_admin(self):
         return self.role == self.ROLE_ADMIN
@@ -31,19 +31,25 @@ class User(AbstractUser):
 
 
 
+def _default_brand_palette():
+    """Serializable default palette for Brand.palette.
+
+    Lives at module scope so Django's migration serializer can emit it into a
+    migration file (a staticmethod / lambda cannot be serialized).
+    """
+    return {
+        "primary": "#1f6feb",
+        "accent": "#f97316",
+        "bg": "#0b1020",
+        "surface": "#141b2e",
+        "text": "#e6edf7",
+    }
+
+
 class Brand(models.Model):
     """Singleton: per-event branding + board visibility. Admin-configurable."""
 
-    def default_palette(self):
-        return {
-            "primary": "#1f6feb",
-            "accent": "#f97316",
-            "bg": "#0b1020",
-            "surface": "#141b2e",
-            "text": "#e6edf7",
-        }
-
-    palette = models.JSONField(default=default_palette)
+    palette = models.JSONField(default=_default_brand_palette)
     pageant_name = models.CharField(max_length=120, default="Pageant Tabulation")
     slogan = models.CharField(max_length=200, blank=True)
     logo = models.ImageField(upload_to="brand/", blank=True, null=True)

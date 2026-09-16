@@ -1,16 +1,14 @@
 """Views for the Local Tabulation app."""
 from django.contrib import messages as msgs
-from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
-from django.db.models import Avg
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, reverse, render
 
 from django.views.decorators.csrf import csrf_exempt
 from tabapp.models import Brand, Candidate, Judge, Round, Score
-from tabapp.services import compute_leaderboard, current_brand
+from tabapp.services import compute_leaderboard, current_brand, serialize_palette
 
 
 def index(request):
@@ -18,16 +16,15 @@ def index(request):
     if request.user.is_authenticated:
         if request.user.role == "admin":
             return redirect("tabapp:board")
-        return redirect("tabapp:score_home")
-    return redirect("login")
+        return redirect("tabapp:score-home")
+    return redirect("tabapp:login")
 
 
 class StaffOrJudgeLoginView(LoginView):
-    template_name = "tabapp/login.html"
+    template_name = "login.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        from tabapp.services import current_brand, serialize_palette
         brand = current_brand()
         ctx["brand"] = brand
         ctx["css_vars"] = serialize_palette(brand.palette)
@@ -35,15 +32,22 @@ class StaffOrJudgeLoginView(LoginView):
 
     def form_valid(self, form):
         resp = super().form_valid(form)
-        if not self.user.is_active:
+        if not form.get_user().is_active:
             msgs.error(self.request, "This account is disabled.")
         return resp
+
+    def get_success_url(self):
+        """Route by role after login: staff -> board, judges -> scoring."""
+        user = self.request.user
+        if user.is_authenticated and user.role == "admin":
+            return reverse("tabapp:board")
+        return reverse("tabapp:score-home")
 
 
 @login_required
 def logout_view(request):
     logout(request)
-    return redirect("login")
+    return redirect("tabapp:login")
 
 
 def brand_json(request):
@@ -66,8 +70,34 @@ def score_home(request):
     """Judge landing: pick a round to score."""
     rounds = list(Round.objects.all())
     return render(
-        request, "tabapp/score_home.html",
+        request, "score_home.html",
         {"rounds": rounds, "brand": current_brand()},
+    )
+
+
+@login_required
+def round_scores(request, round_id):
+    """Judge scoring screen for a single open round.
+
+    Shows every active candidate with their existing input prefilled (if any),
+    so a judge can resume without losing entered scores.
+    """
+    rnd = get_object_or_404(Round, pk=round_id)
+    if rnd.finalized:
+        msgs.warning(request, "This round is locked; no further scoring.")
+        return redirect("tabapp:score-home")
+
+    candidates = list(Candidate.objects.filter(active=True))
+    judge = getattr(request.user, "judge_profile", None)
+    values = {}
+    if judge:
+        for s in judge.scores.filter(round_field=rnd):
+            values[str(s.candidate_id)] = str(s.value)
+
+    return render(
+        request, "score_round.html",
+        {"round": rnd, "candidates": candidates, "values": values,
+         "brand": current_brand()},
     )
 
 
@@ -77,11 +107,11 @@ def board_view(request):
     brand = current_brand()
     if not (board_public := brand.board_public) and not request.user.is_staff:
         msgs.error(request, "The live board is staff-only.")
-        return redirect("login")
+        return redirect("tabapp:login")
     leaderboard = compute_leaderboard()
     rounds = list(Round.objects.all())
     return render(
-        request, "tabapp/board.html",
+        request, "board.html",
         {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
          "css_vars": serialize_palette(brand.palette)},
     )
@@ -120,6 +150,9 @@ def score_submit(request):
     except (Round.DoesNotExist, Candidate.DoesNotExist):
         return JsonResponse({"error": "invalid round/candidate"}, status=404)
 
+    if rnd.finalized:
+        return JsonResponse({"error": "round is locked"}, status=400)
+
     value_d = _to_decimal(value)
     if not (0 <= float(value_d) <= rnd.max_score):
         return JsonResponse({"error": "out of range"}, status=400)
@@ -132,8 +165,12 @@ def score_submit(request):
         )
         if not created and not _is_same(score.value, value_d):
             score.edited_at = timezone.now()
-            score.edited_by = request.user
-            score.save(update_fields=["value", "edited_at", "edited_by"])
+            # Only set edited_by when we have a real authenticated user.
+            if request.user.is_authenticated:
+                score.edited_by = request.user
+                score.save(update_fields=["value", "edited_at", "edited_by"])
+            else:
+                score.save(update_fields=["value"])
         is_new = created
 
     leaderboard = compute_leaderboard()
@@ -167,7 +204,10 @@ def _to_decimal(value):
 
 @login_required
 def finalize_round(request, round_id):
-    """Admin lock/unlock of a round's scores."""
+    """Admin-only: lock/unlock a round's scores."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
     rnd = Round.objects.get(pk=round_id)
     rnd.finalized = not rnd.finalized
     rnd.save(update_fields=["finalized"])

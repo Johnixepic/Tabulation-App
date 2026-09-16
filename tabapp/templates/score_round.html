@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load tabapp_tags %}
 {% block content %}
 <div class="brandbar">
   {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
@@ -13,7 +14,7 @@
         <td class="muted">{{ c.number }}</td>
         <td>{{ c.name }}</td>
         <td><input class="score-input" type="number" step="any" min="0" max="{{ round.max_score }}"
-            name="val" data-candidate="{{ c.pk }}" value="{{ values.c.pk|default:'' }}"></td>
+            name="val" data-candidate="{{ c.pk }}" value="{{ values|get_value:c.pk }}"></td>
       </tr>
       {% endfor %}
     </tbody>

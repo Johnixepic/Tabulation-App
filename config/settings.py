@@ -44,6 +44,22 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "tabapp" / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
@@ -54,12 +70,15 @@ DATABASES = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
         "OPTIONS": {
-            "init_commands": [
-                "PRAGMA journal_mode=WAL;",
-                "PRAGMA busy_timeout=5000;",
-                "PRAGMA synchronous=NORMAL;",
-                "PRAGMA foreign_keys=ON;",
-            ],
+            # Singular `init_command` is Django's supported hook (semicolon-separated SQL,
+        # executed via cursor.execute() after connect). Plural `init_commands` is not a
+        # recognized OPTIONS key and is passed straight to sqlite3.connect(), which crashes.
+        "init_command": (
+            "PRAGMA journal_mode=WAL; "
+            "PRAGMA busy_timeout=5000; "
+            "PRAGMA synchronous=NORMAL; "
+            "PRAGMA foreign_keys=ON;"
+        ),
         },
     }
 }
@@ -95,6 +114,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "tabapp.User"
+
+# The app owns its login route at /login/ (named "login"); use it as the auth redirect target.
+LOGIN_URL = "/login/"
 
 
 # Live board is staff-only (admin + staff may view). Board visibility setting lives in Brand.
