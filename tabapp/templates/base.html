@@ -8,6 +8,29 @@
   <link rel="stylesheet" href="{% static 'tabapp/css/style.css' %}">
 </head>
 <body>
-{% block content %}{% endblock %}
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
+      <span class="brand-name">{{ brand.pageant_name }}</span>
+    </div>
+    <div class="navbar-actions">
+      {% block navbar_actions %}{% endblock %}
+    </div>
+  </nav>
+
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        {% block sidebar_content %}{% endblock %}
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabulation App — User Manual</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 3rem 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        nav {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        nav h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        nav ul {
+            list-style: none;
+        }
+
+        nav li {
+            margin-bottom: 0.5rem;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            padding: 0.25rem 0;
+            display: inline-block;
+            transition: color 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        section h2 {
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        section h3 {
+            font-size: 1.3rem;
+            color: var(--text);
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        section p {
+            margin-bottom: 1rem;
+        }
+
+        .highlight {
+            background: #fef3c7;
+            border-left: 4px solid var(--warning);
+            padding: 1rem;
+            border-radius: 0 4px 4px 0;
+            margin: 1rem 0;
+        }
+
+        .info-box {
+            background: #dbeafe;
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 0 4px 4px 0;
+            margin: 1rem 0;
+        }
+
+        .warning-box {
+            background: #fee2e2;
+            border-left: 4px solid var(--danger);
+            padding: 1rem;
+            border-radius: 0 4px 4px 0;
+            margin: 1rem 0;
+        }
+
+        code {
+            background: #f1f5f9;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge-admin {
+            background: #dbeafe;
+            color: var(--primary);
+        }
+
+        .badge-judge {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header {
+                padding: 2rem 1rem;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            section {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Tabulation App User Manual</h1>
+            <p>LAN-hosted Pageant Scoring &amp; Real-Time Ranking System</p>
+        </header>
+
+        <nav>
+            <h2>Table of Contents</h2>
+            <ul>
+                <li><a href="#getting-started">1. Getting Started</a></li>
+                <li><a href="#admin-instructions">2. Admin Instructions</a></li>
+                <li><a href="#judge-instructions">3. Judge Instructions</a></li>
+                <li><a href="#api-usage">4. API Usage Examples</a></li>
+                <li><a href="#troubleshooting">5. Troubleshooting</a></li>
+            </ul>
+        </nav>
+
+        <section id="getting-started">
+            <h2>1. Getting Started</h2>
+            <p>The Tabulation App is a LAN-hosted Django application for scoring pageants in real time. Judges on the same network enter scores on their phones or laptops, and a live board ranks candidates instantly. No internet connection is required at runtime.</p>
+
+            <h3>System Requirements</h3>
+            <ul>
+                <li>Python 3.10+ on the server machine (Windows, Arch/Linux, etc.)</li>
+                <li>Django + Channels (installed from <code>requirements.txt</code>)</li>
+                <li>All judge devices must be on the same LAN as the server</li>
+            </ul>
+
+            <h3>Installation &amp; Setup</h3>
+            <pre><code># Create and activate virtual environment
+python -m venv .venv
+.venv\Scripts\activate.ps1    # Windows
+# or
+source .venv/bin/activate     # Linux/Mac
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Set up database
+python manage.py makemigrations
+python manage.py migrate
+
+# Create admin user
+python manage.py createsuperuser</code></pre>
+
+            <h3>Running the Server</h3>
+            <p>Start the server on the server machine, binding to all network interfaces so tablets and laptops can reach it:</p>
+            <pre><code>python manage.py runserver 0.0.0.0:2026</code></pre>
+            <p>Open <code>http://&lt;SERVER-LAN-IP&gt;:2026/</code> from any device on the same network.</p>
+
+            <div class="info-box">
+                <strong>Note:</strong> The server's LAN IP address is required for judge devices to connect. Find it with <code>ipconfig</code> (Windows) or <code>ip addr</code> (Linux).
+            </div>
+        </section>
+
+        <section id="admin-instructions">
+            <h2>2. Admin Instructions</h2>
+            <p>Admins have full control over the tabulation system. Log in using the hardcoded admin credentials or via the superuser account created during setup.</p>
+
+            <h3>Admin Credentials</h3>
+            <table>
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td>Username</td>
+                    <td><code>sencil.johnaris@cec.edu.ph</code></td>
+                </tr>
+                <tr>
+                    <td>Password</td>
+                    <td><code>SENCIL202410137</code></td>
+                </tr>
+            </table>
+
+            <h3>Admin Capabilities</h3>
+            <ul>
+                <li><strong>Contest Management</strong>: Create, edit, and configure contests with up to 5 rounds (Talent, Production, Interview, Swimsuit, Gown by default)</li>
+                <li><strong>Judge Assignment</strong>: Assign judges to specific rounds</li>
+                <li><strong>Competitor Management</strong>: Add and manage competitors with seed numbers</li>
+                <li><strong>Round Finalization</strong>: Finalize rounds to lock in scores (<code>/round/&lt;id&gt;/finalize/</code>)</li>
+                <li><strong>Brand Customization</strong>: Set the contest name, slogan, logo, and color palette (<code>/brand/</code>)</li>
+                <li><strong>Score Auditing</strong>: View the audit trail of all score changes (who changed what, when)</li>
+                <li><strong>Free-score Edits</strong>: Edit scores with submit confirmation</li>
+            </ul>
+
+            <h3>Admin Dashboard</h3>
+            <p>The admin dashboard provides a shared view accessible to all authenticated roles. Click the "Login as Admin" button to access admin-specific controls.</p>
+        </section>
+
+        <section id="judge-instructions">
+            <h2>3. Judge Instructions</h2>
+            <p>Judges enter scores for competitors during each round. The system calculates round averages and grand totals in real time.</p>
+
+            <h3>Scoring Rules</h3>
+            <ul>
+                <li>Each round score = <strong>mean</strong> of valid judge inputs</li>
+                <li>Grand total = <strong>sum</strong> of the five round averages</li>
+                <li>Candidates are ranked <strong>descending</strong> by grand total</li>
+            </ul>
+
+            <h3>Judge Workflow</h3>
+            <ol>
+                <li>Log in to the app using your judge credentials</li>
+                <li>Navigate to the scoring home page (<code>/score/home/</code>)</li>
+                <li>Select the current round (<code>/score/round/&lt;round_id&gt;/</code>)</li>
+                <li>Enter scores for each competitor</li>
+                <li>Submit scores (<code>/score/submit/</code>)</li>
+            </ol>
+
+            <h3>Live Leaderboard</h3>
+            <p>The live leaderboard (<code>/board/</code>) pushes updated rankings to every connected device via WebSockets. By default, it's staff-only but can be made public on the LAN.</p>
+
+            <div class="highlight">
+                <strong>Tip:</strong> Judges can access the shared dashboard without logging in first. The login prompt appears only when the "Login as Admin" button is clicked.
+            </div>
+        </section>
+
+        <section id="api-usage">
+            <h2>4. API Usage Examples</h2>
+            <p>The Tabulation App includes a Rust-based backend with RESTful API endpoints. All endpoints are under the <code>/api/</code> prefix.</p>
+
+            <h3>API Endpoints</h3>
+            <table>
+                <tr>
+                    <th>Method</th>
+                    <th>Endpoint</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/contests</code></td>
+                    <td>List all contests</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/contests/&lt;id&gt;</code></td>
+                    <td>Get contest details</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/rounds/&lt;id&gt;</code></td>
+                    <td>Get round details</td>
+                </tr>
+                <tr>
+                    <td>POST</td>
+                    <td><code>/api/rounds/&lt;round_id&gt;/competitors/&lt;competitor_id&gt;/score</code></td>
+                    <td>Submit a judge score (requires judge authentication + idempotency key)</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/contests/&lt;id&gt;/leaderboard.csv</code></td>
+                    <td>Export leaderboard as CSV</td>
+                </tr>
+            </table>
+
+            <h3>Example: Submitting a Score</h3>
+            <pre><code>POST /api/rounds/1/competitors/5/score
+Content-Type: application/json
+
+{
+  "score": 8.5,
+  "idempotency_key": "judge_1_competitor_5_round_1"
+}</code></pre>
+
+            <h3>Example: Getting Contest List</h3>
+            <pre><code>GET /api/contests</code></pre>
+            <pre><code>{
+  "contests": [
+    {
+      "id": 1,
+      "name": "Miss Totolan 2024",
+      "rounds": [
+        {"id": 1, "name": "Talent"},
+        {"id": 2, "name": "Production"},
+        {"id": 3, "name": "Interview"},
+        {"id": 4, "name": "Swimsuit"},
+        {"id": 5, "name": "Gown"}
+      ]
+    }
+  ]
+}</code></pre>
+
+            <h3>Example: CSV Leaderboard Export</h3>
+            <pre><code>GET /api/contests/1/leaderboard.csv</code></pre>
+            <p>Returns a CSV file with competitor rankings, round scores, and grand totals.</p>
+        </section>
+
+        <section id="troubleshooting">
+            <h2>5. Troubleshooting</h2>
+
+            <h3>Connection Issues</h3>
+            <div class="warning-box">
+                <strong>Problem:</strong> Judge devices cannot connect to the server.
+                <ul>
+                    <li>Verify all devices are on the <strong>same LAN</strong></li>
+                    <li>Check the server's LAN IP address (<code>ipconfig</code> or <code>ip addr</code>)</li>
+                    <li>Ensure the server is running: <code>python manage.py runserver 0.0.0.0:2026</code></li>
+                    <li>Firewall: allow port 2026 on the server machine</li>
+                </ul>
+            </div>
+
+            <h3>Authentication Problems</h3>
+            <div class="warning-box">
+                <strong>Problem:</strong> Login fails with hardcoded credentials.
+                <ul>
+                    <li>Verify the username: <code>sencil.johnaris@cec.edu.ph</code></li>
+                    <li>Verify the password: <code>SENCIL202410137</code></li>
+                    <li>If using superuser account, ensure it was created with <code>python manage.py createsuperuser</code></li>
+                </ul>
+            </div>
+
+            <h3>Score Not Appearing on Leaderboard</h3>
+            <ul>
+                <li>Check that the judge is assigned to the correct round</li>
+                <li>Verify the score was submitted via <code>/score/submit/</code></li>
+                <li>WebSocket connections may need refresh — try reloading the board page</li>
+                <li>Check the audit trail for the score entry</li>
+            </ul>
+
+            <h3>Rust Backend Build Issues</h3>
+            <div class="warning-box">
+                <strong>Problem:</strong> <code>cargo build</code> fails with network errors.
+                <ul>
+                    <li>Dependencies must be pre-cached or installed offline</li>
+                    <li>Ensure <code>Cargo.toml</code> dependencies are available in the offline cache</li>
+                    <li>Try building with: <code>cd tabulation_rust && cargo build --release</code></li>
+                </ul>
+            </div>
+
+            <h3>Common Error Messages</h3>
+            <table>
+                <tr>
+                    <th>Error</th>
+                    <th>Solution</th>
+                </tr>
+                <tr>
+                    <td>"Network unreachable"</td>
+                    <td>Pre-cache Cargo dependencies or ensure network access</td>
+                </tr>
+                <tr>
+                    <td>"AccessDenied"</td>
+                    <td>Judge not assigned to this round, or insufficient permissions</td>
+                </tr>
+                <tr>
+                    <td>"NotFound"</td>
+                    <td>Contest, round, or competitor ID does not exist</td>
+                </tr>
+            </table>
+
+            <h3>Support &amp; Additional Resources</h3>
+            <ul>
+                <li>Check <code>CODEBASE_REVIEW.md</code> for architecture details</li>
+                <li>Refer to <code>DESIGN_SPEC.md</code> for UI/UX guidelines</li>
+                <li>The MCP server supports AI-driven branding and theme customization</li>
+            </ul>
+        </section>
+
+        <footer>
+            <p>Tabulation App User Manual • Pageant Scoring System • Generated 2026</p>
+            <pFor questions or issues, refer to the project documentation in <code>/mnt/WorkDisk/1Projects/Tabulation App/</code></p>
+        </footer>
+    </div>
+</body>
+</html>

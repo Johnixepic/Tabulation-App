@@ -1,63 +1,22 @@
 {% extends "base.html" %}
 {% load tabapp_tags %}
+{% block navbar_actions %}
+  <span class="muted">Max {{ round.max_score }} · you, {{ request.user.username }}</span>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
+  <a href="{% url 'tabapp:score_home' %}" class="sidebar-link active">
+    <span>✍️</span> <span>Score Entry</span>
+  </a>
+{% endblock %}
+
 {% block content %}
-<div class="brandbar">
-  {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-  <div><h1>{{ round.name }}</h1><p class="slogan">Max {{ round.max_score }} &middot; you, {{ request.user.username }}</p></div>
-</div>
-<div class="wrap">
+<div class="main-content">
+  <h1 style="margin-bottom:20px;">{{ round.name }}</h1>
   <table>
     <thead><tr><th>#</th><th>Candidate</th><th>Your score (0–{{ round.max_score }})</th></tr></thead>
     <tbody id="scores">
-      {% for c in candidates %}
-      <tr data-candidate="{{ c.pk }}">
-        <td class="muted">{{ c.number }}</td>
-        <td>{{ c.name }}</td>
-        <td><input class="score-input" type="number" step="any" min="0" max="{{ round.max_score }}"
-            name="val" data-candidate="{{ c.pk }}" value="{{ values|get_value:c.pk }}"></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <div class="row" style="margin-top:18px;justify-content:flex-end;">
-    <a class="btn btn-ghost" href="{% url 'tabapp:score-home' %}">Cancel</a>
-    <button class="btn btn-accent" id="submitBtn">Review &amp; Submit</button>
-  </div>
-</div>
-<div class="status" id="status" style="display:none;"></div>
-<script>
-const ROUND = {{ round.id }};
-const MAX = {{ round.max_score }};
-const EMAIL = JSON.parse({{ request.user.email|safejson }});
-document.getElementById("submitBtn").addEventListener("click", async () => {
-  const status = document.getElementById("status");
-  const rows = [...document.querySelectorAll("#scores tr")];
-  const payload = [];
-  let ok = true;
-  for (const r of rows) {
-    const input = r.querySelector(".score-input");
-    if (!input || input.value === "") { ok = false; continue; }
-    const v = parseFloat(input.value);
-    if (isNaN(v) || v < 0 || v > MAX) { ok = false; continue; }
-    payload.push({ round: ROUND, candidate: parseInt(r.dataset.candidate), value: v });
-  }
-  if (!ok) { status.className = "status err"; status.textContent = "Please enter valid scores."; status.style.display = "block"; return; }
-
-  const summary = payload.map(p => `candidate #${p.candidate} = ${p.value}`).join("\n");
-  if (!confirm(`Review your scores before submitting:\n\n${summary}\n\nYou cannot easily change them after.`)) { return; }
-
-  status.className = "status"; status.textContent = "Submitting…"; status.style.display = "block";
-  let failed = false;
-  for (const p of payload) {
-    const res = await fetch("{% url 'tabapp:score-submit' %}", {
-      method: "POST",
-      headers: {"X-CSRFToken": document.querySelector("[name=csrf_token]")?.value || "", "Content-Type":"application/json"},
-      body: JSON.stringify({ ...p, judge_email: EMAIL })
-    });
-    if (!res.ok) failed = true;
-  }
-  status.className = failed ? "status err" : "status ok";
-  status.textContent = failed ? "Some scores failed." : "Scores submitted.";
-});
-</script>
-{% endblock %}
+      {% for c in candid

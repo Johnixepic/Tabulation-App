@@ -1,14 +1,23 @@
 {% extends "base.html" %}
 {% load static %}
+{% block navbar_actions %}
+  <span class="muted" id="live"><span class="live-dot"></span> waiting</span>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link active">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
+  <a href="{% url 'tabapp:score_home' %}" class="sidebar-link">
+    <span>✍️</span> <span>Score Entry</span>
+  </a>
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Admin</span>
+  </a>
+{% endblock %}
+
 {% block content %}
-<div class="brandbar">
-  {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-  <div>
-    <h1>{{ brand.pageant_name }}</h1>
-    <p class="slogan">{{ brand.slogan|default:"" }} &nbsp;<span id="live" class="muted"><span class="live-dot"></span> waiting</span></p>
-  </div>
-</div>
-<div class="wrap">
+<div class="main-content">
   {% if rounds %}
   <table>
     <thead><tr><th>#</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabulation App - Pageant Scoring</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span class="brand-name">🏆 Tabulation App</span>
+        </div>
+        <div class="navbar-actions">
+            <span id="backend-status"><span class="status-indicator status-offline"></span> Checking...</span>
+            <button id="login-as-admin-btn" class="btn btn-primary">Login as Admin</button>
+            <button id="login-as-judge-btn" class="btn btn-ghost">Login as Judge</button>
+        </div>
+    </nav>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        
+<aside class="sidebar">
+  <nav class="sidebar-nav">
+    <a href="#dashboard" class="sidebar-link active" id="nav-dashboard">
+      <span>🏠</span> <span>Dashboard</span>
+    </a>
+    <a href="#judges" class="sidebar-link" id="nav-judges">
+      <span>👥</span> <span>Judges</span>
+    </a>
+    <a href="#rounds" class="sidebar-link" id="nav-rounds">
+      <span>📋</span> <span>Rounds</span>
+    </a>
+    <a href="#candidates" class="sidebar-link" id="nav-candidates">
+      <span>🏆</span> <span>Candidates</span>
+    </a>
+    <a href="#settings" class="sidebar-link" id="nav-settings">
+      <span>⚙️</span> <span>Settings</span>
+    </a>
+  </nav>
+</aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Admin Login Panel -->
+            <div id="login-panel" class="card login-container">
+                <h2 class="card-header">Admin Login</h2>
+                <div class="form-group">
+                    <label for="admin-user">Username</label>
+                    <input type="text" id="admin-user" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="admin-pass">Password</label>
+                    <input type="password" id="admin-pass" placeholder="Enter password">
+                </div>
+                <div class="btn-group">
+                    <button id="login-btn" class="btn btn-primary">Login</button>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="admin-dashboard" class="hidden">
+                <div class="dashboard-header">
+                    <h1>Admin Dashboard</h1>
+                    <p class="muted">Manage your tabulation system</p>
+                    <button id="logout-btn" class="btn btn-danger">Logout</button>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid g3" style="margin: 24px 0;">
+                    <div class="card stat-card">
+                        <h3>Judges</h3>
+                        <p class="stat-value">0</p>
+                    </div>
+                    <div class="card stat-card">
+                        <h3>Rounds</h3>
+                        <p class="stat-value">0</p>
+                    </div>
+                    <div class="card stat-card">
+                        <h3>Candidates</h3>
+                        <p class="stat-value">0</p>
+                    </div>
+                </div>
+
+                <!-- Scoring Criteria Section -->
+                <div class="card">
+                    <h2 class="card-header">📋 Scoring Criteria</h2>
+                    <div class="form-group">
+                        <label for="criteria-name">Criteria Name</label>
+                        <input type="text" id="criteria-name" placeholder="e.g., Technique, Expression, Performance">
+                    </div>
+                    <div class="btn-group">
+                        <button id="add-criteria-btn" class="btn btn-primary">Add Criteria</button>
+                    </div>
+                    <div id="criteria-items"></div>
+                </div>
+            </div>
+        
+            <!-- Judge Interface -->
+            <div id="judge-interface" class="hidden">
+                <div class="dashboard-header">
+                    <h1>Judge Interface</h1>
+                    <p class="muted">Score competitors</p>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-header">Select Competitor</h2>
+                    <select id="competitor-select" class="form-control">
+                        <option value="">Select Competitor</option>
+                    </select>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-header">Scoring Criteria</h2>
+                    <div id="criteria-grid" class="criteria-grid"></div>
+                    <div class="btn-group">
+                        <button id="submit-score-btn" class="btn btn-primary">Submit Scores</button>
+                    </div>
+                </div>
+            </div>
+    </main>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

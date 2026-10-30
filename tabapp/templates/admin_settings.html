@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block navbar_actions %}
+  <button class="btn btn-ghost btn-sm" onclick="saveTheme()">Save Theme</button>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link active">
+    <span>⚙️</span> <span>Settings</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <h1 style="margin-bottom: 24px;">Settings & Theme</h1>
+
+  <!-- Theme Palette -->
+  <div class="card" style="margin-bottom: 24px;">
+    <h2>Color Palette</h2>
+    <p class="muted">Customize your dashboard colors</p>
+    
+    <div class="grid g2" style="margin-top: 16px;">
+      <!-- Pre-selected Palettes -->
+      <div>
+        <h3>Pre-selected Palettes</h3>
+        <div class="palette-grid">
+          <div class="palette-option" data-palette="default" style="background: linear-gradient(135deg, #1f6feb, #f97316);">
+            <span>Default</span>
+          </div>
+          <div class="palette-option" data-palette="dark" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+            <span>Dark</span>
+          </div>
+          <div class="palette-option" data-palette="green" style="background: linear-gradient(135deg, #2d5016, #4a7c2e);">
+            <span>Green</span>
+          </div>
+          <div class="palette-option" data-palette="purple" style="background: linear-gradient(135deg, #5b21b6, #7c3aed);">
+            <span>Purple</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Color Picker -->
+      <div>
+        <h3>Custom Colors</h3>
+        <div class="color-picker-group">
+          <label>Primary Color</label>
+          <input type="color" id="primary-color" value="#1f6feb" class="color-input">
+          
+          <label>Accent Color</label>
+          <input type="color" id="accent-color" value="#f97316" class="color-input">
+          
+          <label>Background</label>
+          <input type="color" id="bg-color" value="#0b1020" class="color-input">
+          
+          <label>Surface</label>
+          <input type="color" id="surface-color" value="#141b2e" class="color-input">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background Image -->
+  <div class="card">
+    <h2>Background Image</h2>
+    <p class="muted">Upload a background image for your dashboard</p>
+    
+    <div style="margin-top: 16px;">
+      <input type="file" id="background-upload" accept="image/*" class="file-input">
+      <button class="btn btn-primary" onclick="uploadBackground()">Upload</button>
+      {% if brand.background_image %}
+      <p class="muted" style="margin-top: 8px;">Current: {{ brand.background_image.name }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.palette-option {
+  padding: 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  color: white;
+  font-weight: 600;
+  transition: transform 0.2s;
+}
+.palette-option:hover {
+  transform: scale(1.05);
+}
+.color-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.color-input {
+  width: 100%;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.file-input {
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+}
+</style>
+
+<script>
+// Palette selection
+document.querySelectorAll('.palette-option').forEach(option => {
+  option.addEventListener('click', function() {
+    const palette = this.dataset.palette;
+    applyPalette(palette);
+  });
+});
+
+function applyPalette(palette) {
+  // Apply pre-selected palette colors
+  const colors = {
+    default: { primary: '#1f6feb', accent: '#f97316', bg: '#0b1020', surface: '#141b2e' },
+    dark: { primary: '#6366f1', accent: '#8b5cf6', bg: '#1a1a2e', surface: '#16213e' },
+    green: { primary: '#2d5016', accent: '#4a7c2e', bg: '#0a1f0a', surface: '#142914' },
+    purple: { primary: '#5b21b6', accent: '#7c3aed', bg: '#1e1b4b', surface: '#2e2a5e' }
+  };
+  
+  const c = colors[palette];
+  document.getElementById('primary-color').value = c.primary;
+  document.getElementById('accent-color').value = c.accent;
+  document.getElementById('bg-color').value = c.bg;
+  document.getElementById('surface-color').value = c.surface;
+  
+  // Update CSS variables
+  document.documentElement.style.setProperty('--primary', c.primary);
+  document.documentElement.style.setProperty('--accent', c.accent);
+  document.documentElement.style.setProperty('--bg', c.bg);
+  document.documentElement.style.setProperty('--surface', c.surface);
+}
+
+function saveTheme() {
+  // Save theme settings to server
+  const theme = {
+    primary: document.getElementById('primary-color').value,
+    accent: document.getElementById('accent-color').value,
+    bg: document.getElementById('bg-color').value,
+    surface: document.getElementById('surface-color').value
+  };
+  
+  fetch('{% url 'tabapp:save_theme' %}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(theme)
+  }).then(() => {
+    alert('Theme saved!');
+  });
+}
+
+function uploadBackground() {
+  const fileInput = document.getElementById('background-upload');
+  const file = fileInput.files[0];
+  if (!file) return;
+  
+  const formData = new FormData();
+  formData.append('background', file);
+  
+  fetch('{% url 'tabapp:upload_background' %}', {
+    method: 'POST',
+    body: formData
+  }).then(() => {
+    alert('Background uploaded!');
+  });
+}
+</script>

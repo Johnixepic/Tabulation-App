@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block navbar_actions %}
+  <div class="navbar-user">
+    <span class="user-avatar">{{ request.user.username|first|upper }}</span>
+    <span class="user-name">{{ request.user.username }}</span>
+    <a class="btn btn-ghost btn-sm" href="{% url 'tabapp:logout' %}">Logout</a>
+  </div>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link active">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Settings</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <!-- Dashboard Header -->
+  <div class="dashboard-header">
+    <h1>Admin Dashboard</h1>
+    <p class="muted">Manage your tabulation system</p>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid g3" style="margin: 24px 0;">
+    <div class="card stat-card">
+      <h3>Judges</h3>
+      <p class="stat-value">{{ judge_count|default:0 }}</p>
+    </div>
+    <div class="card stat-card">
+      <h3>Rounds</h3>
+      <p class="stat-value">{{ round_count|default:0 }}</p>
+    </div>
+    <div class="card stat-card">
+      <h3>Candidates</h3>
+      <p class="stat-value">{{ candidate_count|default:0 }}</p>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card">
+    <h2>Quick Actions</h2>
+    <div class="row">
+      <a href="{% url 'tabapp:admin_judges' %}" class="btn btn-primary">Manage Judges</a>
+      <a href="{% url 'tabapp:admin_rounds' %}" class="btn btn-accent">Manage Rounds</a>
+      <a href="{% url 'tabapp:admin_settings' %}" class="btn btn-ghost">Settings</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

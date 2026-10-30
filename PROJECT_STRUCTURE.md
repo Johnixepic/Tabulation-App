@@ -1,0 +1,227 @@
+# Project Structure — Module Map
+
+A detailed map of every module, what it does, and how it connects to the rest of the app.
+For agents that need to understand or modify specific parts of the codebase.
+
+---
+
+## Layer Overview
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                        Templates                            │
+│  base.html → board.html / score_home.html / score_round.html│
+│  login.html / (admin templates)                             │
+├─────────────────────────────────────────────────────────────┤
+│                         Views                             │
+│  index → StaffOrJudgeLoginView → score_home → round_scores │
+│  score_submit → board_view → finalize_round → brand_json   │
+├─────────────────────────────────────────────────────────────┤
+│                        Services                           │
+│  compute_leaderboard() — pure function, no HTTP side-effects│
+│  current_brand() / serialize_palette()                     │
+├─────────────────────────────────────────────────────────────┤
+│                        Models                             │
+│  User → Brand → Candidate → Round → Judge → Score         │
+├─────────────────────────────────────────────────────────────┤
+│                    Consumers + Broadcast                   │
+│  BoardConsumer (WebSocket) ← broadcast_board()            │
+├─────────────────────────────────────────────────────────────┤
+│                     MCP Server                            │
+│  branding_mcp.py — AI-facing tools for brand customization │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Module Details
+
+### `tabapp/models.py`
+
+**Responsibility:** All persistent data. Read this to understand the domain model.
+
+| Model | Fields | Key Behavior |
+|-------|--------|--------------|
+| `User` | extends AbstractUser; `role` (admin/judge) | `is_admin()` helper method |
+| `Brand` | palette (JSON), pageant_name, slogan, logo (ImageField), board_public | Singleton (pk=1); palette drives CSS variables live |
+| `Candidate` | number (unique), name, email, active | Ordered by number; inactive candidates excluded from leaderboard |
+| `Round` | name, max_score, order, finalized | `finalized=True` locks scoring; ordered by `order` field |
+| `Judge` | name, email | Named identity; scores are attributable to this record |
+| `Score` | judge (FK), candidate (FK), round_field (FK), value (Decimal), edited_at, edited_by | Unique constraint: `(round_field, candidate, judge)` — idempotent writes |
+
+**Note:** `GrandTotalLog` exists in the model but is dead code (no writer). Do not use it.
+
+---
+
+### `tabapp/services.py`
+
+**Responsibility:** Pure scoring logic. No HTTP, no ORM mutations.
+
+```python
+compute_leaderboard() -> list[dict]
+    # Returns: [{candidate, number, name, rounds: [{round, avg, max}], grand_total, rank}, ...]
+    # Sorted desc by grand_total; tie-break asc by number
+
+_round_averages(candidate) -> dict[int, Decimal]
+    # Internal: {round_id: mean_of_scores} — used by compute_leaderboard
+
+current_brand() -> Brand
+    # Returns Brand.objects.get(pk=1), creates default if missing
+
+serialize_palette(palette: dict) -> str
+    # Converts palette JSON to CSS variable string for template injection
+```
+
+**Rule:** When modifying scoring logic, edit only this file. Views and templates consume the output — they do not compute rankings themselves.
+
+---
+
+### `tabapp/views.py`
+
+**Responsibility:** HTTP request handling. Routes users, validates input, triggers broadcasts.
+
+| View | Method | Key Logic |
+|------|--------|-----------|
+| `index` | GET | Authenticated admin → board; judge → score_home; anonymous → login |
+| `StaffOrJudgeLoginView` | GET/POST | Custom login; routes by role after auth |
+| `logout_view` | GET | Clears session, redirects to login |
+| `brand_json` | GET | Public (no auth): returns palette + rounds for judge client JS |
+| `score_home` | GET | Lists open rounds for the logged-in judge |
+| `round_scores` | GET | Shows candidate scoring form for one round; prefills existing scores |
+| `score_submit` | POST | Validates round not finalized; upserts Score; calls `broadcast_board()` |
+| `board_view` | GET | Renders live leaderboard template (staff-only unless board_public) |
+| `finalize_round` | POST | Admin-only; toggles Round.finalized; broadcasts update |
+
+**Key patterns:**
+- All score writes go through `update_or_create` for idempotency.
+- `broadcast_board()` is called after every successful score write or round lock toggle.
+- `round_scores` and `score_submit` both check `rnd.finalized` — UI and API are consistent.
+
+---
+
+### `tabapp/consumers.py`
+
+**Responsibility:** WebSocket server for the live board.
+
+```python
+class BoardConsumer(AsyncJsonWebsocketConsumer):
+    connect()   # Auth guard → reject unauthenticated; join "board" group
+    disconnect() # Leave group
+    receive_json() # On connect, request immediate snapshot
+    board_message() # Forward leaderboard event to client
+
+broadcast_board(leaderboard) -> None
+    # External function called by views.py to push updates
+```
+
+**Channel layer:** Uses Django\'s default `InMemoryChannelLayer` (fine for single-process LAN deployment). For multi-process later, swap to Redis.
+
+---
+
+### `tabapp/urls.py` + `config/urls.py`
+
+```
+/admin/           → Django admin (staff-only)
+/                 → index (redirect by role)
+/login/           → StaffOrJudgeLoginView
+/logout/          → logout_view
+/brand/           → brand_json (public, no auth)
+/board/           → board_view (authenticated)
+/score/home/      → score_home (authenticated judge)
+/score/round/<id>/→ round_scores (authenticated judge)
+/score/submit/    → score_submit (POST, authenticated judge)
+/round/<id>/finalize/ → finalize_round (POST, admin only)
+```
+
+---
+
+### `tabapp/templates/`
+
+| Template | Extends | Purpose |
+|----------|---------|---------|
+| `base.html` | — | Shell: brand bar, CSS vars, logout link |
+| `board.html` | base.html | Live leaderboard table + WebSocket client |
+| `login.html` | base.html | Login form with branded colors |
+| `score_home.html` | base.html | Round selection for judges |
+| `score_round.html` | base.html | Per-round scoring form (candidate rows, input fields) |
+
+**CSS variables in templates:** `{{ css_vars }}` injected into `<style>` on every page. Edit `Brand.palette` → all screens update instantly.
+
+---
+
+### `tabapp/static/tabapp/js/board.js`
+
+Self-contained WebSocket client. No dependencies.
+
+- Connects to `ws://<host>/ws/board/`
+- On connect: requests initial snapshot
+- On message: re-renders the leaderboard table
+- On close: exponential backoff reconnect (500ms → 1s → 2s → 5s max)
+- Uses Wake Lock API to keep tablets awake
+
+---
+
+### `mcp_server/`
+
+Optional AI-facing module. Requires `pip install fastmcp`.
+
+```python
+# Tools exposed:
+get_settings()           # Read current brand state
+set_pageant(name, slogan) # Update pageant name and tagline
+set_palette(**colors)    # Override individual palette colors
+update_logo(file_path)   # Upload logo from local filesystem
+```
+
+Run with: `python -m mcp_server.run`
+Security: full DB access — LAN only.
+
+---
+
+## Data Flow Diagram
+
+```
+Judge submits score (POST /score/submit/)
+    │
+    ├─► views.score_submit()
+    │     ├─► get_object_or_404(Round, ...)
+    │     ├─► if rnd.finalized: return 400
+    │     ├─► Score.objects.update_or_create(
+    │     │       round_field=rnd, candidate=cand, judge=judge,
+    │     │       defaults={\"value\": score_value}
+    │     │   )
+    │     └─► broadcast_board(compute_leaderboard())
+    │           ├─► services.compute_leaderboard()
+    │           │     └─► Score.objects.filter(...).annotate(Avg(\"value\"))
+    │           └─► consumers.broadcast_board()
+    │                 └─► channel_layer.group_send(\"board\", {...})
+    │                       └─► BoardConsumer.board_message()
+    │                             └─► send_json({\"leaderboard\": ...})
+    │                                   └─► board.js renders table
+```
+
+---
+
+## Extension Points
+
+| Need | Where to change |
+|------|-----------------|
+| Add a round | Admin → Round model (no code change) |
+| Change scoring formula | `tabapp/services.py::compute_leaderboard()` |
+| Add a new role | `tabapp/models.py::User.ROLE_CHOICES` + `views.py` routing |
+| Restrict judge-to-round | `tabapp/models.py::Round.judges` (M2M) + `views.py::score_submit` guard |
+| Add data export | New view in `tabapp/views.py` + URL in `tabapp/urls.py` |
+| Change UI colors | Admin → Brand palette (live, no restart) or MCP `set_palette()` |
+| Add a new page | New view in `tabapp/views.py` + template in `tabapp/templates/` + URL |
+
+---
+
+## Conventions
+
+1. **Never compute rankings in views or templates** — always use `compute_leaderboard()`.
+2. **Always check `rnd.finalized` before accepting scores** — both UI and API must agree.
+3. **Use `update_or_create` for score writes** — never raw `.create()` or `.save()` on Score.
+4. **Call `broadcast_board()` after any state change that affects the leaderboard.**
+5. **Palette changes are live** — no restart needed; document this for staff.
+6. **SQLite on NFS/SMB will fail** — the file must live on local disk.
+7. **MCP server is optional** — document `fastmcp` dependency separately from core requirements.
