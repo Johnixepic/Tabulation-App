@@ -1,0 +1,17 @@
+[package]
+name = "tabulation_rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+actix-cors = "0.7"
+chrono = "0.4"
+serde_json = "1.0"
+actix-web = "4"
+actix-rt = "2"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio", "macros", "derive"] }
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4"] }
+thiserror = "1"
+bcrypt = "0.15"

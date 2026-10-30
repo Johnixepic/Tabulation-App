@@ -1,0 +1,12 @@
+{
+  "name": "tabulation-gui-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'Frontend served from dist directory - Tauri dev mode'",
+    "build": "cp index.html dist/",
+    "tauri:build": "echo 'Building Tauri app...'",
+    "tauri:dev": "echo 'Running Tauri in dev mode...'"
+  },
+  "dependencies": {}
+}

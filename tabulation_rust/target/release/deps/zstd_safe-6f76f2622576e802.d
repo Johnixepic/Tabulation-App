@@ -1,0 +1,8 @@
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/zstd_safe-6f76f2622576e802.d: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/constants.rs
+
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/libzstd_safe-6f76f2622576e802.rlib: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/constants.rs
+
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/libzstd_safe-6f76f2622576e802.rmeta: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/constants.rs
+
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/lib.rs:
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-safe-8.1.0/src/constants.rs:

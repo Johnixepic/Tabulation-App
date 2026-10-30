@@ -1,29 +1,23 @@
 {% extends "base.html" %}
+{% block navbar_actions %}
+  <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
+  <a href="{% url 'tabapp:score_home' %}" class="sidebar-link active">
+    <span>✍️</span> <span>Score Entry</span>
+  </a>
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Admin</span>
+  </a>
+{% endblock %}
+
 {% block content %}
-<div class="brandbar">
-  {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-  <div><h1>{{ brand.pageant_name }}</h1><p class="slogan">{{ brand.slogan|default:"" }}</p></div>
-</div>
-<div class="wrap">
-  <div class="row" style="justify-content:space-between;">
+<div class="main-content">
+  <div class="row" style="justify-content:space-between; margin-bottom:24px;">
     <h2>You, {{ request.user.username }}</h2>
-    <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
   </div>
   {% for r in rounds %}
-  {% if r.finalized %}
-  <div class="card"><div class="row" style="justify-content:space-between;align-items:center;">
-    <div><strong>{{ r.name }}</strong> &middot; max {{ r.max_score }} <span class="pill off">locked</span></div>
-    
-  </div></div>
-  {% else %}
-  <form method="get" action="{% url 'tabapp:score-round' r.id %}">
-    <input type="hidden" name="round" value="{{ r.id }}">
-    <div class="card"><div class="row" style="justify-content:space-between;align-items:center;">
-      <div><strong>{{ r.name }}</strong> &middot; max {{ r.max_score }} <span class="pill on">open</span></div>
-      <button class="btn btn-accent" type="submit">Score round</button>
-    </div></div>
-  </form>
-  {% endif %}
-  {% endfor %}
-</div>
-{% endblock %}

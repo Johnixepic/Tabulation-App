@@ -1,0 +1,14 @@
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/thiserror-0dde36d615398d17.d: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/aserror.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/display.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/var.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/private.rs /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/target/release/build/thiserror-2affeaae7d77d8c5/out/private.rs
+
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/libthiserror-0dde36d615398d17.rlib: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/aserror.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/display.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/var.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/private.rs /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/target/release/build/thiserror-2affeaae7d77d8c5/out/private.rs
+
+/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/deps/libthiserror-0dde36d615398d17.rmeta: /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/lib.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/aserror.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/display.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/var.rs /home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/private.rs /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/target/release/build/thiserror-2affeaae7d77d8c5/out/private.rs
+
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/lib.rs:
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/aserror.rs:
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/display.rs:
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/var.rs:
+/home/johnixepic/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/private.rs:
+/mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/target/release/build/thiserror-2affeaae7d77d8c5/out/private.rs:
+
+# env-dep:OUT_DIR=/mnt/WorkDisk/1Projects/Tabulation App/tabulation_rust/target/release/build/thiserror-2affeaae7d77d8c5/out

@@ -1,0 +1,1 @@
+/mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/target/release/libtabulation_rust.rlib: /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/src/errors.rs /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/src/lib.rs /mnt/WorkDisk/1Projects/Tabulation\ App/tabulation_rust/src/models.rs

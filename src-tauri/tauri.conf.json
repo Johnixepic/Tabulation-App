@@ -1,0 +1,13 @@
+{
+  "build": {
+    "distDir": "../dist"
+  },
+  "tauri": {
+    "bundle": {
+      "identifier": "com.tabulation.app",
+      "targets": [
+        "appimage"
+      ]
+    }
+  }
+}

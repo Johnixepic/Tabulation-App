@@ -1,0 +1,217 @@
+# Tabulation App — Agent Handbook
+
+This file is the canonical navigation document for AI agents and human contributors.
+Read it first when entering this project. It supersedes any stale comments in code.
+
+---
+
+## Project Identity
+
+**What it is:** A LAN-hosted Django app for real-time pageant scoring. Judges on the same
+network enter scores from their phones/laptops; a live leaderboard ranks candidates instantly.
+No internet required at runtime.
+
+**Origin:** Replaced `Miss Totolan.xlsx` (see project root). Source of truth for scoring rules
+is the Excel file — it defined the five-round model, max scores, and ranking logic.
+
+**Status:** Core stack verified end-to-end (2026-09-02). Ready for LAN deployment. P0 gaps
+remain — see `MISSING_FEATURES.md`.
+
+---
+
+## Quick Reference
+
+| Item | Value |
+|------|-------|
+| Framework | Django 5.1 + Channels |
+| Database | SQLite (WAL mode, busy_timeout=5000) |
+| Port | 2026 |
+| Python | 3.10+ |
+| OS target | Windows (primary), Linux/Arch (fallback) |
+| No Docker | Deliberate decision |
+| Auth roles | `admin` (staff, full control) + `judge` (guest, score entry) |
+| Scoring rule | Round avg = mean of judge inputs; grand total = sum of five round averages; rank descending, tie-break by candidate number |
+
+---
+
+## File Map
+
+```
+Tabulation App/
+├── config/                 # Django project settings
+│   ├── __init__.py
+│   ├── asgi.py             # ASGI entry — HTTP + WebSocket
+│   ├── settings.py         # All settings; read before editing
+│   ├── urls.py             # Root URLs (admin + tabapp)
+│   └── wsgi.py
+├── tabapp/                 # Main Django app
+│   ├── admin.py            # Admin registration for all models
+│   ├── consumers.py        # WebSocket consumer (BoardConsumer)
+│   ├── models.py           # User, Brand, Candidate, Round, Judge, Score
+│   ├── services.py         # Scoring engine (compute_leaderboard)
+│   ├── urls.py             # App URLs
+│   ├── views.py            # All view functions + forms
+│   ├── templatetags/       # Custom template tags
+│   │   └── tabapp_tags.py
+│   ├── templates/          # HTML templates (base, board, login, score_home, score_round)
+│   ├── static/tabapp/      # Self-contained CSS + JS (zero external CDNs)
+│   │   ├── css/style.css
+│   │   └── js/board.js     # WebSocket client for live board
+│   └── migrations/
+├── mcp_server/             # AI branding tools (optional, requires fastmcp)
+│   ├── __init__.py
+│   ├── branding_mcp.py     # MCP tools: get_settings, set_pageant, set_palette, update_logo
+│   └── run.py
+├── .scratch/tabulation-app/  # Research & issue tracker (markdown)
+│   ├── map.md              # Wayfinding map — decisions and architecture notes
+│   ├── issues/             # Per-ticket research files (01–18)
+│   └── research/           # Deep-dive research docs
+├── DESIGN_SPEC.md          # Architecture + bug register (authoritative design doc)
+├── MISSING_FEATURES.md     # P0/P1 feature gaps with implementation specs
+├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
+├── requirements.txt        # Python dependencies
+├── manage.py               # Django management script
+├── db.sqlite3              # SQLite database (gitignored)
+└── .env                    # Environment variables (gitignored; DO NOT commit)
+```
+
+---
+
+## Core Architecture
+
+### Data Flow
+
+```
+Judge device ──HTTP POST──► score_submit (views.py)
+                              │
+                              ├─ validate: round not finalized
+                              ├─ validate: judge assigned to round (P0-1, when implemented)
+                              ├─ update_or_create Score (idempotent)
+                              └─ broadcast_board(leaderboard)  ──WebSocket──► board clients
+                                                                   compute_leaderboard() via services.py
+```
+
+### Key Models (from `tabapp/models.py`)
+
+| Model | Purpose |
+|-------|---------|
+| `User` | Extends AbstractUser; role = admin or judge |
+| `Brand` | Singleton: palette, pageant name, slogan, logo, board_public flag |
+| `Candidate` | Contestant: number (unique), name, email, active flag |
+| `Round` | Scoring round: name, max_score, order, finalized lock |
+| `Judge` | Named judge identity (name, email) — scores are attributable |
+| `Score` | Individual score entry: judge, candidate, round_field, value, audit trail |
+
+### Scoring Engine (`tabapp/services.py::compute_leaderboard`)
+
+1. Fetch all active candidates and all rounds.
+2. For each candidate, compute per-round average from Score log (Django `Avg`).
+3. Sum round averages → grand total.
+4. Sort descending by grand total; tie-break by candidate number ascending.
+5. Assign rank 1..N.
+6. Return list of `{candidate, number, name, rounds: [{round, avg, max}], grand_total, rank}`.
+
+**Idempotency:** `Score` has a unique constraint on `(round_field, candidate, judge)`.
+`update_or_create` in `score_submit` makes repeated submissions safe.
+
+---
+
+## Development Conventions
+
+### Adding a new round
+
+1. Add row via Django admin (or script): name, max_score, order.
+2. No code change needed — the scoring engine reads rounds dynamically.
+
+### Adding a new judge
+
+1. Create user via admin with role=`judge`.
+2. Create Judge record with matching name/email.
+3. Judge logs in with their user account.
+
+### Changing the brand palette
+
+1. Via Django admin: Brand settings → edit palette JSON.
+2. Via MCP server: `set_palette(primary="#...", accent="#...")` tools.
+3. CSS variables (`--primary`, `--accent`, etc.) update live on all screens — no restart needed.
+
+### Running locally
+
+```bash
+python -m venv .venv && .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver 0.0.0.0:2026
+```
+
+### Production (.env on server)
+
+```
+DJANGO_SECRET_KEY=<32-char random string>
+DJANGO_DEBUG=0
+DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
+```
+
+---
+
+## Known Gaps (see MISSING_FEATURES.md for full specs)
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| P0-1 | Per-round judge assignment | P0 | Not implemented |
+| P0-2 | Production hardening (.env) | P0 | Documented, not yet done |
+| P0-3 | LAN integration test | P0 | Pending real hardware test |
+| — | Data export (CSV) | P1 | Spec ready in MISSING_FEATURES.md |
+| — | Reset all scores button | P1 | Spec ready in MISSING_FEATURES.md |
+| — | Django test suite | P1 | Spec ready in MISSING_FEATURES.md |
+| — | Empty-state board UI | P2 | Spec ready in MISSING_FEATURES.md |
+| — | Broadcast debouncing | P2 | Spec ready in MISSING_FEATURES.md |
+
+---
+
+## Decision Log
+
+All major decisions are recorded in `.scratch/tabulation-app/issues/` and summarized in `map.md`.
+Key decisions:
+
+- **Single-event app** (not multi-tenant) — one pageant at a time, archived when finalized.
+- **Hybrid auth** — admin (staff) + judge (named guest accounts).
+- **WebSocket for live board** — Channels + InMemoryChannelLayer; plain HTTP for score writes.
+- **SQLite with WAL** — not NFS/SMB; busy_timeout=5000ms for concurrency safety.
+- **No Docker** — user decision; deploy via NSSM (Windows) or systemd (Linux).
+
+---
+
+## How to Use This File
+
+- **New agent entering the project:** Read this file first, then `DESIGN_SPEC.md`.
+- **Implementing a missing feature:** Read the corresponding ticket in `.scratch/tabulation-app/issues/`, then implement against the spec in `MISSING_FEATURES.md`.
+- **Fixing a bug:** Check `CODEBASE_REVIEW.md` for already-fixed bugs; check open issues for known gaps.
+- **Deploying:** Follow `RUNBOOK.md` (next section).
+
+---
+
+## MCP Server (`mcp_server/`)
+
+Exposes branding tools to AI agents. Requires `fastmcp` package (not in default requirements).
+
+```bash
+pip install fastmcp
+python -m mcp_server.run
+```
+
+Tools: `get_settings`, `set_pageant`, `set_palette`, `update_logo`.
+Security: runs on trusted LAN only; has full DB access. Do NOT expose to public internet.
+
+---
+
+## Agent Autonomy Rules
+
+1. **Never modify `db.sqlite3` directly** — always use Django ORM.
+2. **Never commit `.env` or `db.sqlite3`** — both are gitignored.
+3. **Always read `MISSING_FEATURES.md` before implementing a new feature.**
+4. **Always read the relevant issue file in `.scratch/tabulation-app/issues/` before starting work.**
+5. **When adding a model field, run `makemigrations` and `migrate` immediately.**
+6. **Scoring engine is the source of truth for ranking** — do not hardcode rankings in views or templates.
+7. **Test on real hardware before any live event** — follow the LAN integration test checklist in MISSING_FEATURES.md P0-3.
