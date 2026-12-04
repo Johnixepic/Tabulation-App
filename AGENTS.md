@@ -53,6 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
+│   ├── tests/              # Django test suite (111 tests: `python manage.py test tabapp`)
 │   ├── templates/          # HTML templates (base, board, login, score_home, score_round)
 │   ├── static/tabapp/      # Self-contained CSS + JS (zero external CDNs)
 │   │   ├── css/style.css
@@ -159,12 +160,12 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 
 | ID | Feature | Priority | Status |
 |----|---------|----------|--------|
-| P0-1 | Per-round judge assignment | P0 | Not implemented |
-| P0-2 | Production hardening (.env) | P0 | Documented, not yet done |
-| P0-3 | LAN integration test | P0 | Pending real hardware test |
-| — | Data export (CSV) | P1 | Spec ready in MISSING_FEATURES.md |
-| — | Reset all scores button | P1 | Spec ready in MISSING_FEATURES.md |
-| — | Django test suite | P1 | Spec ready in MISSING_FEATURES.md |
+| P0-1 | Per-round judge assignment | P0 | Done (commit 13f32d5); guarded in score_submit, tested |
+| P0-2 | Production hardening (.env) | P0 | Done (dotenv + settings); see RUNBOOK.md |
+| P0-3 | LAN integration test | P0 | Pending real hardware test — checklist in MISSING_FEATURES.md |
+| — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
+| — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); tested |
+| — | Django test suite | P1 | Done — 111 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Empty-state board UI | P2 | Spec ready in MISSING_FEATURES.md |
 | — | Broadcast debouncing | P2 | Spec ready in MISSING_FEATURES.md |
 
