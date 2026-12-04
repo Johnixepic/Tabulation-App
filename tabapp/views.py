@@ -3,6 +3,7 @@ from django.contrib import messages as msgs
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
+from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
 
@@ -281,20 +282,41 @@ def admin_candidates(request):
     
     if request.method == "POST":
         candidate_id = request.POST.get("id")
-        name = request.POST.get("name")
-        number = request.POST.get("number")
+        name = (request.POST.get("name") or "").strip()
+        number_s = (request.POST.get("number") or "").strip()
         email = request.POST.get("email", "")
         active = request.POST.get("active", "true") == "true"
-        
+
+        if not name or not number_s:
+            msgs.error(request, "Candidate name and number are required.")
+            return redirect("tabapp:admin_candidates")
+        try:
+            number = int(number_s)
+        except ValueError:
+            msgs.error(request, f"Candidate number must be a whole number (got {number_s!r}).")
+            return redirect("tabapp:admin_candidates")
+
+        duplicate = Candidate.objects.filter(number=number)
         if candidate_id:
-            cand = get_object_or_404(Candidate, pk=candidate_id)
-            cand.name = name
-            cand.number = number
-            cand.email = email
-            cand.active = active
-            cand.save()
-        else:
-            Candidate.objects.create(name=name, number=number, email=email, active=active)
+            duplicate = duplicate.exclude(pk=candidate_id)
+        if duplicate.exists():
+            taken = duplicate.first()
+            msgs.error(request, f"Candidate number {number} is already used by {taken.name}. Pick a different number.")
+            return redirect("tabapp:admin_candidates")
+
+        try:
+            if candidate_id:
+                cand = get_object_or_404(Candidate, pk=candidate_id)
+                cand.name = name
+                cand.number = number
+                cand.email = email
+                cand.active = active
+                cand.save()
+            else:
+                Candidate.objects.create(name=name, number=number, email=email, active=active)
+        except IntegrityError:
+            # Backstop for races; the friendly check above handles normal use.
+            msgs.error(request, f"Candidate number {number} is already taken.")
         return redirect("tabapp:admin_candidates")
     
     candidates = list(Candidate.objects.all())
@@ -372,36 +394,60 @@ def admin_judges(request):
         return redirect("tabapp:board")
     
     if request.method == "POST":
+        from tabapp.models import User
         judge_id = request.POST.get("id")
-        name = request.POST.get("name")
-        email = request.POST.get("email")
+        name = (request.POST.get("name") or "").strip()
+        email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password", "")
         role = request.POST.get("role", "judge")
-        
+
+        if not name or not email:
+            msgs.error(request, "Judge name and email are required.")
+            return redirect("tabapp:admin_judges")
+
+        # Friendly duplicate checks (Judge.email and User.username are both unique).
+        problems = []
+        dup = Judge.objects.filter(email=email)
         if judge_id:
-            # Update existing judge
-            judge = get_object_or_404(Judge, pk=judge_id)
-            judge.name = name
-            judge.email = email
-            judge.save()
-            # Update linked user if exists
-            if judge.user:
-                user = judge.user
-                user.username = email
-                user.is_staff = (role == "admin")
-                if password:
-                    user.set_password(password)
-                user.save()
-        else:
-            # Create new judge with linked user (tabapp.User — auth.User is swapped out)
-            from tabapp.models import User
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=password,
-                is_staff=(role == "admin")
-            )
-            Judge.objects.create(name=name, email=email, user=user)
+            dup = dup.exclude(pk=judge_id)
+        if dup.exists():
+            problems.append("that email is already used by another judge")
+        dup_users = User.objects.filter(username=email)
+        if judge_id:
+            linked_user_id = Judge.objects.filter(pk=judge_id).values_list("user_id", flat=True).first()
+            dup_users = dup_users.exclude(pk=linked_user_id)
+        if dup_users.exists():
+            problems.append("that email is already a login username")
+        if problems:
+            msgs.error(request, "Cannot save judge: " + "; ".join(problems) + ".")
+            return redirect("tabapp:admin_judges")
+
+        try:
+            if judge_id:
+                # Update existing judge
+                judge = get_object_or_404(Judge, pk=judge_id)
+                judge.name = name
+                judge.email = email
+                judge.save()
+                # Update linked user if exists
+                if judge.user:
+                    user = judge.user
+                    user.username = email
+                    user.is_staff = (role == "admin")
+                    if password:
+                        user.set_password(password)
+                    user.save()
+            else:
+                # Create new judge with linked user (tabapp.User — auth.User is swapped out)
+                user = User.objects.create_user(
+                    username=email,
+                    email=email,
+                    password=password,
+                    is_staff=(role == "admin")
+                )
+                Judge.objects.create(name=name, email=email, user=user)
+        except IntegrityError:
+            msgs.error(request, "A judge with that email already exists.")
         return redirect("tabapp:admin_judges")
     
     judges = list(Judge.objects.select_related("user").all())
