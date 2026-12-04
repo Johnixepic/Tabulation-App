@@ -79,6 +79,14 @@ class LoginTests(TestCase):
         self.assertEqual(resp.status_code, 200)  # re-renders form
         self.assertFalse("_auth_user_id" in self.client.session)
 
+    def test_logout_view_works(self):
+        # Regression: /logout/ used to 500 with NameError (logout not imported).
+        user = make_user(username="judgey")
+        self.client.force_login(user)
+        resp = self.client.get(reverse("tabapp:logout"), follow=True)
+        self.assertRedirects(resp, reverse("tabapp:login"))
+        self.assertFalse("_auth_user_id" in self.client.session)
+
 
 class BrandJsonTests(TestCase):
     def test_public_endpoint_lists_rounds_without_auth(self):
