@@ -44,6 +44,11 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+# LAN-only appliance served over plain HTTP: the Cross-Origin-Opener-Policy
+# header is ignored by browsers on non-secure origins and only generates
+# console warnings. Disable it (None = don't send the header at all).
+SECURE_CROSS_ORIGIN_OPENER_POLICY = None
+
 ROOT_URLCONF = "config.urls"
 
 
