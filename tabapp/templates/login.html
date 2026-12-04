@@ -10,8 +10,8 @@
     {% if brand.slogan %}<p class="muted" style="text-align:center;">{{ brand.slogan }}</p>{% endif %}
     <form method="post" action="{% url 'tabapp:login' %}">
       {% csrf_token %}
-      <label>Email</label>
-      <input type="email" name="email" required>
+      <label>Username</label>
+      <input type="text" name="username" autocomplete="username" autocapitalize="none" required>
       <label>Password</label>
       <input type="password" name="password" required>
       <button type="submit" class="btn btn-primary" style="width:100%;margin-top:16px;">Login</button>
