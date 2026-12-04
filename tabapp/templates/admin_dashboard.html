@@ -2,11 +2,7 @@
 {% load static %}
 
 {% block navbar_actions %}
-  <div class="navbar-user">
-    <span class="user-avatar">{{ request.user.username|first|upper }}</span>
-    <span class="user-name">{{ request.user.username }}</span>
-    <a class="btn btn-ghost btn-sm" href="{% url 'tabapp:logout' %}">Logout</a>
-  </div>
+  <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
 {% endblock %}
 
 {% block sidebar_content %}
