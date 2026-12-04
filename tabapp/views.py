@@ -170,20 +170,26 @@ def score_submit(request):
     if not (0 <= float(value_d) <= rnd.max_score):
         return JsonResponse({"error": "out of range"}, status=400)
 
-    is_new = False
     with transaction.atomic():
+        # Capture the pre-update value: update_or_create applies `defaults` to
+        # the instance, so comparing afterwards would always see new == new.
+        existing = Score.objects.filter(
+            round_field=rnd, candidate=cand, judge=judge
+        ).first()
+        old_value = existing.value if existing else None
         score, created = Score.objects.update_or_create(
             round_field=rnd, candidate=cand, judge=judge,
             defaults={"value": value_d},
         )
-        if not created and not _is_same(score.value, value_d):
+        # Stamp the audit trail only on an actual change (old != new).
+        if not created and old_value is not None and not _is_same(old_value, value_d):
             score.edited_at = timezone.now()
+            fields = ["edited_at"]
             # Only set edited_by when we have a real authenticated user.
             if request.user.is_authenticated:
                 score.edited_by = request.user
-                score.save(update_fields=["value", "edited_at", "edited_by"])
-            else:
-                score.save(update_fields=["value"])
+                fields.append("edited_by")
+            score.save(update_fields=fields)
         is_new = created
 
     leaderboard = compute_leaderboard()

@@ -1,0 +1,415 @@
+"""Staff/admin flows: board gating, finalize, CRUD screens, export, reset, branding."""
+import base64
+import json
+import tempfile
+from decimal import Decimal
+
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from tabapp.models import Brand, Candidate, Judge, Round, Score, User
+
+from .helpers import (
+    add_score,
+    make_candidate,
+    make_judge,
+    make_round,
+    make_user,
+    seed_five_rounds,
+)
+
+# 1x1 transparent PNG — enough for ImageField uploads in tests.
+TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
+
+def staff_client(username="boss"):
+    user = make_user(username=username, role="admin", is_staff=True)
+    client = _new_client()
+    client.force_login(user)
+    return client
+
+
+def _new_client():
+    from django.test import Client
+
+    return Client()
+
+
+class BoardGatingTests(TestCase):
+    def setUp(self):
+        self.brand = Brand.objects.get_or_create(pk=1)[0]
+
+    def test_anonymous_blocked_when_board_private(self):
+        self.brand.board_public = False
+        self.brand.save()
+        resp = self.client.get(reverse("tabapp:board"))
+        self.assertRedirects(resp, reverse("tabapp:login"))
+
+    def test_anonymous_allowed_when_board_public(self):
+        self.brand.board_public = True
+        self.brand.save()
+        resp = self.client.get(reverse("tabapp:board"))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_staff_always_allowed(self):
+        self.brand.board_public = False
+        self.brand.save()
+        staff = make_user(username="boss", role="admin", is_staff=True)
+        self.client.force_login(staff)
+        resp = self.client.get(reverse("tabapp:board"))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_board_data_json_gating(self):
+        url = reverse("tabapp:board_data")
+        self.brand.board_public = False
+        self.brand.save()
+        self.assertEqual(self.client.get(url).status_code, 403)  # anonymous, private
+
+        self.brand.board_public = True
+        self.brand.save()
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("leaderboard", resp.json())
+
+    def test_board_data_staff_bypasses_public_flag(self):
+        self.brand.board_public = False
+        self.brand.save()
+        staff = make_user(username="boss", role="admin", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(reverse("tabapp:board_data")).status_code, 200)
+
+
+class FinalizeRoundTests(TestCase):
+    def setUp(self):
+        self.rnd = make_round(name="Talent")
+
+    def test_anonymous_redirected_to_login(self):
+        url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
+        resp = self.client.post(url)
+        # login_required sends anonymous users back to the current URL.
+        self.assertRedirects(resp, f"{reverse('tabapp:login')}?next={url}")
+
+    def test_non_staff_judge_bounced_to_board(self):
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        resp = self.client.post(reverse("tabapp:finalize_round", args=[self.rnd.pk]))
+        # Not following the redirect: /board/ itself bounces to login when the board is private.
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+        self.rnd.refresh_from_db()
+        self.assertFalse(self.rnd.finalized)
+
+    def test_staff_toggles_lock_and_unlock(self):
+        url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
+        client = staff_client()
+        client.post(url)
+        self.rnd.refresh_from_db()
+        self.assertTrue(self.rnd.finalized)
+        client.post(url)
+        self.rnd.refresh_from_db()
+        self.assertFalse(self.rnd.finalized)
+
+
+class AdminDashboardTests(TestCase):
+    def test_non_staff_redirected(self):
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        resp = self.client.get(reverse("tabapp:admin_dashboard"))
+        # Not following the redirect: /board/ itself bounces to login when the board is private.
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+
+    def test_staff_sees_counts(self):
+        seed_five_rounds()
+        make_candidate(number=1)
+        make_judge()
+        client = staff_client()
+        resp = client.get(reverse("tabapp:admin_dashboard"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context["round_count"], 5)
+        self.assertEqual(resp.context["candidate_count"], 1)
+        self.assertEqual(resp.context["judge_count"], 1)
+
+
+class AdminJudgesTests(TestCase):
+    url = None
+
+    def setUp(self):
+        self.url = reverse("tabapp:admin_judges")
+
+    def test_create_judge_makes_working_login(self):
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "Jane Doe", "email": "jane@event.local", "password": "judge123"}
+        )
+        self.assertRedirects(resp, self.url)
+        judge = Judge.objects.get(email="jane@event.local")
+        self.assertEqual(judge.name, "Jane Doe")
+        self.assertIsNotNone(judge.user)
+        # The linked login actually works.
+        fresh = _new_client()
+        self.assertTrue(
+            fresh.login(username="jane@event.local", password="judge123")
+        )
+
+    def test_update_judge_changes_name_and_email(self):
+        judge = make_judge(name="Old Name", email="old@event.local")
+        client = staff_client()
+        client.post(
+            self.url,
+            {"id": judge.pk, "name": "New Name", "email": "new@event.local"},
+        )
+        judge.refresh_from_db()
+        self.assertEqual(judge.name, "New Name")
+        self.assertEqual(judge.email, "new@event.local")
+
+    def test_non_staff_redirected(self):
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        resp = self.client.get(self.url)
+        # Not following the redirect: /board/ itself bounces to login when the board is private.
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+
+
+class AdminCandidatesTests(TestCase):
+    def setUp(self):
+        self.url = reverse("tabapp:admin_candidates")
+
+    def test_create_and_update_candidate(self):
+        client = staff_client()
+        client.post(self.url, {"name": "Alice", "number": 1})
+        cand = Candidate.objects.get(number=1)
+        self.assertEqual(cand.name, "Alice")
+        client.post(self.url, {"id": cand.pk, "name": "Alice R.", "number": 1})
+        cand.refresh_from_db()
+        self.assertEqual(cand.name, "Alice R.")
+
+    def test_delete_candidate_endpoint(self):
+        cand = make_candidate(number=3)
+        client = staff_client()
+        resp = client.post(reverse("tabapp:delete_candidate", args=[cand.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()["ok"])
+        self.assertFalse(Candidate.objects.filter(pk=cand.pk).exists())
+
+    def test_delete_requires_staff(self):
+        cand = make_candidate(number=3)
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        resp = self.client.post(reverse("tabapp:delete_candidate", args=[cand.pk]))
+        self.assertEqual(resp.status_code, 403)
+        self.assertTrue(Candidate.objects.filter(pk=cand.pk).exists())
+
+
+class AdminRoundsTests(TestCase):
+    def setUp(self):
+        self.url = reverse("tabapp:admin_rounds")
+
+    def test_create_round_with_judge_assignment(self):
+        judge_a = make_judge(name="A", email="a@event.local")
+        client = staff_client()
+        client.post(
+            self.url,
+            {"name": "Talent", "max_score": 10, "order": 1, "judge_ids": [judge_a.pk]},
+        )
+        rnd = Round.objects.get(name="Talent")
+        self.assertEqual(list(rnd.judges.all()), [judge_a])
+
+    def test_update_round_resets_assignment(self):
+        rnd = make_round(name="Talent")
+        old_judge = make_judge(name="Old", email="old@event.local")
+        new_judge = make_judge(name="New", email="new@event.local")
+        rnd.judges.set([old_judge])
+        client = staff_client()
+        client.post(
+            self.url,
+            {"id": rnd.pk, "name": "Talent", "max_score": 10, "order": 1,
+             "judge_ids": [new_judge.pk]},
+        )
+        rnd.refresh_from_db()
+        self.assertEqual(list(rnd.judges.all()), [new_judge])
+
+    def test_empty_judge_ids_means_all_judges(self):
+        rnd = make_round(name="Talent")
+        client = staff_client()
+        client.post(
+            self.url, {"id": rnd.pk, "name": "Talent", "max_score": 10, "order": 1}
+        )
+        rnd.refresh_from_db()
+        self.assertFalse(rnd.judges.exists())
+
+
+class ExportResetTests(TestCase):
+    def setUp(self):
+        self.rounds = seed_five_rounds()
+        self.cand = make_candidate(number=1, name="Alice")
+        self.judge = make_judge(name="Jane", email="jane@event.local")
+        add_score(self.rounds[0], self.cand, self.judge, Decimal("8.5"))
+
+    def test_export_csv_content_for_staff(self):
+        client = staff_client()
+        resp = client.get(reverse("tabapp:export_scores"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "text/csv")
+        self.assertIn("attachment", resp["Content-Disposition"])
+        body = resp.content.decode()
+        lines = body.strip().splitlines()
+        self.assertEqual(lines[0], "Candidate,Number,Round,Judge,Score,Created,Edited")
+        self.assertTrue(any("Alice" in ln and "8.5" in ln for ln in lines[1:]))
+
+    def test_export_non_staff_redirected(self):
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        resp = self.client.get(reverse("tabapp:export_scores"))
+        # Not following the redirect: /board/ itself bounces to login when the board is private.
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+
+    def test_reset_view_post_wipes_scores_only(self):
+        client = staff_client()
+        resp = client.post(reverse("tabapp:reset_scores"))
+        self.assertRedirects(resp, reverse("tabapp:admin_dashboard"))
+        self.assertEqual(Score.objects.count(), 0)
+        # Roster/rounds/judges survive a reset.
+        self.assertEqual(Candidate.objects.count(), 1)
+        self.assertEqual(Round.objects.count(), 5)
+        self.assertEqual(Judge.objects.count(), 1)
+
+    def test_reset_view_get_does_not_delete(self):
+        client = staff_client()
+        resp = client.get(reverse("tabapp:reset_scores"))
+        self.assertRedirects(resp, reverse("tabapp:admin_dashboard"))
+        self.assertEqual(Score.objects.count(), 1)
+
+
+class BrandingTests(TestCase):
+    def setUp(self):
+        self.brand = Brand.objects.get_or_create(pk=1)[0]
+        self.url = reverse("tabapp:admin_settings")
+
+    def test_pageant_info_update_and_public_toggle(self):
+        client = staff_client()
+        client.post(
+            self.url,
+            {"pageant_name": "Miss Totolan 2026", "slogan": "Hi!", "board_public": "on"},
+        )
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.pageant_name, "Miss Totolan 2026")
+        self.assertTrue(self.brand.board_public)
+
+    def test_theme_save_via_form_updates_palette(self):
+        client = staff_client()
+        client.post(
+            self.url,
+            {"theme": "1", "palette": json.dumps({"primary": "#123456"})},
+        )
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.palette["primary"], "#123456")
+
+    def test_theme_save_with_invalid_palette_json_reports_error(self):
+        client = staff_client()
+        old = dict(self.brand.palette)
+        resp = client.post(self.url, {"theme": "1", "palette": "{not json"})
+        self.assertRedirects(resp, self.url)  # no crash
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.palette, old)
+
+    def test_save_theme_endpoint_filters_keys_and_requires_staff(self):
+        url = reverse("tabapp:save_theme")
+        client = staff_client()
+        resp = client.post(
+            url,
+            data=json.dumps({"primary": "#abcdef", "evil": "<script>", "num": 5}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.palette["primary"], "#abcdef")
+        self.assertNotIn("evil", self.brand.palette)
+        self.assertNotIn("num", self.brand.palette)
+
+        # Non-staff -> 403 JSON; GET -> 405.
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        self.assertEqual(self.client.post(url, data="{}", content_type="application/json").status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+    def test_save_theme_without_valid_keys_is_400(self):
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:save_theme"),
+            data=json.dumps({"nope": "x"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
+    def test_upload_background_saves_and_returns_url(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        client = staff_client()
+        upload = SimpleUploadedFile("bg.png", TINY_PNG, content_type="image/png")
+        resp = client.post(reverse("tabapp:upload_background"), {"background": upload})
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        self.assertIn("media/", body["url"])
+
+        self.brand.refresh_from_db()
+        self.assertTrue(self.brand.background)
+
+    def test_upload_background_guards(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        url = reverse("tabapp:upload_background")
+        # Anonymous -> login redirect.
+        self.assertEqual(self.client.post(url).status_code, 302)
+        # Non-staff -> 403.
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        # Staff but no file -> 400.
+        staff = make_user(username="boss2", role="admin", is_staff=True)
+        c2 = _new_client()
+        c2.force_login(staff)
+        self.assertEqual(c2.post(url).status_code, 400)
+
+
+class DeleteGuardsTests(TestCase):
+    def test_delete_judge_removes_linked_user_and_cascades_scores(self):
+        rnd = make_round()
+        cand = make_candidate()
+        user = make_user(username="jane")
+        judge = make_judge(name="Jane", email="jane@event.local", user=user)
+        add_score(rnd, cand, judge, 8)
+
+        client = staff_client()
+        resp = client.post(reverse("tabapp:delete_judge", args=[judge.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()["ok"])
+        self.assertFalse(Judge.objects.filter(pk=judge.pk).exists())
+        self.assertFalse(User.objects.filter(pk=user.pk).exists())
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_delete_round_cascades_scores(self):
+        rnd = make_round()
+        cand = make_candidate()
+        judge = make_judge()
+        add_score(rnd, cand, judge, 8)
+        client = staff_client()
+        client.post(reverse("tabapp:delete_round", args=[rnd.pk]))
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_delete_endpoints_require_staff(self):
+        rnd = make_round()
+        cand = make_candidate()
+        judge_user = make_user(username="jane")
+        self.client.force_login(judge_user)
+        for name, args in (
+            ("tabapp:delete_judge", (9999,)),
+            ("tabapp:delete_candidate", (cand.pk,)),
+            ("tabapp:delete_round", (rnd.pk,)),
+        ):
+            with self.subTest(view=name):
+                resp = self.client.post(reverse(name, args=args))
+                self.assertEqual(resp.status_code, 403)

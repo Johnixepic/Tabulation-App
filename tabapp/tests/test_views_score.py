@@ -1,0 +1,249 @@
+"""Judge-facing flows: login routing, brand JSON, scoring screens, score submit."""
+import json
+
+from django.test import TestCase
+from django.urls import reverse
+
+from tabapp.models import Score
+
+from .helpers import (
+    add_score,
+    make_candidate,
+    make_judge,
+    make_round,
+    make_user,
+    seed_five_rounds,
+)
+
+
+def post_json(client, url, payload):
+    return client.post(
+        url, data=json.dumps(payload), content_type="application/json"
+    )
+
+
+class IndexRoutingTests(TestCase):
+    def test_anonymous_goes_to_login(self):
+        resp = self.client.get(reverse("tabapp:index"))
+        self.assertRedirects(resp, reverse("tabapp:login"))
+
+    def test_admin_role_goes_to_board(self):
+        make_user(username="boss", role="admin", is_staff=True)
+        self.client.force_login(_user("boss"))
+        resp = self.client.get(reverse("tabapp:index"))
+        self.assertRedirects(resp, reverse("tabapp:board"))
+
+    def test_judge_role_goes_to_score_home(self):
+        make_user(username="judgey")
+        self.client.force_login(_user("judgey"))
+        resp = self.client.get(reverse("tabapp:index"))
+        self.assertRedirects(resp, reverse("tabapp:score_home"))
+
+
+def _user(username):
+    from tabapp.models import User
+
+    return User.objects.get(username=username)
+
+
+class LoginTests(TestCase):
+    def test_login_page_renders_with_brand(self):
+        resp = self.client.get(reverse("tabapp:login"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("brand", resp.context)
+
+    def test_staff_lands_on_board_judge_lands_on_score_home(self):
+        admin = make_user(username="boss", role="admin", is_staff=True)
+        judge = make_user(username="judgey")
+        for user, target in ((admin, "board"), (judge, "score_home")):
+            with self.subTest(user=user.username):
+                self.client.logout()
+                resp = self.client.post(
+                    reverse("tabapp:login"),
+                    {"username": user.username, "password": "judge123"},
+                )
+                self.assertRedirects(resp, reverse(f"tabapp:{target}"))
+
+    def test_bad_credentials_stay_on_login(self):
+        make_user(username="judgey")
+        resp = self.client.post(
+            reverse("tabapp:login"), {"username": "judgey", "password": "wrong"}
+        )
+        self.assertEqual(resp.status_code, 200)  # re-renders form
+        self.assertFalse("_auth_user_id" in self.client.session)
+
+
+class BrandJsonTests(TestCase):
+    def test_public_endpoint_lists_rounds_without_auth(self):
+        rounds = seed_five_rounds()
+        resp = self.client.get(reverse("tabapp:brand_json"))
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertIn("pageant_name", data)
+        self.assertEqual(
+            [(r["id"], r["name"], r["max"]) for r in data["rounds"]],
+            [(r.pk, r.name, r.max_score) for r in rounds],
+        )
+
+
+class ScoreScreenTests(TestCase):
+    def setUp(self):
+        self.judge_user = make_user(username="jane")
+        self.judge = make_judge(name="Jane", email="jane@event.local", user=self.judge_user)
+
+    def test_score_home_requires_login(self):
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertRedirects(resp, f"{reverse('tabapp:login')}?next={reverse('tabapp:score_home')}")
+
+    def test_score_home_lists_rounds(self):
+        seed_five_rounds()
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.context["rounds"]), 5)
+
+    def test_finalized_round_redirects_away(self):
+        rnd = make_round(finalized=True)
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertRedirects(resp, reverse("tabapp:score_home"))
+
+    def test_existing_inputs_are_prefilled_for_resuming(self):
+        rnd = make_round(name="Talent")
+        cand = make_candidate(number=1)
+        add_score(rnd, cand, self.judge, "8.5")
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertEqual(resp.context["values"][str(cand.pk)], "8.500")
+
+
+class ScoreSubmitTests(TestCase):
+    def setUp(self):
+        self.rnd = make_round(name="Talent", max_score=10)
+        self.cand = make_candidate(number=1, name="Alice")
+        self.judge_user = make_user(username="jane")
+        self.judge = make_judge(name="Jane", email="jane@event.local", user=self.judge_user)
+        self.url = reverse("tabapp:score_submit")
+
+    def payload(self, **over):
+        data = {"round": self.rnd.pk, "candidate": self.cand.pk, "value": 8}
+        data.update(over)
+        return data
+
+    def test_get_is_rejected(self):
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 405)
+
+    def test_anonymous_without_judge_identity_is_400(self):
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "missing judge")
+
+    def test_unknown_judge_email_is_404(self):
+        resp = post_json(self.client, self.url, self.payload(judge_email="ghost@event.local"))
+        self.assertEqual(resp.status_code, 404)
+
+    def test_missing_fields_is_400(self):
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, {"round": self.rnd.pk})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_invalid_round_or_candidate_is_404(self):
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload(round=9999))
+        self.assertEqual(resp.status_code, 404)
+
+    def test_valid_submit_creates_score_and_returns_leaderboard(self):
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["created"])
+        self.assertEqual(Score.objects.count(), 1)
+        score = Score.objects.get()
+        self.assertEqual(score.judge, self.judge)
+        self.assertEqual(str(score.value), "8.000")
+        self.assertEqual(len(body["leaderboard"]), 1)
+
+    def test_resubmit_same_value_is_idempotent(self):
+        self.client.force_login(self.judge_user)
+        first = post_json(self.client, self.url, self.payload()).json()
+        second = post_json(self.client, self.url, self.payload()).json()
+        self.assertTrue(first["created"])
+        self.assertFalse(second["created"])
+        self.assertEqual(Score.objects.count(), 1)
+
+    def test_resubmit_different_value_updates_and_stamps_audit(self):
+        add_score(self.rnd, self.cand, self.judge, 5)
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload(value=9))
+        self.assertFalse(resp.json()["created"])
+        score = Score.objects.get()
+        self.assertEqual(str(score.value), "9.000")
+        self.assertIsNotNone(score.edited_at)
+        self.assertEqual(score.edited_by, self.judge_user)
+
+    def test_token_submit_without_user_does_not_stamp_edited_by(self):
+        add_score(self.rnd, self.cand, self.judge, 5)
+        resp = post_json(
+            self.client, self.url, self.payload(judge_email="jane@event.local", value=7)
+        )
+        self.assertEqual(resp.status_code, 200)
+        score = Score.objects.get()
+        self.assertEqual(str(score.value), "7.000")
+        self.assertIsNotNone(score.edited_at)
+        self.assertIsNone(score.edited_by)
+
+    def test_authenticated_judge_takes_precedence_over_payload_email(self):
+        other = make_judge(name="Other", email="other@event.local")
+        self.client.force_login(self.judge_user)
+        post_json(self.client, self.url, self.payload(judge_email="other@event.local"))
+        self.assertEqual(Score.objects.get().judge, self.judge)
+        self.assertNotEqual(Score.objects.get().judge, other)
+
+    def test_finalized_round_is_locked(self):
+        self.rnd.finalized = True
+        self.rnd.save()
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "round is locked")
+
+    def test_unassigned_judge_is_403_when_round_has_assignments(self):
+        assigned = make_judge(name="Assigned", email="assigned@event.local")
+        self.rnd.judges.set([assigned])
+        self.client.force_login(self.judge_user)  # Jane is NOT assigned
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()["error"], "not assigned to this round")
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_assigned_judge_may_score(self):
+        self.rnd.judges.set([self.judge])
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Score.objects.count(), 1)
+
+    def test_empty_assignment_means_all_judges_may_score(self):
+        self.assertFalse(self.rnd.judges.exists())
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 200)
+
+    def test_out_of_range_values_are_400(self):
+        self.client.force_login(self.judge_user)
+        for bad in (11, -1, "999"):
+            with self.subTest(value=bad):
+                resp = post_json(self.client, self.url, self.payload(value=bad))
+                self.assertEqual(resp.status_code, 400)
+                self.assertEqual(resp.json()["error"], "out of range")
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_boundary_values_are_accepted(self):
+        self.client.force_login(self.judge_user)
+        for good in (0, 10):
+            with self.subTest(value=good):
+                resp = post_json(self.client, self.url, self.payload(value=good))
+                self.assertEqual(resp.status_code, 200)

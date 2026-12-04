@@ -33,7 +33,11 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"leaderboard": leaderboard})
 
     async def disconnect(self, code):
-        await self.channel_layer.group_discard(self.group_name, self.channel_name)
+        # group_name is only set once connect() passes the auth gate; a
+        # disconnect event can still arrive for a rejected/half-open socket.
+        group_name = getattr(self, "group_name", None)
+        if group_name is not None:
+            await self.channel_layer.group_discard(group_name, self.channel_name)
 
     async def receive_json(self, data, **kwargs):
         # Client can request an immediate snapshot on connect.
