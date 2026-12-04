@@ -15,8 +15,115 @@
 
 {% block content %}
 <div class="main-content">
-  <h1 style="margin-bottom:20px;">{{ round.name }}</h1>
-  <table>
-    <thead><tr><th>#</th><th>Candidate</th><th>Your score (0–{{ round.max_score }})</th></tr></thead>
-    <tbody id="scores">
-      {% for c in candid
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <h1>{{ round.name }}</h1>
+    {% if round.finalized %}
+      <span class="pill on">Round Locked</span>
+    {% else %}
+      <span class="pill off">Open for Scoring</span>
+    {% endif %}
+  </div>
+
+  {% if candidates %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Candidate</th>
+          <th>Your score (0–{{ round.max_score }})</th>
+        </tr>
+      </thead>
+      <tbody id="scores">
+        {% for c in candidates %}
+        <tr>
+          <td>{{ c.number }}</td>
+          <td>{{ c.name }}</td>
+          <td>
+            <input type="number" 
+                   class="score-input" 
+                   data-candidate="{{ c.pk }}"
+                   min="0" 
+                   max="{{ round.max_score }}"
+                   step="0.001"
+                   value="{% firstof values|get_value:c.pk '' %}"
+                   placeholder="0.000">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    
+    <div style="margin-top:20px;display:flex;gap:12px;">
+      <button class="btn btn-primary" onclick="submitScores({{ round.id }})">Submit All Scores</button>
+      <a href="{% url 'tabapp:score_home' %}" class="btn btn-ghost">Back to Score Entry</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card muted" style="text-align:center;padding:40px;">
+    <p>No active candidates found. Contact admin to add candidates.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+async function submitScores(roundId) {
+  const rows = document.querySelectorAll('#scores tr');
+  const errors = [];
+  const payloads = [];
+
+  for (const row of rows) {
+    const input = row.querySelector('.score-input');
+    if (!input) continue;
+    
+    const candidateId = input.dataset.candidate;
+    const value = input.value.trim();
+    
+    if (value === '') {
+      errors.push(`Candidate ${row.cells[1]?.textContent || '?'}: score required`);
+      continue;
+    }
+    
+    const num = parseFloat(value);
+    if (isNaN(num) || num < 0 || num > {{ round.max_score }}) {
+      errors.push(`Candidate ${row.cells[1]?.textContent}: invalid score`);
+      continue;
+    }
+    
+    payloads.push({
+      round: roundId,
+      candidate: candidateId,
+      value: num
+    });
+  }
+
+  if (errors.length > 0) {
+    alert('Please fix errors:\n' + errors.join('\n'));
+    return;
+  }
+
+  // Submit each score
+  let successCount = 0;
+  for (const payload of payloads) {
+    try {
+      const resp = await fetch('/score/submit/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.ok) successCount++;
+    } catch (e) {
+      errors.push('Network error');
+    }
+  }
+
+  if (errors.length === 0) {
+    alert(`Submitted ${successCount} scores successfully!`);
+    window.location.reload();
+  } else {
+    alert('Some scores failed:\n' + errors.join('\n'));
+  }
+}
+</script>
+{% endblock %}

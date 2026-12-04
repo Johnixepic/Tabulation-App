@@ -9,10 +9,27 @@ urlpatterns = [
     path("", views.index, name="index"),
     path("login/", views.StaffOrJudgeLoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
-    path("brand/", views.brand_json, name="brand-json"),
+    path("brand/", views.brand_json, name="brand_json"),
     path("board/", views.board_view, name="board"),
-    path("score/home/", views.score_home, name="score-home"),
-    path("score/round/<int:round_id>/", views.round_scores, name="score-round"),
-    path("score/submit/", views.score_submit, name="score-submit"),
-    path("round/<int:round_id>/finalize/", views.finalize_round, name="finalize-round"),
+    path("board/data/", views.board_data, name="board_data"),
+    path("score/home/", views.score_home, name="score_home"),
+    path("score/round/<int:round_id>/", views.round_scores, name="score_round"),
+    path("score/submit/", views.score_submit, name="score_submit"),
+    path("round/<int:round_id>/finalize/", views.finalize_round, name="finalize_round"),
+    # Admin routes (under manage/ — Django's own admin owns /admin/)
+    path("manage/dashboard/", views.admin_dashboard, name="admin_dashboard"),
+    path("manage/judges/", views.admin_judges, name="admin_judges"),
+    path("manage/rounds/", views.admin_rounds, name="admin_rounds"),
+    path("manage/candidates/", views.admin_candidates, name="admin_candidates"),
+    path("manage/settings/", views.admin_settings, name="admin_settings"),
+    # Delete routes
+    path("manage/judges/delete/<int:judge_id>/", views.delete_judge, name="delete_judge"),
+    path("manage/candidates/delete/<int:candidate_id>/", views.delete_candidate, name="delete_candidate"),
+    path("manage/rounds/delete/<int:round_id>/", views.delete_round, name="delete_round"),
+    # Settings JSON endpoints (theme + board background)
+    path("manage/theme/save/", views.save_theme, name="save_theme"),
+    path("manage/background/upload/", views.upload_background, name="upload_background"),
+    # Export/Reset
+    path("export/", views.export_scores, name="export_scores"),
+    path("reset/scores/", views.reset_scores, name="reset_scores"),
 ]

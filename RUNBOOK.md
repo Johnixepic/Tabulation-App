@@ -3,11 +3,15 @@
 Operational procedures for running, maintaining, and recovering the pageant tabulation app.
 Read this before any deployment or incident response.
 
+**Server stack:** Django 5.1 + Channels served by **daphne** (ASGI — required for the live
+WebSocket board). Static files via WhiteNoise; media served by an explicit URL route.
+SQLite in WAL mode. Everything runs on port **2026**.
+
 ---
 
 ## Pre-Event Checklist (P0-3 LAN Integration Test)
 
-Run these steps on the actual Windows server **before** pageant day:
+Run these steps on the actual server **before** pageant day:
 
 ### 1. Provision the server
 
@@ -18,79 +22,100 @@ python --version   # must be 3.10+
 # Check SQLite version (must support WAL — 3.7.x+)
 python -c "import sqlite3; print(sqlite3.sqlite_version)"
 
-# Create and activate venv
+# Create and activate venv, install deps
 python -m venv .venv
 .venv\Scripts\activate.ps1
-pip install -r requirements.txt
+pip install -r requirements.txt   # includes daphne + whitenoise
 ```
 
-### 2. Generate production secrets
+### 2. Production secrets (`.env`)
 
-```powershell
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-# Copy output and create .env:
-# DJANGO_SECRET_KEY=<output>
-# DJANGO_DEBUG=0
-# DJANGO_ALLOWED_HOSTS=<SERVER-LAN-IP>,127.0.0.1
+Create `.env` next to `manage.py` (template: `.env.example`, never commit the real file):
+
+```
+DJANGO_SECRET_KEY=<generate: python -c "import secrets; print(secrets.token_urlsafe(48))">
+DJANGO_DEBUG=0
+DJANGO_ALLOWED_HOSTS=*          # or pin: <SERVER-LAN-IP>,127.0.0.1
 ```
 
 ### 3. Initialize the database
 
 ```powershell
 python manage.py migrate
-python manage.py createsuperuser   # admin account
+python manage.py collectstatic --noinput   # WhiteNoise needs this once (and after any static change)
+python manage.py createsuperuser           # admin account
 ```
 
-### 4. Configure the pageant (admin login)
+### 4. Configure the pageant — one command does most of it
 
-Open `http://<SERVER-LAN-IP>:2026/admin/`:
+`seed_event` creates the five Excel rounds, all candidates, and judge accounts in one shot:
 
-1. **Brand** — set pageant name, slogan, upload logo, choose palette colors.
-2. **Candidates** — add all contestants with numbers and names.
-3. **Rounds** — create 5 rounds (Talent, Production, Interview, Swimsuit, Gown) with correct max scores.
-4. **Judges** — create judge accounts (username + password) and corresponding Judge records.
-5. **Users** — set each judge user\'s role to `judge`; set admin user\'s role to `admin`.
+```powershell
+# Roster file (one "NUMBER,Name" per line; # comments allowed):
+python manage.py seed_event --file roster.txt --pageant "Miss Totolan 2026" `
+    --judges "Juan Dela Cruz;Ana Reyes"
+
+# Or inline:
+python manage.py seed_event --candidates "1=Alice Santos;2=Bea Cruz" --judges "Juan Dela Cruz"
+```
+
+- Default rounds (from the August 2026 workbook): Production Number (10), Talent (10),
+  Interview (30), Swimsuit (25), Evening Gown (25). Override with `--rounds-file` if needed.
+- Each judge gets a linked login: username = derived email (`first.last@event.local`),
+  default password **`judge123`** (or `--judge-password <pw>`). Tell judges their logins.
+- The command refuses to run if scores already exist — safe against accidents.
+
+Then finish branding in the browser:
+
+1. Log in as admin → `/manage/settings/` → pageant name, slogan, palette, logo, board background.
+2. Review rounds/candidates/judges at `/manage/rounds/`, `/manage/candidates/`, `/manage/judges/`.
+3. Optionally restrict which judges score which round (Rounds UI → judge assignment).
+   **Empty assignment = every judge may score that round** (the safe default).
 
 ### 5. LAN connectivity test
 
 From a tablet/phone on the same WiFi:
 
-1. Open `http://<SERVER-LAN-IP>:2026/login/`
-2. Log in as a judge → verify score_home page renders correctly.
-3. Submit scores for one round → verify redirect with success message.
-4. Open `http://<SERVER-LAN-IP>:2026/board/` from a second device (staff) → verify leaderboard shows submitted scores.
-5. Verify the board updates in real-time when a judge submits (check the "live" indicator).
-6. Lock a round via admin → verify judge is redirected away and API returns 400.
-7. Unlock the round → verify judge can score again.
-8. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
+1. Open `http://<SERVER-LAN-IP>:2026/login/` and log in as a judge → `/score/home/` renders.
+2. Submit scores for one round → success message; resubmitting the same round updates, no duplicates.
+3. Open `http://<SERVER-LAN-IP>:2026/board/` from a second device → leaderboard appears and
+   updates live (WebSocket; auto-falls back to 2.5 s polling if WS is blocked).
+4. Lock a round (admin dashboard) → judge gets "round is locked" on submit; unlock → scoring resumes.
+5. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
 
 ### 6. Known failure modes to watch for
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| WebSocket fails to connect | Corporate firewall blocking ws:// | Check network; try HTTP instead of HTTPS on LAN |
-| "database is locked" errors | SQLite WAL not enabled or old sqlite3 version | Verify `sqlite_version >= 3.7`; check `init_command` in settings.py |
-| Static files missing | `collectstatic` not run | `python manage.py collectstatic --noinput` |
-| Board shows "Loading…" forever | WebSocket auth failure (unauthenticated) | Ensure viewer is logged in; check consumer auth guard |
-| Scores not appearing on board | Round is finalized (locked) | Unlock round via admin, or submit to an open round |
+| WebSocket fails to connect | Firewall blocking ws:// | Board auto-falls back to HTTP polling; still works, slightly delayed |
+| "database is locked" errors | SQLite WAL not enabled or old sqlite3 version | Verify `sqlite_version >= 3.7`; check settings `init_command` |
+| Static files missing (CSS/JS unstyled) | `collectstatic` not run after a code change | `python manage.py collectstatic --noinput`, restart server |
+| Judge gets **403** on submit | Round has judge assignments and this judge isn't one of them | Add the judge to that round in `/manage/rounds/`, or clear assignments (= all judges) |
+| Board shows nothing / "waiting" | No scores yet, or `board_public` off + viewer not logged in | Public board: enable Brand → board_public. Private board: viewers must log in |
+| Scores not appearing on board | Round is finalized (locked) | Unlock the round in the admin dashboard |
 
 ---
 
 ## Startup Procedure
 
+**Always start with daphne, not `runserver`** — `runserver` cannot serve WebSockets reliably
+under Channels 4.
+
 ```powershell
 # On the server:
 cd "C:\Path\To\Tabulation App"
 .venv\Scripts\activate.ps1
-python manage.py runserver 0.0.0.0:2026
+python -m daphne -b 0.0.0.0 -p 2026 config.asgi:application
 ```
 
 ### Windows service (NSSM) — for unattended boot
 
 ```powershell
-nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m manage.py runserver 0.0.0.0:2026"
+nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m daphne -b 0.0.0.0 -p 2026 config.asgi:application"
 nssm start TabulationApp
 ```
+
+Set NSSM's *Working directory* to the app folder so `.env` and `db.sqlite3` resolve.
 
 ### Linux (systemd) — fallback
 
@@ -101,8 +126,8 @@ Description=Tabulation App
 After=network.target
 
 [Service]
-WorkingDirectory=/path/to/Tabulation\ App
-ExecStart=/path/to/Tabulation\ App/.venv/bin/python manage.py runserver 0.0.0.0:2026
+WorkingDirectory=/path/to/Tabulation App
+ExecStart=/path/to/Tabulation\ App/.venv/bin/python -m daphne -b 0.0.0.0 -p 2026 config.asgi:application
 User=www-data
 Restart=always
 
@@ -114,6 +139,35 @@ WantedBy=multi-user.target
 sudo systemctl enable tabulation-app
 sudo systemctl start tabulation-app
 ```
+
+---
+
+## Key URLs
+
+| Page | URL | Who |
+|------|-----|-----|
+| Login | `/login/` | judges + staff |
+| Score entry (judge home) | `/score/home/` | judges |
+| Live board | `/board/` | anyone if `board_public`, else staff/judges |
+| Admin dashboard | `/manage/dashboard/` | admin (round lock/unlock, stats, reset) |
+| Judges / Rounds / Candidates / Settings | `/manage/judges/` etc. | admin |
+| CSV export | `/export/` | admin — one row per score entry |
+| Reset all scores | `/reset/scores/` (POST) or admin dashboard | admin |
+| Django admin | `/admin/` | superuser (Users live at `/admin/tabapp/user/`) |
+
+---
+
+## Judge Accounts — Password Rules
+
+Django's standard validators apply to every account created through the app:
+
+- At least **6 characters**
+- Not entirely numeric
+- Not a commonly-used password
+
+`judge123` passes all three, so seeded accounts work out of the box. For event day this is a
+LAN-only appliance — changing passwords is optional but recommended. To reset a forgotten
+password: Django admin → Users → select judge → *Change password*.
 
 ---
 
@@ -135,16 +189,19 @@ For long events, run a mid-event backup:
 copy db.sqlite3 db.sqlite3.mid-event.sqlite3
 ```
 
+Note: if the server runs with WAL enabled you may see `db.sqlite3-wal` / `db.sqlite3-shm`;
+copy all three together (or checkpoint first: `sqlite3 db.sqlite3 "PRAGMA wal_checkpoint(TRUNCATE);"`)
+to get a consistent single-file backup.
+
 ---
 
-## Data Export (CSV) — When Implemented
-
-Once P0-13 is complete:
+## Data Export (CSV) — implemented
 
 1. Log in as admin.
-2. Navigate to `/admin/export/`.
-3. Download CSV with columns: candidate number, name, then one column per round (avg score).
-4. Empty cells = no score submitted for that round.
+2. Navigate to `/export/`.
+3. Download CSV with columns: Candidate, Number, Round, Judge, Score, Created, Edited —
+   one row per score entry (so you can audit individual judge inputs, not just averages).
+4. The grand total and rankings live on the board; recompute from this CSV if needed.
 
 ---
 
@@ -152,37 +209,42 @@ Once P0-13 is complete:
 
 ### Scores are wrong / need to be cleared mid-event
 
-> **Feature P0-14 (Reset all scores button) is not yet implemented.**
-> Workaround: log into Django admin → Score model → select all → delete.
-> This cannot be undone — confirm before deleting.
+Two equivalent options, both destructive — confirm before using:
+
+- **Admin dashboard** (`/manage/dashboard/`) → "Reset all scores" button.
+- **Headless:** `python manage.py reset_scores --yes`
+
+Candidates, rounds, and judge accounts are kept; only Score rows are deleted.
 
 ### Server crashes / database corrupts
 
 1. Stop the server.
 2. Restore from backup: `copy db.sqlite3.bak.* db.sqlite3`
-3. Restart the server.
+3. Restart the server (daphne).
 4. If no backup exists, contact the developer — SQLite recovery tools may help.
 
-### A judge can\'t log in
+### A judge can't log in
 
-1. Check admin → Users → verify the user is active and has the correct role.
-2. Check admin → Judge model → verify the Judge record exists with matching email.
-3. If the judge forgot their password, reset it via admin (set a temporary password).
+1. Check Django admin → Users (`/admin/tabapp/user/`) → user is active, role = `judge`.
+2. Check `/manage/judges/` → a Judge record exists with an email matching the login username.
+3. Forgot password: reset via Django admin (see *Judge Accounts* above).
+4. Username is the derived email (`first.last@event.local`) — list all users with:
+   `python manage.py shell -c "from tabapp.models import User; [print(u.username, u.role) for u in User.objects.all()]"`
 
 ### Live board not updating
 
-1. Check the "live" indicator in the top-right corner.
-2. If it says "waiting", no scores have been submitted yet — that\'s normal.
-3. If scores exist but board isn\'t updating, check WebSocket connection:
-   - Open browser DevTools → Network tab → WS filter.
-   - Verify the connection to `ws://<server>:2026/ws/board/` is open.
-   - If closed, re-login (WebSocket auth requires an authenticated session).
+1. Check the connection indicator on the board page. WebSocket is primary; the client
+   auto-falls back to HTTP polling (`/board/data/`) after a 3 s timeout, so scores still
+   appear even when WS is blocked — just up to ~2.5 s stale.
+2. If nothing updates at all: check daphne is running and no firewall blocks port 2026.
+3. Board snapshot is sent on connect, so a freshly-opened board always shows current state.
 
 ### Brand changes not reflecting
 
-1. CSS variables are live — no restart needed.
-2. If palette isn\'t updating: hard refresh the page (Ctrl+Shift+R).
-3. If logo isn\'t showing: check that `brand.logo` is set in admin and the file exists in `media/brand/`.
+1. CSS variables are live — no restart needed after saving in `/manage/settings/`.
+2. If the palette isn't updating: hard refresh (Ctrl+Shift+R).
+3. If the logo/background isn't showing: check `media/` contains the file and the server was
+   restarted after adding new static assets (`collectstatic --noinput`).
 
 ---
 
@@ -192,7 +254,7 @@ Once P0-13 is complete:
 |------|-----------|---------|
 | Backup db.sqlite3 | Before & after every event | `copy db.sqlite3 db.sqlite3.bak.*.sqlite3` |
 | Check SQLite version | Once per server setup | `python -c "import sqlite3; print(sqlite3.sqlite_version)"` |
-| Review score audit trail | After every event | Admin → Score model → sort by edited_at |
+| Review score audit trail | After every event | `/export/` → inspect Created/Edited columns |
 | Clear old sessions (if needed) | Monthly | `python manage.py clearsessions` |
 
 ---
@@ -204,7 +266,7 @@ If a code change breaks the app:
 1. Stop the server.
 2. Restore from git: `git checkout <previous-commit> -- .`
 3. Restore database from backup if migrations were run.
-4. Restart the server.
+4. Re-run `collectstatic --noinput`, then restart daphne.
 
 ---
 
@@ -212,5 +274,5 @@ If a code change breaks the app:
 
 - Codebase review and bug history: `CODEBASE_REVIEW.md`
 - Architecture decisions: `.scratch/tabulation-app/map.md` and `issues/`
-- Missing features: `MISSING_FEATURES.md`
+- Feature specs: `MISSING_FEATURES.md`
 - Design spec: `DESIGN_SPEC.md`

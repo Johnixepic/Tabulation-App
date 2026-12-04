@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, reverse, render
 from django.views.decorators.csrf import csrf_exempt
 from tabapp.models import Brand, Candidate, Judge, Round, Score
 from tabapp.services import compute_leaderboard, current_brand, serialize_palette
+from django.utils import timezone
 
 
 def index(request):
@@ -16,7 +17,7 @@ def index(request):
     if request.user.is_authenticated:
         if request.user.role == "admin":
             return redirect("tabapp:board")
-        return redirect("tabapp:score-home")
+        return redirect("tabapp:score_home")
     return redirect("tabapp:login")
 
 
@@ -41,7 +42,7 @@ class StaffOrJudgeLoginView(LoginView):
         user = self.request.user
         if user.is_authenticated and user.role == "admin":
             return reverse("tabapp:board")
-        return reverse("tabapp:score-home")
+        return reverse("tabapp:score_home")
 
 
 @login_required
@@ -85,7 +86,7 @@ def round_scores(request, round_id):
     rnd = get_object_or_404(Round, pk=round_id)
     if rnd.finalized:
         msgs.warning(request, "This round is locked; no further scoring.")
-        return redirect("tabapp:score-home")
+        return redirect("tabapp:score_home")
 
     candidates = list(Candidate.objects.filter(active=True))
     judge = getattr(request.user, "judge_profile", None)
@@ -101,7 +102,6 @@ def round_scores(request, round_id):
     )
 
 
-@login_required
 def board_view(request):
     """Live board. Staff-only unless the brand sets the board public."""
     brand = current_brand()
@@ -115,6 +115,14 @@ def board_view(request):
         {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
          "css_vars": serialize_palette(brand.palette)},
     )
+
+
+def board_data(request):
+    """JSON leaderboard snapshot — polling fallback for the live board."""
+    brand = current_brand()
+    if not (brand.board_public or request.user.is_staff):
+        return JsonResponse({"error": "not authorized"}, status=403)
+    return JsonResponse({"leaderboard": compute_leaderboard()})
 
 
 @csrf_exempt  # Idempotent upsert of a single judge input.
@@ -152,6 +160,11 @@ def score_submit(request):
 
     if rnd.finalized:
         return JsonResponse({"error": "round is locked"}, status=400)
+
+    # P0-1: per-round judge assignment. Empty judges list = all judges allowed.
+    assigned = rnd.judges.all()
+    if assigned.exists() and not assigned.filter(pk=judge.pk).exists():
+        return JsonResponse({"error": "not assigned to this round"}, status=403)
 
     value_d = _to_decimal(value)
     if not (0 <= float(value_d) <= rnd.max_score):
@@ -212,3 +225,288 @@ def finalize_round(request, round_id):
     rnd.finalized = not rnd.finalized
     rnd.save(update_fields=["finalized"])
     return redirect("tabapp:board")
+
+
+@login_required
+def admin_rounds(request):
+    """Admin view to manage rounds."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    if request.method == "POST":
+        round_id = request.POST.get("id")
+        name = request.POST.get("name")
+        max_score = request.POST.get("max_score")
+        order = request.POST.get("order", 0)
+        judge_ids = [int(j) for j in request.POST.getlist("judge_ids") if str(j).isdigit()]
+
+        if round_id:
+            rnd = get_object_or_404(Round, pk=round_id)
+            rnd.name = name
+            rnd.max_score = max_score
+            rnd.order = order
+            rnd.save()
+            rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
+        else:
+            rnd = Round.objects.create(name=name, max_score=max_score, order=order)
+            if judge_ids:
+                rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
+        return redirect("tabapp:admin_rounds")
+
+    rounds = list(Round.objects.all())
+    assigned_names = {
+        str(r.id): (", ".join(j.name for j in r.judges.all()) or "All judges") for r in rounds
+    }
+    assigned_ids = {r.id: [j.pk for j in r.judges.all()] for r in rounds}
+    return render(
+        request, "admin_rounds.html",
+        {"rounds": rounds, "judges": Judge.objects.all(),
+         "assigned_names": assigned_names, "assigned_ids_json": assigned_ids},
+    )
+
+
+@login_required
+def admin_candidates(request):
+    """Admin view to manage candidates."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    if request.method == "POST":
+        candidate_id = request.POST.get("id")
+        name = request.POST.get("name")
+        number = request.POST.get("number")
+        email = request.POST.get("email", "")
+        active = request.POST.get("active", "true") == "true"
+        
+        if candidate_id:
+            cand = get_object_or_404(Candidate, pk=candidate_id)
+            cand.name = name
+            cand.number = number
+            cand.email = email
+            cand.active = active
+            cand.save()
+        else:
+            Candidate.objects.create(name=name, number=number, email=email, active=active)
+        return redirect("tabapp:admin_candidates")
+    
+    candidates = list(Candidate.objects.all())
+    return render(request, "admin_candidates.html", {"candidates": candidates})
+
+
+@login_required
+def export_scores(request):
+    """Export all scores to CSV."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    from django.http import HttpResponse
+    import csv
+    from io import StringIO
+    
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Candidate", "Number", "Round", "Judge", "Score", "Created", "Edited"])
+    
+    for score in Score.objects.select_related("candidate", "round_field", "judge").all():
+        writer.writerow([
+            score.candidate.name,
+            score.candidate.number,
+            score.round_field.name,
+            score.judge.name,
+            str(score.value),
+            str(score.created_at.date()) if score.created_at else "",
+            str(score.edited_at.date()) if score.edited_at else "",
+        ])
+    
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = f"attachment; filename=tabulation_scores_{timezone.now().strftime('%Y%m%d')}.csv"
+    response.write(output.getvalue())
+    return response
+
+
+@login_required
+def reset_scores(request):
+    """Reset all scores (admin only)."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    if request.method == "POST":
+        Score.objects.all().delete()
+        msgs.success(request, "All scores have been reset.")
+    return redirect("tabapp:admin_dashboard")
+
+
+@login_required
+def admin_dashboard(request):
+    """Admin dashboard with stats."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    judge_count = Judge.objects.count()
+    round_count = Round.objects.count()
+    candidate_count = Candidate.objects.count()
+    
+    return render(request, "admin_dashboard.html", {
+        "judge_count": judge_count,
+        "round_count": round_count,
+        "candidate_count": candidate_count,
+    })
+
+
+@login_required
+def admin_judges(request):
+    """Admin view to manage judges."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    if request.method == "POST":
+        judge_id = request.POST.get("id")
+        name = request.POST.get("name")
+        email = request.POST.get("email")
+        password = request.POST.get("password", "")
+        role = request.POST.get("role", "judge")
+        
+        if judge_id:
+            # Update existing judge
+            judge = get_object_or_404(Judge, pk=judge_id)
+            judge.name = name
+            judge.email = email
+            judge.save()
+            # Update linked user if exists
+            if judge.user:
+                user = judge.user
+                user.username = email
+                user.is_staff = (role == "admin")
+                if password:
+                    user.set_password(password)
+                user.save()
+        else:
+            # Create new judge with linked user (tabapp.User — auth.User is swapped out)
+            from tabapp.models import User
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                password=password,
+                is_staff=(role == "admin")
+            )
+            Judge.objects.create(name=name, email=email, user=user)
+        return redirect("tabapp:admin_judges")
+    
+    judges = list(Judge.objects.select_related("user").all())
+    return render(request, "admin_judges.html", {"judges": judges})
+
+
+@login_required
+def admin_settings(request):
+    """Admin view for brand settings and theme."""
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    
+    brand = current_brand()
+    
+    if request.method == "POST":
+        # Handle theme save
+        if "theme" in request.POST:
+            import json
+            try:
+                palette = json.loads(request.POST.get("palette", "{}"))
+                brand.palette = palette
+                brand.save()
+                msgs.success(request, "Theme saved!")
+            except Exception as e:
+                msgs.error(request, f"Invalid palette: {e}")
+        # Handle pageant info
+        elif "pageant_name" in request.POST:
+            brand.pageant_name = request.POST.get("pageant_name", brand.pageant_name)
+            brand.slogan = request.POST.get("slogan", brand.slogan)
+            brand.board_public = request.POST.get("board_public") == "on"
+            brand.save()
+            msgs.success(request, "Settings saved!")
+        # Handle logo upload
+        elif "logo" in request.FILES:
+            brand.logo = request.FILES["logo"]
+            brand.save()
+            msgs.success(request, "Logo updated!")
+        
+        return redirect("tabapp:admin_settings")
+    
+    return render(request, "admin_settings.html", {"brand": brand})
+
+
+@login_required
+def save_theme(request):
+    """Persist palette keys from the settings page (JSON POST)."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Staff only"}, status=403)
+    try:
+        data = _read_json(request) or {}
+    except Exception:
+        return JsonResponse({"error": "invalid JSON"}, status=400)
+    allowed = {"primary", "accent", "bg", "surface"}
+    palette = {k: v for k, v in data.items() if k in allowed and isinstance(v, str)}
+    if not palette:
+        return JsonResponse({"error": "no valid palette keys"}, status=400)
+    brand = current_brand()
+    brand.palette.update(palette)
+    brand.save(update_fields=["palette"])
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def upload_background(request):
+    """Save a full-bleed background image for the live board."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Staff only"}, status=403)
+    f = request.FILES.get("background")
+    if not f:
+        return JsonResponse({"error": "no file"}, status=400)
+    brand = current_brand()
+    brand.background = f
+    brand.save(update_fields=["background"])
+    return JsonResponse(
+        {"ok": True, "url": request.build_absolute_uri(brand.background.url)}
+    )
+
+
+@login_required
+def delete_judge(request, judge_id):
+    """Delete a judge."""
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Staff only"}, status=403)
+    judge = get_object_or_404(Judge, pk=judge_id)
+    # Delete linked user if exists
+    if judge.user:
+        judge.user.delete()
+    judge.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def delete_candidate(request, candidate_id):
+    """Delete a candidate."""
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Staff only"}, status=403)
+    candidate = get_object_or_404(Candidate, pk=candidate_id)
+    candidate.delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def delete_round(request, round_id):
+    """Delete a round."""
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Staff only"}, status=403)
+    round_obj = get_object_or_404(Round, pk=round_id)
+    round_obj.delete()
+    return JsonResponse({"ok": True})

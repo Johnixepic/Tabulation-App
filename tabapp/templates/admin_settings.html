@@ -152,6 +152,10 @@ function applyPalette(palette) {
   document.documentElement.style.setProperty('--surface', c.surface);
 }
 
+function csrftoken() {
+  return document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+}
+
 function saveTheme() {
   // Save theme settings to server
   const theme = {
@@ -163,10 +167,10 @@ function saveTheme() {
   
   fetch('{% url 'tabapp:save_theme' %}', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken() },
     body: JSON.stringify(theme)
-  }).then(() => {
-    alert('Theme saved!');
+  }).then(r => {
+    if (r.ok) alert('Theme saved!'); else alert('Save failed (' + r.status + ')');
   });
 }
 
@@ -180,9 +184,11 @@ function uploadBackground() {
   
   fetch('{% url 'tabapp:upload_background' %}', {
     method: 'POST',
+    headers: { 'X-CSRFToken': csrftoken() },
     body: formData
-  }).then(() => {
-    alert('Background uploaded!');
+  }).then(r => {
+    if (r.ok) alert('Background uploaded!'); else alert('Upload failed (' + r.status + ')');
   });
 }
 </script>
+{% endblock %}

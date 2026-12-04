@@ -19,9 +19,8 @@
 
 {% block content %}
 <div class="main-content">
-  <h1 style="margin-bottom: 24px;">Judge Management</h1>
+  <h1 style="margin-bottom:24px;">Judge Management</h1>
 
-  <!-- Judges Table -->
   <div class="card">
     <table class="full-table">
       <thead>
@@ -41,17 +40,21 @@
           <td>{{ judge.name }}</td>
           <td>{{ judge.email }}</td>
           <td>
-            <span class="pill {% if judge.is_admin %}on{% else %}off{% endif %}">
-              {% if judge.is_admin %}Admin{% else %}Judge{% endif %}
-            </span>
+            {% if judge.user and judge.user.is_staff %}
+              <span class="pill on">Admin</span>
+            {% else %}
+              <span class="pill off">Judge</span>
+            {% endif %}
           </td>
           <td>
-            <span class="pill {% if judge.is_active %}on{% else %}off{% endif %}">
-              {% if judge.is_active %}Active{% else %}Inactive{% endif %}
-            </span>
+            {% if judge.user and judge.user.is_active %}
+              <span class="pill on">Active</span>
+            {% else %}
+              <span class="pill off">Inactive</span>
+            {% endif %}
           </td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %})">Edit</button>
             <button class="btn btn-danger btn-sm" onclick="deleteJudge({{ judge.id }})">Delete</button>
           </td>
         </tr>
@@ -71,22 +74,18 @@
     <h2 id="modal-title">Add Judge</h2>
     <form id="judge-form" method="post">
       {% csrf_token %}
+      <input type="hidden" name="id" id="judge-id">
+      
       <label>Name</label>
-      <input type="text" name="name" required>
+      <input type="text" name="name" id="judge-name" required>
       
       <label>Email</label>
-      <input type="email" name="email" required>
+      <input type="email" name="email" id="judge-email" required>
       
-      <label>Password</label>
-      <input type="password" name="password" required>
+      <label>Password (leave blank to keep existing)</label>
+      <input type="password" name="password" id="judge-password">
       
-      <label>Role</label>
-      <select name="role">
-        <option value="judge">Judge</option>
-        <option value="admin">Server Admin</option>
-      </select>
-      
-      <div style="margin-top: 16px; display: flex; gap: 12px;">
+      <div style="margin-top:16px;display:flex;gap:12px;">
         <button type="submit" class="btn btn-primary">Save</button>
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
       </div>
@@ -95,58 +94,41 @@
 </div>
 
 <style>
-.full-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.full-table th, .full-table td {
-  padding: 12px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-.full-table th {
-  color: var(--muted);
-  font-weight: 600;
-}
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-.modal-content {
-  background: var(--surface);
-  padding: 24px;
-  border-radius: 12px;
-  width: min(500px, 90vw);
-  border: 1px solid var(--border);
-}
+.full-table { width:100%;border-collapse:collapse; }
+.full-table th,.full-table td { padding:12px 8px;text-align:left;border-bottom:1px solid var(--border); }
+.full-table th { color:var(--muted);font-weight:600; }
+.modal { position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000; }
+.modal-content { background:var(--surface);padding:24px;border-radius:12px;width:min(500px,90vw);border:1px solid var(--border); }
 </style>
 
 <script>
 function showAddJudgeModal() {
   document.getElementById('judge-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Add Judge';
+  document.getElementById('judge-id').value = '';
+  document.getElementById('judge-name').value = '';
+  document.getElementById('judge-email').value = '';
+  document.getElementById('judge-password').value = '';
+}
+
+function editJudge(id, name, email, username) {
+  document.getElementById('judge-modal').style.display = 'flex';
+  document.getElementById('modal-title').textContent = 'Edit Judge';
+  document.getElementById('judge-id').value = id;
+  document.getElementById('judge-name').value = name;
+  document.getElementById('judge-email').value = email;
+  document.getElementById('judge-password').value = '';
 }
 
 function closeModal() {
   document.getElementById('judge-modal').style.display = 'none';
 }
 
-function editJudge(id) {
-  // Load judge data and show modal
-  console.log('Edit judge:', id);
-}
-
 function deleteJudge(id) {
-  if (confirm('Delete this judge?')) {
-    console.log('Delete judge:', id);
-  }
+  if (!confirm('Delete this judge? All their scores will be lost.')) return;
+  const csrftoken = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+  fetch('/manage/judges/delete/' + id + '/', { method: 'DELETE', headers: {'X-CSRFToken': csrftoken} })
+    .then(r => { if (r.ok) window.location.reload(); else alert('Delete failed (' + r.status + ')'); });
 }
 </script>
+{% endblock %}

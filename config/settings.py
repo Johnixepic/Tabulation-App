@@ -34,6 +34,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Whitenoise serves collected static files when DEBUG=0 (LAN event server).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -84,15 +86,17 @@ DATABASES = {
 }
 
 
-# Passwords
-PASSWORD_VALIDATORS = [
-    {"NAME": "user_attributes"},
-    {"NAME": "minimum_length"},
-    {"NAME": "common_password"},
-    {"NAME": "numeric_password"},
+# Passwords — Django's standard validator set (min length lowered to 6 for LAN judges).
+# NOTE: the setting key is AUTH_PASSWORD_VALIDATORS; a bare PASSWORD_VALIDATORS is ignored.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 6},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-
-AUTH_PASSWORD_MIN_LENGTH = 6
 
 
 # Internationalization

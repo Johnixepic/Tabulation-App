@@ -18,12 +18,12 @@ class User(AbstractUser):
     """admin (full control) or judge (unique, named, scoreable)."""
 
     ROLE_ADMIN = "admin"
-    ROLEJudge = "judge"
+    ROLE_JUDGE = "judge"
     ROLE_CHOICES = [
         (ROLE_ADMIN, "Admin"),
-        ("judge", "Judge"),
+        (ROLE_JUDGE, "Judge"),
     ]
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLEJudge)
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_JUDGE)
 
     def is_admin(self):
         return self.role == self.ROLE_ADMIN
@@ -53,6 +53,10 @@ class Brand(models.Model):
     pageant_name = models.CharField(max_length=120, default="Pageant Tabulation")
     slogan = models.CharField(max_length=200, blank=True)
     logo = models.ImageField(upload_to="brand/", blank=True, null=True)
+    background = models.ImageField(
+        upload_to="brand/bg/", blank=True, null=True,
+        help_text="Full-bleed background image for the live board.",
+    )
 
     board_public = models.BooleanField(
         default=False,
@@ -85,6 +89,10 @@ class Round(models.Model):
     max_score = models.PositiveIntegerField(default=100)
     order = models.PositiveIntegerField(default=0)
     finalized = models.BooleanField(default=False, help_text="Round locked; scores frozen.")
+    judges = models.ManyToManyField(
+        "Judge", blank=True,
+        help_text="Judges allowed to score this round. Empty = all judges.",
+    )
 
     class Meta:
         ordering = ["order", "name"]
