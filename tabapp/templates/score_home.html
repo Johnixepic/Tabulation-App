@@ -19,5 +19,32 @@
 <div class="main-content">
   <div class="row" style="justify-content:space-between; margin-bottom:24px;">
     <h2>You, {{ request.user.username }}</h2>
+    <a href="{% url 'tabapp:board' %}" class="btn btn-ghost">View Live Board</a>
   </div>
-  {% for r in rounds %}
+
+  {% if rounds %}
+    <div class="grid g3">
+      {% for r in rounds %}
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>{{ r.name }}</h3>
+          {% if r.finalized %}
+            <span class="pill on">Locked</span>
+          {% else %}
+            <span class="pill off">Open</span>
+          {% endif %}
+        </div>
+        <p class="muted" style="margin:8px 0;">Max score: {{ r.max_score }}</p>
+        <a href="{% url 'tabapp:score_round' r.id %}" class="btn btn-primary" style="width:100%;">
+          {% if r.finalized %}View Scores{% else %}Score Now{% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card muted" style="text-align:center;padding:40px;">
+      <p>No rounds configured. Contact admin to set up rounds.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

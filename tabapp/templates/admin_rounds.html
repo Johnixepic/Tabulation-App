@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load static tabapp_tags %}
+
+{% block navbar_actions %}
+  <button class="btn btn-primary" onclick="showAddModal()">+ Add Round</button>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link active">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Settings</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <h1 style="margin-bottom:24px;">Round Management</h1>
+
+  <div class="card">
+    <table class="full-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Max Score</th>
+          <th>Order</th>
+          <th>Status</th>
+          <th>Judges</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rounds %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.max_score }}</td>
+          <td>{{ r.order }}</td>
+          <td>
+            <span class="pill {% if r.finalized %}off{% else %}on{% endif %}">
+              {% if r.finalized %}Locked{% else %}Open{% endif %}
+            </span>
+          </td>
+          <td class="muted">{{ assigned_names|get_value:r.id }}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="editRound({{ r.id }}, '{{ r.name }}', {{ r.max_score }}, {{ r.order }})">Edit</button>
+            {% if not r.finalized %}
+            <button class="btn btn-danger btn-sm" onclick="finalizeRound({{ r.id }})">Lock</button>
+            {% endif %}
+            <button class="btn btn-ghost btn-sm" onclick="deleteRound({{ r.id }})">Delete</button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="muted">No rounds found. Add your first round!</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="round-modal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <h2 id="modal-title">Add Round</h2>
+    <form id="round-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="id" id="round-id">
+      
+      <label>Name</label>
+      <input type="text" name="name" id="round-name" required>
+      
+      <label>Max Score</label>
+      <input type="number" name="max_score" id="round-max" step="1" min="0" required>
+      
+      <label>Order</label>
+      <input type="number" name="order" id="round-order" min="1" value="1">
+
+      <label style="margin-top:12px;">Assigned Judges <span class="muted">(none checked = all judges may score)</span></label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:4px;">
+        {% for j in judges %}
+        <label style="display:flex;align-items:center;gap:6px;font-weight:normal;">
+          <input type="checkbox" name="judge_ids" value="{{ j.id }}" class="judge-cb"> {{ j.name }}
+        </label>
+        {% empty %}
+        <span class="muted">No judges yet — add them on the Judges page.</span>
+        {% endfor %}
+      </div>
+      
+      <div style="margin-top:16px;display:flex;gap:12px;">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const ASSIGNED = {{ assigned_ids_json|safejson }};
+
+function clearJudgeChecks() {
+  document.querySelectorAll('.judge-cb').forEach(cb => { cb.checked = false; });
+}
+
+function showAddModal() {
+  document.getElementById('round-modal').style.display = 'flex';
+  document.getElementById('modal-title').textContent = 'Add Round';
+  document.getElementById('round-id').value = '';
+  document.getElementById('round-name').value = '';
+  document.getElementById('round-max').value = '';
+  document.getElementById('round-order').value = '{{ rounds.last.order|default:1 }}';
+  clearJudgeChecks();
+}
+
+function editRound(id, name, max_score, order) {
+  document.getElementById('round-modal').style.display = 'flex';
+  document.getElementById('modal-title').textContent = 'Edit Round';
+  document.getElementById('round-id').value = id;
+  document.getElementById('round-name').value = name;
+  document.getElementById('round-max').value = max_score;
+  document.getElementById('round-order').value = order;
+  const assigned = ASSIGNED[String(id)] || [];
+  document.querySelectorAll('.judge-cb').forEach(cb => {
+    cb.checked = assigned.includes(Number(cb.value));
+  });
+}
+
+function closeModal() {
+  document.getElementById('round-modal').style.display = 'none';
+}
+
+async function finalizeRound(id) {
+  if (!confirm('Lock this round? No more scores can be submitted.')) return;
+  const csrftoken = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+  const resp = await fetch(`/round/${id}/finalize/`, { method: 'POST', headers: {'X-CSRFToken': csrftoken} });
+  if (resp.ok) window.location.reload(); else alert('Lock failed (' + resp.status + ')');
+}
+
+function deleteRound(id) {
+  if (!confirm('Delete this round and all its scores?')) return;
+  const csrftoken = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+  fetch('/manage/rounds/delete/' + id + '/', { method: 'DELETE', headers: {'X-CSRFToken': csrftoken} })
+    .then(r => { if (r.ok) window.location.reload(); else alert('Delete failed (' + r.status + ')'); });
+}
+</script>
+
+<style>
+.full-table { width:100%;border-collapse:collapse; }
+.full-table th,.full-table td { padding:12px 8px;text-align:left;border-bottom:1px solid var(--border); }
+.full-table th { color:var(--muted);font-weight:600; }
+.modal { position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000; }
+.modal-content { background:var(--surface);padding:24px;border-radius:12px;width:min(500px,90vw);border:1px solid var(--border); }
+</style>
+{% endblock %}

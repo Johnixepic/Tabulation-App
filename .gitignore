@@ -13,6 +13,9 @@ staticfiles/
 media/
 .env
 
+# Rust build artifacts (tabulation_rust track — not used for the 2026 event)
+tabulation_rust/target/
+
 # OS / editor
 .DS_Store
 .idea/

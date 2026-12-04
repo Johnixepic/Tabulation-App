@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
+{% if brand.background %}<style>
+  body { background-image: url("{{ brand.background.url }}"); background-size: cover; background-attachment: fixed; }
+</style>{% endif %}
 {% block navbar_actions %}
   <span class="muted" id="live"><span class="live-dot"></span> waiting</span>
 {% endblock %}

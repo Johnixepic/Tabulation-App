@@ -8,14 +8,47 @@
 
   let ws;
   let reconnectMs = 500;
+  let wsOpen = false;
+  let pollTimer = null;
 
-  function setStatus(on) {
+  function setStatus(state) {
     if (!liveEl) return;
-    liveEl.innerHTML = on ? '<span class="live-dot on"></span> live' : '<span class="live-dot"></span> waiting';
+    if (state === "live") liveEl.innerHTML = '<span class="live-dot on"></span> live';
+    else if (state === "polling") liveEl.innerHTML = '<span class="live-dot"></span> updating…';
+    else liveEl.innerHTML = '<span class="live-dot"></span> waiting';
+  }
+
+  // Polling fallback: if WebSocket never connects (proxy/firewall trouble),
+  // keep the board fresh by fetching snapshots over plain HTTP.
+  function startPolling() {
+    if (pollTimer) return;
+    setStatus("polling");
+    pollTimer = setInterval(fetchSnapshot, 2500);
+  }
+
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  async function fetchSnapshot() {
+    try {
+      const resp = await fetch("/board/data/", { headers: { "Accept": "application/json" } });
+      if (!resp.ok) return;
+      render(await resp.json());
+    } catch (e) {}
   }
 
   function render(data) {
-    if (!boardEl || !data || !Array.isArray(data.leaderboard)) return;
+    if (!boardEl) return;
+    
+    // Handle empty state
+    if (!data || !Array.isArray(data.leaderboard) || data.leaderboard.length === 0) {
+      if (boardEl) {
+        boardEl.innerHTML = '<tr><td colspan="100%" class="muted" style="text-align:center;padding:40px;">No scores yet. Waiting for judges to submit scores.</td></tr>';
+      }
+      return;
+    }
+    
     boardEl.innerHTML = "";
     const frag = document.createDocumentFragment();
     data.leaderboard.forEach((row, i) => {
@@ -35,14 +68,17 @@
   function connect() {
     try {
       ws = new WebSocket(url);
-    } catch (e) { return; }
+    } catch (e) { startPolling(); return; }
     setStatus(false);
-    ws.onopen = () => { reconnectMs = 500; };
+    // If the socket hasn't opened within 3s (hang, blocked port), fall back to polling.
+    setTimeout(() => { if (!wsOpen && pollTimer === null) startPolling(); }, 3000);
+    ws.onopen = () => { reconnectMs = 500; wsOpen = true; stopPolling(); setStatus("live"); };
     ws.onmessage = (ev) => {
       try { render(JSON.parse(ev.data)); } catch (e) {}
     };
     ws.onclose = () => {
-      setStatus(false);
+      wsOpen = false;
+      startPolling();
       setTimeout(connect, reconnectMs);
       reconnectMs = Math.min(reconnectMs * 2, 5000);
     };

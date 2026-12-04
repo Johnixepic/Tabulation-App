@@ -43,8 +43,13 @@ class CandidateAdmin(admin.ModelAdmin):
 
 @admin.register(Round)
 class RoundAdmin(admin.ModelAdmin):
-    list_display = ("name", "max_score", "order", "finalized")
+    list_display = ("name", "max_score", "order", "finalized", "judges_display")
     list_filter = ("finalized",)
+    filter_horizontal = ("judges",)
+
+    @admin.display(description="Assigned judges")
+    def judges_display(self, obj):
+        return ", ".join(j.name for j in obj.judges.all()) or "All judges"
 
 
 @admin.register(Judge)
