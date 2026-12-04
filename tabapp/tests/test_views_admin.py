@@ -163,6 +163,16 @@ class AdminJudgesTests(TestCase):
         self.assertEqual(judge.name, "New Name")
         self.assertEqual(judge.email, "new@event.local")
 
+    def test_duplicate_judge_email_rejected(self):
+        make_judge(name="Jane Doe", email="jane@event.local")
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "Impostor", "email": "jane@event.local"}, follow=True
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("already used", text)
+        self.assertEqual(Judge.objects.count(), 1)
+
     def test_non_staff_redirected(self):
         judge_user = make_user(username="jane")
         self.client.force_login(judge_user)
@@ -191,6 +201,26 @@ class AdminCandidatesTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.json()["ok"])
         self.assertFalse(Candidate.objects.filter(pk=cand.pk).exists())
+
+    def test_duplicate_number_rejected_with_message(self):
+        # Regression: a second candidate with an existing number used to 500
+        # (IntegrityError on the unique constraint); now it's a friendly error.
+        make_candidate(number=1, name="Alex")
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "Bea", "number": 1}, follow=True
+        )
+        self.assertEqual(resp.status_code, 200)
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("already used", text)
+        self.assertFalse(Candidate.objects.filter(name="Bea").exists())
+
+    def test_non_integer_number_rejected(self):
+        client = staff_client()
+        resp = client.post(self.url, {"name": "Bea", "number": "abc"}, follow=True)
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("whole number", text)
+        self.assertEqual(Candidate.objects.count(), 0)
 
     def test_delete_requires_staff(self):
         cand = make_candidate(number=3)
