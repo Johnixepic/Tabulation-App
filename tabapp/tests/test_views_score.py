@@ -52,6 +52,13 @@ class LoginTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("brand", resp.context)
 
+    def test_login_form_posts_username_field(self):
+        # Regression: the form must POST "username" (what AuthenticationForm
+        # reads), not "email" — a mismatched field name silently breaks login.
+        html = self.client.get(reverse("tabapp:login")).content.decode()
+        self.assertIn('name="username"', html)
+        self.assertNotIn('name="email"', html)
+
     def test_staff_lands_on_board_judge_lands_on_score_home(self):
         admin = make_user(username="boss", role="admin", is_staff=True)
         judge = make_user(username="judgey")
