@@ -10,11 +10,12 @@
 <body>
   <!-- Navbar -->
   <nav class="navbar">
-    <div class="navbar-brand">
+    <div class="navbar-side">
       {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-      <span class="brand-name">{{ brand.pageant_name }}</span>
     </div>
+    <div class="navbar-title">{{ brand.pageant_name|default:"Pageant Tabulation" }}</div>
     <div class="navbar-actions">
+      {% if user.is_authenticated %}<span class="navbar-welcome">Welcome, <strong>{{ user.get_username }}</strong></span>{% endif %}
       {% block navbar_actions %}{% endblock %}
     </div>
   </nav>

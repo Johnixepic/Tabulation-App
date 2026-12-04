@@ -27,12 +27,13 @@ body {
 }
 a { color: var(--primary); text-decoration: none; }
 
-/* Navbar */
+/* Navbar — three-slot grid so the title stays centered on every page,
+   regardless of how wide the left/right slots are. */
 .navbar {
   height: var(--navbar-height);
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 0 24px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -40,25 +41,37 @@ a { color: var(--primary); text-decoration: none; }
   top: 0;
   z-index: 100;
 }
-.navbar-brand {
+.navbar-side {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 .brandlogo {
   max-height: 40px;
   max-width: 120px;
 }
-.brand-name {
+.navbar-title {
   font-size: 18px;
   font-weight: 700;
-  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
 }
 .navbar-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 16px;
 }
+.navbar-welcome {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.navbar-welcome strong { color: var(--text); }
 
 /* App Container - sidebar + main */
 .app-container {
@@ -113,6 +126,7 @@ a { color: var(--primary); text-decoration: none; }
 
 /* Responsive */
 @media (max-width: 768px) {
+  .navbar-welcome { display: none; }
   .sidebar {
     width: 60px;
     padding: 10px 0;
