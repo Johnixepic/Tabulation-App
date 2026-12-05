@@ -156,9 +156,10 @@ def score_home(request):
     """Judge landing: pick a round to score."""
     brand = current_brand()
     rounds = list(Round.objects.all())
-    # Stage 2 (finals) rounds only become visible once the cast is announced —
-    # before that they're not scorable by anyone and would just dead-end.
-    if not Candidate.objects.filter(is_finalist=True).exists():
+    # Two-stage mode: Stage 2 (finals) rounds only become visible once the cast
+    # is announced — before that they're not scorable by anyone and would just
+    # dead-end. Single-stage events show every round to everyone.
+    if brand.two_stage_enabled and not Candidate.objects.filter(is_finalist=True).exists():
         rounds = [r for r in rounds if r.stage != Round.STAGE_FINAL]
     return render(
         request, "score_home.html",
@@ -179,8 +180,8 @@ def round_scores(request, round_id):
         msgs.warning(request, "This round is locked; no further scoring.")
         return redirect("tabapp:score_home")
 
-    if rnd.stage == Round.STAGE_FINAL:
-        # Finals rounds are scored on the announced cast only.
+    if rnd.stage == Round.STAGE_FINAL and current_brand().two_stage_enabled:
+        # Two-stage mode: finals rounds are scored on the announced cast only.
         candidates = list(Candidate.objects.filter(active=True, is_finalist=True))
         if not candidates:
             msgs.warning(request, "Finals scoring opens once the finalists have been announced.")
@@ -215,7 +216,13 @@ def _standings_open_to(request, brand):
 
 
 def _board_mode(request):
-    """Which board to serve: "prelim" (Stage 1, default) or "final" (finalists)."""
+    """Which board to serve: "prelim" (Stage 1, default) or "final" (finalists).
+
+    Single-stage events have no finals board — ``?mode=final`` falls back to
+    the one and only board.
+    """
+    if not current_brand().two_stage_enabled:
+        return "prelim"
     return "final" if request.GET.get("mode") == "final" else "prelim"
 
 
@@ -237,10 +244,16 @@ def board_view(request):
     if mode == "final":
         leaderboard = compute_finalist_board()
         rounds = list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "name"))
-    else:
+    elif brand.two_stage_enabled:
         leaderboard = compute_leaderboard()
         rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
-    has_final_rounds = Round.objects.filter(stage=Round.STAGE_FINAL).exists()
+    else:
+        # Single-stage event: one board, every round on it.
+        leaderboard = compute_leaderboard()
+        rounds = list(Round.objects.order_by("order", "name"))
+    has_final_rounds = (
+        brand.two_stage_enabled and Round.objects.filter(stage=Round.STAGE_FINAL).exists()
+    )
     return render(
         request, "board.html",
         {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
@@ -277,9 +290,10 @@ def final_results(request):
         msgs.error(request, "Final results are staff-only until the board is public.")
         return redirect("tabapp:login")
     leaderboard = compute_leaderboard()
-    # When finalists have been announced the winners sheet is the Stage 2
-    # (finalist) ranking; otherwise fall back to the full Stage 1 board.
-    finalist_board = compute_finalist_board()
+    # Two-stage mode: when finalists have been announced the winners sheet is
+    # the Stage 2 (finalist) ranking; otherwise fall back to the full board.
+    # Single-stage events always print the one whole-event sheet.
+    finalist_board = compute_finalist_board() if brand.two_stage_enabled else []
     results_board = finalist_board or leaderboard
     rounds = (
         list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "id"))
@@ -349,8 +363,13 @@ def score_submit(request):
     if rnd.finalized:
         return JsonResponse({"error": "round is locked"}, status=400)
 
-    # Stage 2 rounds are judged on the announced finalists only.
-    if rnd.stage == Round.STAGE_FINAL and not cand.is_finalist:
+    # Two-stage mode: Stage 2 rounds are judged on the announced finalists only.
+    # Single-stage events score every candidate in every round.
+    if (
+        current_brand().two_stage_enabled
+        and rnd.stage == Round.STAGE_FINAL
+        and not cand.is_finalist
+    ):
         return JsonResponse(
             {"error": "candidate is not a finalist — finals scoring is restricted to the announced cast"},
             status=403,
@@ -461,6 +480,13 @@ def advance_finalists(request):
         return redirect("tabapp:board")
 
     brand = current_brand()
+    if not brand.two_stage_enabled:
+        msgs.error(
+            request,
+            "Two-stage mode is off — enable it in Event Settings to announce finalists.",
+        )
+        return redirect("tabapp:board")
+
     final_rounds = Round.objects.filter(stage=Round.STAGE_FINAL)
     if final_rounds.exists() and Score.objects.filter(
         round_field__in=final_rounds
@@ -862,6 +888,9 @@ def admin_settings(request):
                 brand.pageant_name = name[:120]
             brand.slogan = (request.POST.get("slogan") or "").strip()[:200]
             brand.board_public = request.POST.get("board_public") == "on"
+            # Two-stage mode toggle (checkbox: present+checked = on). Most
+            # events run a single stage, so this is opt-in.
+            brand.two_stage_enabled = request.POST.get("two_stage_enabled") == "on"
             # Two-stage knobs: cast size and Stage 1 carryover. Bad/missing
             # values fall back to safe defaults rather than rejecting the save.
             try:

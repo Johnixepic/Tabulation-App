@@ -59,6 +59,12 @@
           Live board &amp; results are public (anonymous big screens may view them)
         </label>
 
+        <label style="display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" name="two_stage_enabled" {% if brand.two_stage_enabled %}checked{% endif %}>
+          Two-stage competition (Prelims → Finals)
+        </label>
+        <p class="muted" style="font-size: 13px; margin-top: -8px;">Off (default): one stage — every round is scorable by every candidate. On: the top N below advance from Stage 1 and only they are scored in Stage 2 rounds.</p>
+
         <label for="id_finalist_count">Finalists advancing to Stage 2</label>
         <input type="number" id="id_finalist_count" name="finalist_count" min="1" max="50"
                value="{{ brand.finalist_count }}" required
