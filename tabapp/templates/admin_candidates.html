@@ -6,6 +6,9 @@
 {% endblock %}
 
 {% block sidebar_content %}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
     <span>🏠</span> <span>Dashboard</span>
   </a>

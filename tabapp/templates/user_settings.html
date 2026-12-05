@@ -3,6 +3,9 @@
 {% block title %}My Settings · {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
 
 {% block sidebar_content %}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
   {% if user.is_admin %}
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
     <span>🏠</span> <span>Dashboard</span>
