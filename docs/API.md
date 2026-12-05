@@ -152,13 +152,17 @@ Admin/judge view of live rankings. Shows candidates ranked by grand total.
 
 #### Finalize Round
 
-**POST** `/round/<round_id>/finalize/`
+**POST** `/round/<round_id>/finalize/` — staff only, form-encoded body with `action`:
 
-Lock a round so no more scores can be submitted.
+- `action=lock` — lock the round (no further scores accepted)
+- `action=unlock` — unlock a previously locked round (judges can score again)
+
+GET never changes state (`405 Method Not Allowed`). An unknown or missing action
+changes nothing and returns an error message.
 
 **Response:**
-- `200 OK` — Round finalized
-- `400 Bad Request` — Already finalized
+- `302` — redirect to `/board/` with a flash message (lock, unlock, or unknown action)
+- `405` — GET request
 
 #### Board Data (Polling Fallback)
 

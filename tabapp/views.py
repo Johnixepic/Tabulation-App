@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
 
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from tabapp.models import Brand, Candidate, Judge, Round, Score, User
 from tabapp.services import compute_leaderboard, current_brand, serialize_palette
 from django.utils import timezone
@@ -326,14 +327,32 @@ def _to_decimal(value):
 
 
 @login_required
+@require_POST  # Round state must never change via GET (prefetch/link-preview safe).
 def finalize_round(request, round_id):
-    """Admin-only: lock/unlock a round's scores."""
+    """Admin-only: lock or unlock a round's scores — explicit `action`, never a blind toggle.
+
+    An accidental unlock reopens scoring on a round that may already be judged;
+    the UI confirms first, and an unknown/missing action changes nothing.
+    """
     if not request.user.is_staff:
         msgs.error(request, "Staff only.")
         return redirect("tabapp:board")
-    rnd = Round.objects.get(pk=round_id)
-    rnd.finalized = not rnd.finalized
+    rnd = get_object_or_404(Round, pk=round_id)
+    action = request.POST.get("action", "")
+    if action == "lock":
+        rnd.finalized = True
+        verb = "locked"
+    elif action == "unlock":
+        rnd.finalized = False
+        verb = "unlocked"
+    else:
+        msgs.error(request, "Unknown round action — nothing changed.")
+        return redirect("tabapp:board")
     rnd.save(update_fields=["finalized"])
+    if action == "lock":
+        msgs.success(request, f"Round “{rnd.name}” locked — no further scores can be submitted.")
+    else:
+        msgs.warning(request, f"Round “{rnd.name}” unlocked — judges can score it again.")
     return redirect("tabapp:board")
 
 

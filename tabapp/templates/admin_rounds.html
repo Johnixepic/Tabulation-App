@@ -62,7 +62,9 @@
           <td>
             <button class="btn btn-ghost btn-sm" onclick="editRound({{ r.id }}, '{{ r.name }}', {{ r.max_score }}, {{ r.order }})">Edit</button>
             {% if not r.finalized %}
-            <button class="btn btn-danger btn-sm" onclick="finalizeRound({{ r.id }})">Lock</button>
+            <button class="btn btn-danger btn-sm" onclick="finalizeRound({{ r.id }}, 'lock')">Lock</button>
+            {% else %}
+            <button class="btn btn-ghost btn-sm" onclick="finalizeRound({{ r.id }}, 'unlock')">Unlock</button>
             {% endif %}
             <button class="btn btn-ghost btn-sm" onclick="deleteRound({{ r.id }})">Delete</button>
           </td>
@@ -147,11 +149,15 @@ function closeModal() {
   document.getElementById('round-modal').style.display = 'none';
 }
 
-async function finalizeRound(id) {
-  if (!confirm('Lock this round? No more scores can be submitted.')) return;
+async function finalizeRound(id, action) {
+  const msg = action === 'unlock'
+    ? 'Unlock this round? Judges will be able to submit scores again.\nOnly do this if the lock was a mistake.'
+    : 'Lock this round? No more scores can be submitted.';
+  if (!confirm(msg)) return;
   const csrftoken = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
-  const resp = await fetch(`/round/${id}/finalize/`, { method: 'POST', headers: {'X-CSRFToken': csrftoken} });
-  if (resp.ok) window.location.reload(); else alert('Lock failed (' + resp.status + ')');
+  const body = new URLSearchParams({ action: action });
+  const resp = await fetch(`/round/${id}/finalize/`, { method: 'POST', headers: {'X-CSRFToken': csrftoken}, body });
+  if (resp.ok) window.location.reload(); else alert(`${action === 'unlock' ? 'Unlock' : 'Lock'} failed (${resp.status})`);
 }
 
 function deleteRound(id) {
