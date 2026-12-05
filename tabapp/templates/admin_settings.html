@@ -36,6 +36,34 @@
 <div class="main-content">
   <h1 style="margin-bottom: 24px;">Settings & Theme</h1>
 
+  <!-- Event Identity -->
+  <div class="card" style="margin-bottom: 24px;">
+    <h2>Event Settings</h2>
+    <p class="muted">Event name and slogan shown across the app, the live board and printed results. Change them here for each new event.</p>
+
+    <form method="post" style="margin-top: 16px; max-width: 560px;">
+      {% csrf_token %}
+      <div class="color-picker-group">
+        <label for="id_pageant_name">Event Name</label>
+        <input type="text" id="id_pageant_name" name="pageant_name" maxlength="120"
+               value="{{ brand.pageant_name }}" required
+               style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);">
+
+        <label for="id_slogan">Slogan <span class="muted">(optional)</span></label>
+        <input type="text" id="id_slogan" name="slogan" maxlength="200"
+               value="{{ brand.slogan }}"
+               style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);">
+
+        <label style="display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" name="board_public" {% if brand.board_public %}checked{% endif %}>
+          Live board &amp; results are public (anonymous big screens may view them)
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Save Event Settings</button>
+    </form>
+  </div>
+
   <!-- Theme Palette -->
   <div class="card" style="margin-bottom: 24px;">
     <h2>Color Palette</h2>
@@ -89,8 +117,8 @@
     <div style="margin-top: 16px;">
       <input type="file" id="background-upload" accept="image/*" class="file-input">
       <button class="btn btn-primary" onclick="uploadBackground()">Upload</button>
-      {% if brand.background_image %}
-      <p class="muted" style="margin-top: 8px;">Current: {{ brand.background_image.name }}</p>
+      {% if brand.background %}
+      <p class="muted" style="margin-top: 8px;">Current: {{ brand.background.name }}</p>
       {% endif %}
     </div>
   </div>

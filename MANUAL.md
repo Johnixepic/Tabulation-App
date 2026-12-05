@@ -38,7 +38,7 @@ For server operations, see `RUNBOOK.md`.
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
-| Pageant name, slogan, logo, color palette, board background | Event Settings (`/manage/settings/`) |
+| **Event Name**, slogan, logo, color palette, board background — change the Event Name for each new event | Event Settings (`/manage/settings/`) |
 | Make the live board visible to anonymous devices (auditorium screens) | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
@@ -47,8 +47,9 @@ For server operations, see `RUNBOOK.md`.
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
 **Print** button to produce the paper sheet — print styling strips navigation and sidebars so only
-the results print. The page follows the same visibility rule as the live board: staff always, anonymous
-viewers once the board is marked public in Event Settings — judge accounts are blocked either way.
+the results print, headed by the current **Event Name** (set under Event Settings). The page follows
+the same visibility rule as the live board: staff always, anonymous viewers once the board is marked
+public in Event Settings — judge accounts are blocked either way.
 
 ### Finalizing a round
 When every judge has scored, open **Rounds** and click **Lock**. The round locks: no further

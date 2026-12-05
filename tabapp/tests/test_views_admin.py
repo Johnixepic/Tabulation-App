@@ -349,6 +349,28 @@ class BrandingTests(TestCase):
         self.assertEqual(self.brand.pageant_name, "Miss Totolan 2026")
         self.assertTrue(self.brand.board_public)
 
+    def test_settings_page_exposes_event_name_form(self):
+        """Admins can set the event name from the Event Settings page itself."""
+        self.brand.pageant_name = "Miss Totolan 2026"
+        self.brand.save()
+        resp = staff_client().get(self.url)
+        self.assertContains(resp, 'name="pageant_name"')
+        self.assertContains(resp, "Miss Totolan 2026")
+
+    def test_blank_event_name_keeps_previous_value(self):
+        old = self.brand.pageant_name
+        client = staff_client()
+        client.post(self.url, {"pageant_name": "   ", "slogan": "  "})
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.pageant_name, old)
+        self.assertEqual(self.brand.slogan, "")
+
+    def test_event_name_truncated_to_field_limit(self):
+        client = staff_client()
+        client.post(self.url, {"pageant_name": "X" * 300})
+        self.brand.refresh_from_db()
+        self.assertEqual(len(self.brand.pageant_name), 120)
+
     def test_theme_save_via_form_updates_palette(self):
         client = staff_client()
         client.post(
