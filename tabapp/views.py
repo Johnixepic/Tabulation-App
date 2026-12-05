@@ -530,6 +530,39 @@ def admin_progress(request):
     })
 
 
+ACTIVITY_FEED_LIMIT = 100
+
+
+@login_required
+def admin_activity(request):
+    """Recent score activity feed — the audit trail for dispute resolution.
+
+    Every row is one judge input with its last-touch timestamp (edits count
+    as activity), newest first, capped at ACTIVITY_FEED_LIMIT rows.
+    """
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+
+    scores = list(Score.objects.select_related("judge", "candidate", "round_field").all())
+    # Sort by last touch (edited_at wins over created_at), newest first.
+    scores.sort(key=lambda s: s.edited_at or s.created_at, reverse=True)
+
+    rows = [
+        {
+            "score": s,
+            "touched": s.edited_at or s.created_at,
+            "was_edited": bool(s.edited_at),
+        }
+        for s in scores[:ACTIVITY_FEED_LIMIT]
+    ]
+    return render(request, "admin_activity.html", {
+        "rows": rows,
+        "total": len(scores),
+        "limit": ACTIVITY_FEED_LIMIT,
+    })
+
+
 @login_required
 def admin_judges(request):
     """Admin view to manage judges."""

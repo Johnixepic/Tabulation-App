@@ -24,6 +24,7 @@ urlpatterns = [
     path("manage/candidates/", views.admin_candidates, name="admin_candidates"),
     path("manage/settings/", views.admin_settings, name="admin_settings"),
     path("manage/progress/", views.admin_progress, name="admin_progress"),
+    path("manage/activity/", views.admin_activity, name="admin_activity"),
     # Delete routes
     path("manage/judges/delete/<int:judge_id>/", views.delete_judge, name="delete_judge"),
     path("manage/candidates/delete/<int:candidate_id>/", views.delete_candidate, name="delete_candidate"),

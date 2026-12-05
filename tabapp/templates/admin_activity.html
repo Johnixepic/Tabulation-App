@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block navbar_actions %}
+  <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link">
+    <span>📈</span> <span>Progress</span>
+  </a>
+  <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link active">
+    <span>🕵️</span> <span>Activity</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Event Settings</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <div class="dashboard-header">
+    <h1>Score Activity</h1>
+    <p class="muted">Audit trail of judge inputs, newest first{% if total > limit %} — showing the latest {{ limit }} of {{ total }}{% endif %}.</p>
+  </div>
+
+  {% if rows %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Last touch</th>
+          <th>Judge</th>
+          <th>Candidate</th>
+          <th>Round</th>
+          <th>Score</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.touched|date:"M d, H:i:s" }}</td>
+          <td>{{ row.score.judge.name }}</td>
+          <td>#{{ row.score.candidate.number }} {{ row.score.candidate.name }}</td>
+          <td>{{ row.score.round_field.name }}</td>
+          <td><strong>{{ row.score.value }}</strong></td>
+          <td>
+            {% if row.was_edited %}
+              <span class="pill on" title="Originally entered {{ row.score.created_at|date:'M d, H:i' }}">edited</span>
+            {% else %}
+              <span class="muted">new</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card muted">No scores recorded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
