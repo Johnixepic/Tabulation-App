@@ -49,8 +49,9 @@ the results print. The page follows the same visibility rule as the live board: 
 everyone once the board is marked public in Event Settings.
 
 ### Finalizing a round
-When every judge has scored, open **Rounds** and click **Finalize**. The round locks: no further
-scores can be entered for it. Finalization is permanent for that round — plan before you lock.
+When every judge has scored, open **Rounds** and click **Lock**. The round locks: no further
+scores can be entered for it. Locked rounds show an **Unlock** button instead — unlocking asks
+for confirmation first, so use it only if the lock was a mistake (judges can then score again).
 
 ### Scoring rules (how ranks are computed)
 - Each round's score = the **mean of all judge inputs** for a candidate.

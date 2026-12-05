@@ -100,13 +100,36 @@ class FinalizeRoundTests(TestCase):
         self.rnd.refresh_from_db()
         self.assertFalse(self.rnd.finalized)
 
-    def test_staff_toggles_lock_and_unlock(self):
+    def test_staff_locks_and_unlocks_with_explicit_action(self):
         url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
         client = staff_client()
-        client.post(url)
+        client.post(url, {"action": "lock"})
         self.rnd.refresh_from_db()
         self.assertTrue(self.rnd.finalized)
-        client.post(url)
+        client.post(url, {"action": "unlock"})
+        self.rnd.refresh_from_db()
+        self.assertFalse(self.rnd.finalized)
+
+    def test_get_never_changes_state(self):
+        url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
+        resp = staff_client().get(url)
+        self.assertEqual(resp.status_code, 405)
+        self.rnd.refresh_from_db()
+        self.assertFalse(self.rnd.finalized)
+
+    def test_missing_or_unknown_action_changes_nothing(self):
+        url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
+        client = staff_client()
+        resp = client.post(url, {})
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+        resp = client.post(url, {"action": "yeet"})
+        self.assertRedirects(resp, reverse("tabapp:board"), fetch_redirect_response=False)
+        self.rnd.refresh_from_db()
+        self.assertFalse(self.rnd.finalized)
+
+    def test_unlock_of_open_round_is_idempotent(self):
+        url = reverse("tabapp:finalize_round", args=[self.rnd.pk])
+        staff_client().post(url, {"action": "unlock"})
         self.rnd.refresh_from_db()
         self.assertFalse(self.rnd.finalized)
 
