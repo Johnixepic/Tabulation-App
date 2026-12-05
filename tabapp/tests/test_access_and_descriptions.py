@@ -82,10 +82,22 @@ class JudgeStandingsAccessTests(TestCase):
         self.assertNotContains(resp, 'href="/score/home/"')
         self.assertContains(resp, reverse("tabapp:admin_dashboard"))
 
-    def test_staff_gets_full_admin_nav_on_board_and_settings(self):
-        # Every staff page carries the complete admin menu — a missing link
-        # on /board/ or My Settings was reported as "missing sidebar menus".
-        for url in (reverse("tabapp:board"), reverse("tabapp:user_settings")):
+    def test_staff_gets_full_admin_nav_on_every_page(self):
+        # Every staff page carries the complete admin menu — missing links were
+        # reported twice ("missing sidebar menus" on /board/ + My Settings, then
+        # Activity missing on Progress). Guard all staff pages.
+        urls = (
+            reverse("tabapp:board"),
+            reverse("tabapp:user_settings"),
+            reverse("tabapp:admin_dashboard"),
+            reverse("tabapp:admin_judges"),
+            reverse("tabapp:admin_rounds"),
+            reverse("tabapp:admin_candidates"),
+            reverse("tabapp:admin_progress"),
+            reverse("tabapp:admin_activity"),
+            reverse("tabapp:admin_settings"),
+        )
+        for url in urls:
             resp = logged_in(self.staff).get(url)
             for name in ("admin_dashboard", "admin_judges", "admin_rounds",
                          "admin_candidates", "admin_progress", "admin_activity",
