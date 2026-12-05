@@ -107,6 +107,10 @@ class Candidate(models.Model):
 
 class Round(models.Model):
     name = models.CharField(max_length=100)
+    description = models.TextField(
+        blank=True, default="",
+        help_text="Optional guidance for judges — shown on the score-entry screens.",
+    )
     max_score = models.PositiveIntegerField(default=100)
     order = models.PositiveIntegerField(default=0)
     finalized = models.BooleanField(default=False, help_text="Round locked; scores frozen.")

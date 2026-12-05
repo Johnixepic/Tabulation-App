@@ -5,9 +5,6 @@
 {% endblock %}
 
 {% block sidebar_content %}
-  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
-    <span>📊</span> <span>Scoreboard</span>
-  </a>
   <a href="{% url 'tabapp:score_home' %}" class="sidebar-link active">
     <span>✍️</span> <span>Score Entry</span>
   </a>
@@ -23,6 +20,9 @@
       <span class="pill off">Open for Scoring</span>
     {% endif %}
   </div>
+  {% if round.description %}
+  <p class="muted" style="margin:-12px 0 20px;">{{ round.description|linebreaksbr }}</p>
+  {% endif %}
 
   {% if candidates %}
   <div class="card">

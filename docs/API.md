@@ -148,7 +148,10 @@ On success the response is a redirect back to `/settings/` (PRG). Preferences ar
 
 **GET** `/board/`
 
-Admin/judge view of live rankings. Shows candidates ranked by grand total.
+Live rankings: rank, candidate number, candidate name, per-round averages and grand total.
+Access rule (`_standings_open_to` in `views.py`): staff always; anonymous viewers only when
+`Brand.board_public` is on (event-night big screens); authenticated judges are **never** allowed —
+they redirect to `/score/home/`. The WebSocket feed enforces the same rule (close code 4403).
 
 #### Finalize Round
 
@@ -178,8 +181,9 @@ authorized.
 
 Winners announcement page: top-3 podium plus the full ranked table with
 per-round averages and grand totals. Gated like the live board (staff always,
-public once `board_public`). Print CSS (`@media print`) strips the app chrome
-so it doubles as the printed results sheet.
+anonymous viewers once `board_public`; authenticated judges never). Print CSS
+(`@media print`) strips the app chrome so it doubles as the printed results
+sheet.
 
 #### Judge Progress (Admin)
 

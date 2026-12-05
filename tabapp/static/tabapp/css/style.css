@@ -241,6 +241,8 @@ table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 2vw, 18px
 th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 600; }
 td.rank { font-weight: 700; color: var(--accent); }
+td.cand-num { color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.cand-name { text-align: left; font-weight: 600; }
 tr.leader td { background: rgba(249,115,22,.12); }
 
 .muted { color: var(--muted); }

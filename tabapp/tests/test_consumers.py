@@ -55,6 +55,13 @@ class BoardConsumerGatingTests(SimpleTestCase):
         self.assertTrue(connected)
         self.assertIsNotNone(first)
 
+    def test_authenticated_judge_rejected_even_when_public(self):
+        # The public flag is for anonymous big screens; a logged-in judge
+        # account must not be able to sniff the leaderboard over WS.
+        user = Mock(is_authenticated=True, is_staff=False)
+        connected, first = self._connect(board_public=True, scope_user=user)
+        self.assertFalse(connected)
+
     def test_disconnect_after_rejected_connect_is_safe(self):
         # A disconnect event can arrive for a socket that was closed before
         # accept; the consumer must not crash on the missing group_name.

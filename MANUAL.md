@@ -19,7 +19,9 @@ For server operations, see `RUNBOOK.md`.
 
 ## 2. Judges — entering scores
 
-1. Open **Score Entry** and pick a round. Finalized (locked) rounds are not offered.
+1. Open **Score Entry** and pick a round. Finalized (locked) rounds are not offered. If the admin
+   wrote a **description** for the round, it appears on both the card and the round page — read it
+   before scoring.
 2. Enter a score for every candidate. The round's maximum score is shown on the round page.
 3. Tap **Submit**. You get a confirmation; your entries are kept, so you can leave and come back
    without losing anything.
@@ -31,13 +33,13 @@ For server operations, see `RUNBOOK.md`.
 | Task | Where |
 |------|-------|
 | Overview of judges / rounds / candidates | Dashboard (`/manage/dashboard/`) |
-| Add, edit, or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
+| Add, edit, describe (judge guidance), or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
 | Manage the candidate roster (numbers must be unique) | Candidates (`/manage/candidates/`) |
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
 | Pageant name, slogan, logo, color palette, board background | Event Settings (`/manage/settings/`) |
-| Make the live board visible to everyone on the LAN | Event Settings → board visibility toggle |
+| Make the live board visible to anonymous devices (auditorium screens) | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
 | Print or screen the winners announcement | Final Results (`/results/`) |
@@ -45,8 +47,8 @@ For server operations, see `RUNBOOK.md`.
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
 **Print** button to produce the paper sheet — print styling strips navigation and sidebars so only
-the results print. The page follows the same visibility rule as the live board: staff always,
-everyone once the board is marked public in Event Settings.
+the results print. The page follows the same visibility rule as the live board: staff always, anonymous
+viewers once the board is marked public in Event Settings — judge accounts are blocked either way.
 
 ### Finalizing a round
 When every judge has scored, open **Rounds** and click **Lock**. The round locks: no further

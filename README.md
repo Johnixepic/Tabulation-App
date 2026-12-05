@@ -9,7 +9,7 @@ No internet is required at runtime.
 * Scoring rule: each round score = mean of valid judge inputs; grand total = sum of the five
   round averages; candidates ranked descending (tie-break by candidate number).
 * Hybrid roles: admin (full control) + judge (score entry), identified by authenticated account.
-* Live leaderboard pushed to every device over WebSockets (staff-only by default; can be made public on LAN, with a polling fallback).
+* Live leaderboard pushed to every device over WebSockets (staff + anonymous public screens; judge accounts never see standings; polling fallback).
 * Free-score edits with submit confirmation and an audit trail (who changed what, when).
 * Brandable UI — name, slogan, logo, and a live-recoloring color palette (**Event Settings**, admin).
 * **Personal settings** for every account (`/settings/`): Programmers Guild light theme (default)
@@ -72,8 +72,10 @@ SQLite uses WAL mode (concurrent readers + writer). Keep `db.sqlite3` on the ser
 disk — never over NFS/SMB / network share, or writes can be silently lost or corrupted.
 
 ## Live board visibility
-By default only logged-in staff see the live board. An admin can toggle public LAN access in
-Event Settings (or via the MCP tool `set_board_public`), e.g. for an auditorium display.
+By default only logged-in staff see the live board. An admin can toggle public access in
+Event Settings (or via the MCP tool `set_board_public`), e.g. for an auditorium display — but that
+flag only opens the board to **anonymous** devices; judge accounts are always blocked from
+standings (`/board/`, `/results/`, the JSON feed, and the WebSocket group).
 
 ## Optional: AI branding server (MCP)
 Run alongside Django to let an AI agent customize branding/theme:
