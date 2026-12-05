@@ -11,6 +11,7 @@
 | 5 | `tabapp/views.py` | Unused imports: `authenticate`, `messages` (as bare name), `Brand`, `Avg` | Removed |
 | 6 | `tabapp/templatetags/tabapp_tags.py` | `safejson` returned a plain `str`, so autoescape turned every JSON `"` into `&#34;` inside `<script>` — a JS syntax error that killed all Rounds-page handlers (edit/lock/delete/add did nothing) | Filter now returns `mark_safe` output with `<`, `>`, `&` escaped as `\uXXXX` (valid JSON, neutralizes `</script>` breakout); regression tests in `SafeJsonInlineScriptTests` |
 | 7 | `tabapp/templates/final_results.html` | Multi-line `{# #}` comment rendered **verbatim** at the top of every /results/ page — Django's inline-comment regex has no `re.DOTALL`, so it only matches single-line comments | Comment collapsed to one line; regression tests: live-page check + `TemplateCommentHygieneTests` scans every template for unbalanced `{#`/`#}` per line |
+| 8 | `tabapp/views.py::admin_judges` + `admin_judges.html` | The Judges form had a Password field but **no username field** — the login name was silently forced to the email, so admins couldn't see or set it, and editing a judge's email silently renamed their account (breaking their login) | Form now has an explicit "Login Username" field (blank → falls back to email; edit prefills the current one); new judges without a password are rejected up front (an account with no password can never log in); duplicate-username check covers the explicit name; 5 regression tests in `AdminJudgesTests` |
 
 ## Architecture review — what's working well
 

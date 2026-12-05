@@ -97,6 +97,9 @@
       <label>Email</label>
       <input type="email" name="email" id="judge-email" required>
       
+      <label>Login Username (leave blank to use the email)</label>
+      <input type="text" name="username" id="judge-username" autocomplete="off">
+      
       <label>Password (leave blank to keep existing)</label>
       <input type="password" name="password" id="judge-password">
       
@@ -123,6 +126,7 @@ function showAddJudgeModal() {
   document.getElementById('judge-id').value = '';
   document.getElementById('judge-name').value = '';
   document.getElementById('judge-email').value = '';
+  document.getElementById('judge-username').value = '';
   document.getElementById('judge-password').value = '';
 }
 
@@ -132,6 +136,8 @@ function editJudge(id, name, email, username) {
   document.getElementById('judge-id').value = id;
   document.getElementById('judge-name').value = name;
   document.getElementById('judge-email').value = email;
+  // Prefill the login username (falls back to the email for unlinked accounts).
+  document.getElementById('judge-username').value = username || email;
   document.getElementById('judge-password').value = '';
 }
 

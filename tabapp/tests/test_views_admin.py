@@ -196,6 +196,63 @@ class AdminJudgesTests(TestCase):
         self.assertIn("already used", text)
         self.assertEqual(Judge.objects.count(), 1)
 
+    def test_create_judge_with_explicit_username_logs_in(self):
+        """The form's Login Username field is the account's actual login name."""
+        client = staff_client()
+        client.post(
+            self.url,
+            {
+                "name": "Jane Doe",
+                "email": "jane@event.local",
+                "username": "judgejane",
+                "password": "judge123",
+            },
+        )
+        judge = Judge.objects.get(email="jane@event.local")
+        self.assertEqual(judge.user.username, "judgejane")
+        fresh = _new_client()
+        self.assertTrue(fresh.login(username="judgejane", password="judge123"))
+        # The email is no longer a login name when an explicit username was given.
+        self.assertFalse(fresh.login(username="jane@event.local", password="judge123"))
+
+    def test_update_judge_can_change_login_username(self):
+        judge = make_judge(
+            name="Jane Doe", email="jane@event.local", user=make_user(username="oldlogin")
+        )
+        client = staff_client()
+        client.post(
+            self.url,
+            {"id": judge.pk, "name": "Jane D.", "email": "jane@event.local", "username": "newlogin"},
+        )
+        judge.refresh_from_db()
+        self.assertEqual(judge.user.username, "newlogin")
+        fresh = _new_client()
+        self.assertTrue(fresh.login(username="newlogin", password="judge123"))
+        self.assertFalse(fresh.login(username="oldlogin", password="judge123"))
+
+    def test_create_rejects_taken_username(self):
+        make_user(username="taken")
+        client = staff_client()
+        resp = client.post(
+            self.url,
+            {"name": "Someone", "email": "new@event.local", "username": "taken", "password": "judge123"},
+            follow=True,
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("already taken", text)
+        self.assertEqual(Judge.objects.count(), 0)
+
+    def test_create_without_password_is_rejected(self):
+        """A judge account without a password could never log in — refuse it up front."""
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "No Pass", "email": "np@event.local"}, follow=True
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("password", text.lower())
+        self.assertEqual(Judge.objects.count(), 0)
+        self.assertFalse(User.objects.filter(username="np@event.local").exists())
+
     def test_non_staff_redirected(self):
         judge_user = make_user(username="jane")
         self.client.force_login(judge_user)
