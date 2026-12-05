@@ -21,3 +21,9 @@ tabulation_rust/target/
 .DS_Store
 .idea/
 .vscode/
+
+# Protected brand assets — copyrighted; used with school/club permission only.
+# Never commit these. The app serves the copies under media/brand/print/
+# (ignored by the `media/` rule above).
+/Cristal e-College Logo.png
+/Programmers Guild Logo.jpg

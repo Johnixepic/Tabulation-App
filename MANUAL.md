@@ -47,9 +47,14 @@ For server operations, see `RUNBOOK.md`.
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
 **Print** button to produce the paper sheet — print styling strips navigation and sidebars so only
-the results print, headed by the current **Event Name** (set under Event Settings). The page follows
-the same visibility rule as the live board: staff always, anonymous viewers once the board is marked
-public in Event Settings — judge accounts are blocked either way.
+the results print, headed by the **Programmers Guild** and **Cristal e-College** logos and the
+current **Event Name** (set under Event Settings). The page follows the same visibility rule as the
+live board: staff always, anonymous viewers once the board is marked public in Event Settings —
+judge accounts are blocked either way.
+
+> The two logo images are copyrighted (used with school/club permission). They live outside version
+> control in `media/brand/print/` and are gitignored on purpose; to swap them, replace those two
+> files — no code change needed.
 
 ### Finalizing a round
 When every judge has scored, open **Rounds** and click **Lock**. The round locks: no further
