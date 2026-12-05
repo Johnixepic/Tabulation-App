@@ -44,6 +44,12 @@ For server operations, see `RUNBOOK.md`.
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
 | Print or screen the winners announcement | Final Results (`/results/`) |
 
+### Creating a judge account
+On the **Judges** page, **+ Add Judge** asks for Name, Email, **Login Username**, and Password.
+The username is what the judge types at `/login/` — leave it blank to use their email instead.
+A password is required (an account without one can never log in). When editing, the current
+username is pre-filled; changing the Email does **not** change the login username anymore.
+
 ### Live scoreboard
 The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
 fallback if a network blocks it). The top scorer of each round column — and of the grand total — is

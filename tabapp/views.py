@@ -668,6 +668,8 @@ def admin_judges(request):
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password", "")
         role = request.POST.get("role", "judge")
+        # Login username: explicit form field; falls back to the email when blank.
+        login_name = (request.POST.get("username") or "").strip() or email
 
         if not name or not email:
             msgs.error(request, "Judge name and email are required.")
@@ -680,14 +682,21 @@ def admin_judges(request):
             dup = dup.exclude(pk=judge_id)
         if dup.exists():
             problems.append("that email is already used by another judge")
-        dup_users = User.objects.filter(username=email)
+        dup_users = User.objects.filter(username=login_name)
         if judge_id:
             linked_user_id = Judge.objects.filter(pk=judge_id).values_list("user_id", flat=True).first()
             dup_users = dup_users.exclude(pk=linked_user_id)
         if dup_users.exists():
-            problems.append("that email is already a login username")
+            problems.append(f'the login username "{login_name}" is already taken')
         if problems:
             msgs.error(request, "Cannot save judge: " + "; ".join(problems) + ".")
+            return redirect("tabapp:admin_judges")
+
+        if not judge_id and not password:
+            msgs.error(
+                request,
+                "A password is required for a new judge — without one the account cannot log in.",
+            )
             return redirect("tabapp:admin_judges")
 
         try:
@@ -700,7 +709,7 @@ def admin_judges(request):
                 # Update linked user if exists
                 if judge.user:
                     user = judge.user
-                    user.username = email
+                    user.username = login_name
                     user.is_staff = (role == "admin")
                     if password:
                         user.set_password(password)
@@ -708,14 +717,14 @@ def admin_judges(request):
             else:
                 # Create new judge with linked user (tabapp.User — auth.User is swapped out)
                 user = User.objects.create_user(
-                    username=email,
+                    username=login_name,
                     email=email,
                     password=password,
                     is_staff=(role == "admin")
                 )
                 Judge.objects.create(name=name, email=email, user=user)
         except IntegrityError:
-            msgs.error(request, "A judge with that email already exists.")
+            msgs.error(request, "A judge with that email or login username already exists.")
         return redirect("tabapp:admin_judges")
     
     judges = list(Judge.objects.select_related("user").all())
