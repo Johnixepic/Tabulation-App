@@ -160,11 +160,43 @@ Lock a round so no more scores can be submitted.
 - `200 OK` — Round finalized
 - `400 Bad Request` — Already finalized
 
+#### Board Data (Polling Fallback)
+
+**GET** `/board/data/`
+
+JSON snapshot of the current leaderboard, used by the live board when
+WebSockets are unavailable. Same gating as `/board/`; returns `403` when not
+authorized.
+
+#### Final Results (Printable)
+
+**GET** `/results/`
+
+Winners announcement page: top-3 podium plus the full ranked table with
+per-round averages and grand totals. Gated like the live board (staff always,
+public once `board_public`). Print CSS (`@media print`) strips the app chrome
+so it doubles as the printed results sheet.
+
+#### Judge Progress (Admin)
+
+**GET** `/manage/progress/`
+
+Coverage matrix: per judge × round, how many active candidates are scored
+(`✓` full / `n / C` partial / `—` none), plus totals and last-activity time.
+Staff only; non-staff bounce to `/board/`.
+
+#### Score Activity (Admin)
+
+**GET** `/manage/activity/`
+
+Audit trail of judge inputs, newest first by last touch (edits count), with
+new/edited badges — capped at 100 rows. Staff only.
+
 ---
 
 ## WebSocket / Real-time Updates
 
-The app uses Django's consumer infrastructure (`consumers.py`) for live leaderboard updates. Judges' score submissions trigger real-time rank recomputation and broadcast to the live board.
+The app uses Django's consumer infrastructure (`consumers.py`) for live leaderboard updates. Judges' score submissions trigger real-time rank recomputation and broadcast to the live board. Broadcasts are debounced (~200ms) so rapid successive scores arrive as a single update; the submitting judge always gets the fresh leaderboard synchronously in their HTTP response.
 
 ---
 

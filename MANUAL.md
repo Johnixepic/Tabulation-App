@@ -34,10 +34,19 @@ For server operations, see `RUNBOOK.md`.
 | Add, edit, or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
 | Manage the candidate roster (numbers must be unique) | Candidates (`/manage/candidates/`) |
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
+| See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
+| Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
 | Pageant name, slogan, logo, color palette, board background | Event Settings (`/manage/settings/`) |
 | Make the live board visible to everyone on the LAN | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
+| Print or screen the winners announcement | Final Results (`/results/`) |
+
+### Announcing results
+Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
+**Print** button to produce the paper sheet — print styling strips navigation and sidebars so only
+the results print. The page follows the same visibility rule as the live board: staff always,
+everyone once the board is marked public in Event Settings.
 
 ### Finalizing a round
 When every judge has scored, open **Rounds** and click **Finalize**. The round locks: no further
@@ -79,5 +88,8 @@ overrides it per user. Changes take effect immediately after saving.
 | Round scoring | `/score/round/<id>/` | judges (assigned) |
 | Live board | `/board/` | staff (public if enabled) |
 | Dashboard | `/manage/dashboard/` | admins |
+| Judge progress | `/manage/progress/` | admins |
+| Score activity | `/manage/activity/` | admins |
+| Final results | `/results/` | staff (public if board is) |
 | My Settings | `/settings/` | all logged-in users |
 
