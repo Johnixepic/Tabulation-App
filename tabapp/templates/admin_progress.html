@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block navbar_actions %}
+  <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
+{% endblock %}
+
+{% block sidebar_content %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link active">
+    <span>📈</span> <span>Progress</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Event Settings</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <div class="dashboard-header">
+    <h1>Judge Progress</h1>
+    <p class="muted">Score coverage per judge and round — how many of the {{ active_count }} active candidates each judge has scored.</p>
+  </div>
+
+  {% if rows %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Judge</th>
+          {% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}
+          <th>Total scores</th>
+          <th>Last activity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <strong>{{ row.judge.name }}</strong><br>
+            <span class="muted">{{ row.judge.email }}</span>
+          </td>
+          {% for c in row.cells %}
+          <td class="cov cov-{{ c.level }}">{{ c.label }}</td>
+          {% endfor %}
+          <td>{{ row.total }}</td>
+          <td>
+            {% if row.last %}{{ row.last|date:"M d, H:i" }}{% else %}<span class="muted">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted">
+    ✓ = every active candidate scored &nbsp;·&nbsp; <span class="cov-part">n / C</span> = partially scored &nbsp;·&nbsp; — = nothing yet.
+  </p>
+  {% elif rounds %}
+  <div class="card muted">No judges configured yet. Add judges under <a href="{% url 'tabapp:admin_judges' %}">Judges</a>.</div>
+  {% else %}
+  <div class="card muted">No rounds configured yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -292,3 +292,9 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 }
 .theme-card .theme-meta strong { display: block; font-size: 15px; }
 .theme-card .theme-meta span { color: var(--muted); font-size: 13px; }
+
+/* Judge coverage matrix (admin Progress page) — cell states per round. */
+.cov { text-align: center; font-weight: 600; white-space: nowrap; }
+.cov-full { color: var(--good); }
+.cov-part { color: var(--accent); }
+.cov-none { color: var(--muted); font-weight: 400; }
