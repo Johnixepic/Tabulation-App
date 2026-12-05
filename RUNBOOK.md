@@ -98,6 +98,15 @@ From a tablet/phone on the same WiFi:
 
 ## Startup Procedure
 
+**Quick start (one-shot launcher):** for interactive use just run the bundled script — it
+bootstraps the venv if missing, applies migrations + collectstatic, then starts daphne on 8080:
+
+* Windows: double-click `TabulationApp.bat`
+* Linux / macOS: `./TabulationApp.sh`
+
+Both refuse to start if port 8080 is already taken. Use the manual procedure below (or NSSM/systemd)
+when you need a service that survives reboots or runs unattended.
+
 **Always start with daphne, not `runserver`** — `runserver` cannot serve WebSockets reliably
 under Channels 4.
 
