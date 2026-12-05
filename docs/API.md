@@ -127,6 +127,23 @@ Render the scoring interface for a specific round.
 
 Judge landing page — select a round to score.
 
+#### User Settings
+
+**GET** `/settings/`
+
+Personal appearance & usability preferences (theme, text size) for the logged-in user.
+
+**POST** `/settings/` with form fields:
+- `theme`: `guild` (default, Programmers Guild light palette) or `dark` (Midnight)
+- `text_size`: `normal` or `large`
+
+Validation is atomic: if either value is invalid, nothing is saved and a flash error is shown.
+On success the response is a redirect back to `/settings/` (PRG). Preferences are stored on the
+`User` row and applied as `<body>` classes (`theme-dark`, `textsize-large`) on every page.
+
+**Response:**
+- `302 Found` — redirect to `/settings/` (both success and validation error)
+
 #### Live Board
 
 **GET** `/board/`

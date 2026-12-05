@@ -9,6 +9,7 @@ urlpatterns = [
     path("", views.index, name="index"),
     path("login/", views.StaffOrJudgeLoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("settings/", views.user_settings, name="user_settings"),
     path("brand/", views.brand_json, name="brand_json"),
     path("board/", views.board_view, name="board"),
     path("board/data/", views.board_data, name="board_data"),

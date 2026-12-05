@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
 
 from django.views.decorators.csrf import csrf_exempt
-from tabapp.models import Brand, Candidate, Judge, Round, Score
+from tabapp.models import Brand, Candidate, Judge, Round, Score, User
 from tabapp.services import compute_leaderboard, current_brand, serialize_palette
 from django.utils import timezone
 
@@ -53,6 +53,36 @@ def logout_view(request):
     return redirect("tabapp:login")
 
 
+@login_required
+def user_settings(request):
+    """Per-user appearance & usability settings (theme, text size).
+
+    Preferences live on the User row, so they follow the account to any
+    device on the LAN. The brand palette (admin → Event Settings) drives the
+    default look; a personal theme choice overrides it per user.
+    """
+    if request.method == "POST":
+        theme = request.POST.get("theme", "")
+        text_size = request.POST.get("text_size", "")
+        valid_themes = dict(User.THEME_CHOICES)
+        valid_sizes = dict(User.TEXT_SIZE_CHOICES)
+        if theme not in valid_themes or text_size not in valid_sizes:
+            # Validate atomically: one bad field changes nothing.
+            msgs.error(request, "Unknown theme or text size; nothing was changed.")
+        else:
+            request.user.theme = theme
+            request.user.text_size = text_size
+            request.user.save(update_fields=["theme", "text_size"])
+            msgs.success(request, "Preferences saved.")
+        return redirect("tabapp:user_settings")
+
+    brand = current_brand()
+    return render(
+        request, "user_settings.html",
+        {"brand": brand, "css_vars": serialize_palette(brand.palette)},
+    )
+
+
 def brand_json(request):
     """Public palette + rounds for the judge client (no auth needed to read branding)."""
     brand = current_brand()
@@ -71,10 +101,12 @@ def brand_json(request):
 @login_required
 def score_home(request):
     """Judge landing: pick a round to score."""
+    brand = current_brand()
     rounds = list(Round.objects.all())
     return render(
         request, "score_home.html",
-        {"rounds": rounds, "brand": current_brand()},
+        {"rounds": rounds, "brand": brand,
+         "css_vars": serialize_palette(brand.palette)},
     )
 
 
@@ -97,10 +129,11 @@ def round_scores(request, round_id):
         for s in judge.scores.filter(round_field=rnd):
             values[str(s.candidate_id)] = str(s.value)
 
+    brand = current_brand()
     return render(
         request, "score_round.html",
         {"round": rnd, "candidates": candidates, "values": values,
-         "brand": current_brand()},
+         "brand": brand, "css_vars": serialize_palette(brand.palette)},
     )
 
 

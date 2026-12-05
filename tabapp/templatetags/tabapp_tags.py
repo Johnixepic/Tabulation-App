@@ -29,3 +29,19 @@ def get_value(mapping, key):
         return str(mapping[str(key)])
     except (KeyError, TypeError, ValueError):
         return ""
+
+
+@register.simple_tag(takes_context=True)
+def body_classes(context):
+    """Classes for <body> from the logged-in user's saved preferences.
+
+    Anonymous visitors get an empty string, so the CSS :root defaults
+    (Programmers Guild theme) apply untouched.
+    """
+    user = context.get("user")
+    classes = []
+    if getattr(user, "theme", None) == "dark":
+        classes.append("theme-dark")
+    if getattr(user, "text_size", None) == "large":
+        classes.append("textsize-large")
+    return " ".join(classes)

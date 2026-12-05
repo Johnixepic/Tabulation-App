@@ -25,7 +25,7 @@ remain — see `MISSING_FEATURES.md`.
 |------|-------|
 | Framework | Django 5.1 + Channels |
 | Database | SQLite (WAL mode, busy_timeout=5000) |
-| Port | 2026 |
+| Port | 8080 |
 | Python | 3.10+ |
 | OS target | Windows (primary), Linux/Arch (fallback) |
 | No Docker | Deliberate decision |
@@ -53,11 +53,12 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (111 tests: `python manage.py test tabapp`)
-│   ├── templates/          # HTML templates (base, board, login, score_home, score_round)
-│   ├── static/tabapp/      # Self-contained CSS + JS (zero external CDNs)
+│   ├── tests/              # Django test suite (131 tests: `python manage.py test tabapp`)
+│   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
+│   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
-│   │   └── js/board.js     # WebSocket client for live board
+│   │   ├── js/board.js     # WebSocket client for live board
+│   │   └── fonts/          # inter-var.woff2 (bundled Inter variable font)
 │   └── migrations/
 ├── mcp_server/             # AI branding tools (optional, requires fastmcp)
 │   ├── __init__.py
@@ -67,9 +68,13 @@ Tabulation App/
 │   ├── map.md              # Wayfinding map — decisions and architecture notes
 │   ├── issues/             # Per-ticket research files (01–18)
 │   └── research/           # Deep-dive research docs
+├── README.md               # Project overview + quick start
+├── MANUAL.md               # User manual for event staff (admin/judge workflows)
+├── RUNBOOK.md              # Operations: deploy, auto-start, pre-event checklist
 ├── DESIGN_SPEC.md          # Architecture + bug register (authoritative design doc)
 ├── MISSING_FEATURES.md     # P0/P1 feature gaps with implementation specs
 ├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
+├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
 ├── manage.py               # Django management script
 ├── db.sqlite3              # SQLite database (gitignored)
@@ -143,7 +148,7 @@ python -m venv .venv && .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver 0.0.0.0:2026
+python manage.py runserver 0.0.0.0:8080
 ```
 
 ### Production (.env on server)
@@ -181,6 +186,12 @@ Key decisions:
 - **WebSocket for live board** — Channels + InMemoryChannelLayer; plain HTTP for score writes.
 - **SQLite with WAL** — not NFS/SMB; busy_timeout=5000ms for concurrency safety.
 - **No Docker** — user decision; deploy via NSSM (Windows) or systemd (Linux).
+- **Port 8080 via daphne** — ASGI (HTTP + WebSocket) in one process; runserver only for dev.
+- **Per-user appearance settings** (`User.theme` + `User.text_size`) — applied as `<body>` classes
+  (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
+  validation in `user_settings`: one bad field changes nothing.
+- **Default theme = Programmers Guild palette** (white bg, `#111827` structure, `#f97316` accent);
+  old dark palette preserved as the `theme-dark` body class. Inter bundled locally (`fonts/`) — no CDNs.
 
 ---
 
