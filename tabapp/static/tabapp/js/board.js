@@ -9,6 +9,7 @@
   let ws;
   let reconnectMs = 500;
   let wsOpen = false;
+  let wsConnecting = false;   // guards against parallel sockets on rapid close/open churn
   let pollTimer = null;
 
   function setStatus(state) {
@@ -68,29 +69,58 @@
     boardEl.appendChild(frag);
   }
 
+  function scheduleReconnect() {
+    setTimeout(connect, reconnectMs);
+    reconnectMs = Math.min(reconnectMs * 2, 5000);
+  }
+
+  // Jump the backoff queue: used when the network/tab comes back and we know
+  // a stale socket is likely (the board may have missed pushes while hidden).
+  function fastRecover() {
+    reconnectMs = 500;
+    fetchSnapshot();
+    if (ws && ws.readyState === WebSocket.OPEN) return;   // healthy — snapshot already refreshed
+    if (!ws || ws.readyState === WebSocket.CLOSED) { connect(); return; }
+    // Stale CONNECTING/CLOSING socket (hung half-open connection): drop it and
+    // let onclose schedule a fresh one at the reset backoff.
+    try { ws.close(); } catch (e) {}
+  }
+
   function connect() {
+    if (wsOpen || wsConnecting) return;   // never stack parallel sockets
+    wsConnecting = true;
     try {
       ws = new WebSocket(url);
-    } catch (e) { startPolling(); return; }
+    } catch (e) { wsConnecting = false; startPolling(); scheduleReconnect(); return; }
     setStatus(false);
     // If the socket hasn't opened within 3s (hang, blocked port), fall back to polling.
     setTimeout(() => { if (!wsOpen && pollTimer === null) startPolling(); }, 3000);
-    ws.onopen = () => { reconnectMs = 500; wsOpen = true; stopPolling(); setStatus("live"); };
+    ws.onopen = () => { reconnectMs = 500; wsOpen = true; wsConnecting = false; stopPolling(); setStatus("live"); };
     ws.onmessage = (ev) => {
       try { render(JSON.parse(ev.data)); } catch (e) {}
     };
     ws.onclose = () => {
       wsOpen = false;
+      wsConnecting = false;
       startPolling();
-      setTimeout(connect, reconnectMs);
-      reconnectMs = Math.min(reconnectMs * 2, 5000);
+      scheduleReconnect();
     };
     ws.onerror = () => { try { ws.close(); } catch (e) {} };
   }
 
-  // Keep tablets awake while the board is on screen.
+  // Keep tablets awake while the board is on screen. Wake locks are released
+  // when the tab hides, so re-request on every return to visibility.
   function keepAwake() {
     try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen"); } catch (e) {}
   }
+
+  // Resilience: laptops/tablets sleep and Wi-Fi roams mid-event. When the tab
+  // becomes visible again or the network returns, recover immediately instead
+  // of waiting out the reconnect backoff or the next poll tick.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { fastRecover(); keepAwake(); }
+  });
+  window.addEventListener("online", fastRecover);
+
   connect(); keepAwake();
 })();
