@@ -7,7 +7,7 @@
   {% if css_vars %}<style>:root { {{ css_vars|safe }}; }</style>{% endif %}
   <link rel="stylesheet" href="{% static 'tabapp/css/style.css' %}">
 </head>
-<body>
+<body class="{% body_classes %}">
   <!-- Navbar -->
   <nav class="navbar">
     <div class="navbar-side">
@@ -25,11 +25,23 @@
     <aside class="sidebar">
       <nav class="sidebar-nav">
         {% block sidebar_content %}{% endblock %}
+        {% if user.is_authenticated %}
+        <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link">
+          <span>🎨</span> <span>My Settings</span>
+        </a>
+        {% endif %}
       </nav>
     </aside>
 
     <!-- Main Content -->
     <main class="main-content">
+      {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

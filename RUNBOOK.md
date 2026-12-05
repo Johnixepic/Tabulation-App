@@ -5,7 +5,7 @@ Read this before any deployment or incident response.
 
 **Server stack:** Django 5.1 + Channels served by **daphne** (ASGI — required for the live
 WebSocket board). Static files via WhiteNoise; media served by an explicit URL route.
-SQLite in WAL mode. Everything runs on port **2026**.
+SQLite in WAL mode. Everything runs on port **8080**.
 
 ---
 
@@ -76,9 +76,9 @@ Then finish branding in the browser:
 
 From a tablet/phone on the same WiFi:
 
-1. Open `http://<SERVER-LAN-IP>:2026/login/` and log in as a judge → `/score/home/` renders.
+1. Open `http://<SERVER-LAN-IP>:8080/login/` and log in as a judge → `/score/home/` renders.
 2. Submit scores for one round → success message; resubmitting the same round updates, no duplicates.
-3. Open `http://<SERVER-LAN-IP>:2026/board/` from a second device → leaderboard appears and
+3. Open `http://<SERVER-LAN-IP>:8080/board/` from a second device → leaderboard appears and
    updates live (WebSocket; auto-falls back to 2.5 s polling if WS is blocked).
 4. Lock a round (admin dashboard) → judge gets "round is locked" on submit; unlock → scoring resumes.
 5. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
@@ -105,13 +105,13 @@ under Channels 4.
 # On the server:
 cd "C:\Path\To\Tabulation App"
 .venv\Scripts\activate.ps1
-python -m daphne -b 0.0.0.0 -p 2026 config.asgi:application
+python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
 ```
 
 ### Windows service (NSSM) — for unattended boot
 
 ```powershell
-nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m daphne -b 0.0.0.0 -p 2026 config.asgi:application"
+nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m daphne -b 0.0.0.0 -p 8080 config.asgi:application"
 nssm start TabulationApp
 ```
 
@@ -127,7 +127,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=/path/to/Tabulation App
-ExecStart=/path/to/Tabulation\ App/.venv/bin/python -m daphne -b 0.0.0.0 -p 2026 config.asgi:application
+ExecStart=/path/to/Tabulation\ App/.venv/bin/python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
 User=www-data
 Restart=always
 
@@ -236,7 +236,7 @@ Candidates, rounds, and judge accounts are kept; only Score rows are deleted.
 1. Check the connection indicator on the board page. WebSocket is primary; the client
    auto-falls back to HTTP polling (`/board/data/`) after a 3 s timeout, so scores still
    appear even when WS is blocked — just up to ~2.5 s stale.
-2. If nothing updates at all: check daphne is running and no firewall blocks port 2026.
+2. If nothing updates at all: check daphne is running and no firewall blocks port 8080.
 3. Board snapshot is sent on connect, so a freshly-opened board always shows current state.
 
 ### Brand changes not reflecting

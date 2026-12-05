@@ -1,0 +1,83 @@
+# Pageant Tabulation — User Manual
+
+For event staff (admins and judges). No technical background needed.
+For server operations, see `RUNBOOK.md`.
+
+---
+
+## 1. Getting started
+
+1. Connect your phone/laptop to the **same network** as the event server (the LAN — no internet needed).
+2. Open `http://<SERVER-IP>:8080/` in any browser.
+3. Log in with the account you were given:
+   - **Admins** land on the live **Scoreboard**.
+   - **Judges** land on **Score Entry**.
+4. "Welcome, `<your name>`" appears top-right; **Log out** sits next to it.
+
+> During setup the app ships with test accounts (`admin` / `admin123`, `judgeone` / `judge123`).
+> Change these passwords before show day (Django admin → Users).
+
+## 2. Judges — entering scores
+
+1. Open **Score Entry** and pick a round. Finalized (locked) rounds are not offered.
+2. Enter a score for every candidate. The round's maximum score is shown on the round page.
+3. Tap **Submit**. You get a confirmation; your entries are kept, so you can leave and come back
+   without losing anything.
+4. Re-submitting a candidate simply **overwrites** your earlier score — there is no duplicate.
+5. Every change is written to an audit trail (who changed what, when).
+
+## 3. Admins — running the event
+
+| Task | Where |
+|------|-------|
+| Overview of judges / rounds / candidates | Dashboard (`/manage/dashboard/`) |
+| Add, edit, or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
+| Manage the candidate roster (numbers must be unique) | Candidates (`/manage/candidates/`) |
+| Manage judge accounts and identities | Judges (`/manage/judges/`) |
+| Pageant name, slogan, logo, color palette, board background | Event Settings (`/manage/settings/`) |
+| Make the live board visible to everyone on the LAN | Event Settings → board visibility toggle |
+| Download all scores as CSV | Export (`/export/`) |
+| Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
+
+### Finalizing a round
+When every judge has scored, open **Rounds** and click **Finalize**. The round locks: no further
+scores can be entered for it. Finalization is permanent for that round — plan before you lock.
+
+### Scoring rules (how ranks are computed)
+- Each round's score = the **mean of all judge inputs** for a candidate.
+- A candidate's grand total = the **sum of the five round averages**.
+- Ranking is by grand total, descending; ties break by candidate number (lower wins).
+- The board updates live over WebSockets the moment any score is submitted.
+
+## 4. Personal settings (every account)
+
+Open **🎨 My Settings** in the sidebar:
+
+- **Theme** — *Programmers Guild* (white background, black structure, orange accent; the default)
+  or *Midnight* (dark navy screens). Your choice follows your account on every device.
+- **Text Size** — *Normal* or *Large* for reading from a distance in bright venues.
+
+The admin's event palette (Event Settings) colors the default theme; your personal theme choice
+overrides it per user. Changes take effect immediately after saving.
+
+## 5. Troubleshooting (event day)
+
+| Symptom | Fix |
+|---------|-----|
+| Page won't load on a device | Check it's on the same Wi-Fi/LAN; ask the operator to confirm the server is up (`RUNBOOK.md` §Incident response). |
+| Login rejected | Confirm caps lock and exact username/password. Test accounts are case-sensitive lowercase. |
+| Score didn't appear on the board | Check the judge is assigned to that round (Judges page); refresh the board — it auto-updates over WebSocket but a manual reload clears odd states. |
+| Round won't accept scores | The round may be finalized, or your account isn't assigned to it. Ask an admin to check Rounds/Judges. |
+| Duplicate-number error when adding a candidate | Candidate numbers are unique; pick an unused number (see the roster). |
+
+## 6. Quick reference — URLs
+
+| Page | URL | Who |
+|------|-----|-----|
+| Login | `/login/` | everyone |
+| Score Entry | `/score/home/` | judges |
+| Round scoring | `/score/round/<id>/` | judges (assigned) |
+| Live board | `/board/` | staff (public if enabled) |
+| Dashboard | `/manage/dashboard/` | admins |
+| My Settings | `/settings/` | all logged-in users |
+

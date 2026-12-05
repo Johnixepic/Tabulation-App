@@ -1,18 +1,34 @@
 # Local Tabulation — Pageant Scoring App
 
-A **LAN-hosted Django app** for scoring pageants in real time. Judges on the same network
-enter scores on their phones/laptops; a live board ranks candidates instantly. No internet is
-required at runtime.
+A **LAN-hosted Django app** for real-time pageant scoring. Judges on the same network
+enter scores from their phones/laptops; a live leaderboard ranks candidates instantly.
+No internet is required at runtime.
 
 ## Features
 * 5 configurable rounds (defaults: Talent, Production, Interview, Swimsuit, Gown).
 * Scoring rule: each round score = mean of valid judge inputs; grand total = sum of the five
-  round averages; candidates ranked descending.
+  round averages; candidates ranked descending (tie-break by candidate number).
 * Hybrid roles: admin (full control) + judge (score entry), identified by authenticated account.
-* Live leaderboard pushed to every device over WebSockets (staff-only by default; can be made public on LAN).
+* Live leaderboard pushed to every device over WebSockets (staff-only by default; can be made public on LAN, with a polling fallback).
 * Free-score edits with submit confirmation and an audit trail (who changed what, when).
-* Brandable UI — name, slogan, logo, and a live-recoloring color palette.
+* Brandable UI — name, slogan, logo, and a live-recoloring color palette (**Event Settings**, admin).
+* **Personal settings** for every account (`/settings/`): Programmers Guild light theme (default)
+  or Midnight dark theme, plus Normal/Large text size. Saved per account, applied on every device.
+* Self-contained frontend — bundled Inter font, zero external CDNs, LAN-safe offline.
+* CSV score export and a confirmed score-reset action (admin).
 * Optional MCP server for AI-driven branding/theme customization.
+
+## Documentation
+| Document | Audience | Purpose |
+|----------|----------|---------|
+| [MANUAL.md](MANUAL.md) | Event staff | User manual: login, scoring, finalizing, export, themes |
+| [RUNBOOK.md](RUNBOOK.md) | Operator | Deployment, auto-start, pre-event checklist, incident response |
+| [AGENTS.md](AGENTS.md) | AI agents / contributors | Canonical navigation + development conventions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Developer | System design |
+| [docs/API.md](docs/API.md) | Developer | HTTP + WebSocket endpoints |
+| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Developer | Model reference |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Operator | Server deployment details |
+| [docs/SETUP.md](docs/SETUP.md) | Operator | First-run setup |
 
 ## Requirements
 * Python 3.10+ on the server (Windows, Arch/Linux, etc.).
@@ -20,33 +36,30 @@ required at runtime.
 
 ## Run locally (no internet needed at runtime)
 
-```powershell          # Windows
-python -m venv .venv
-.venv\Scripts\activate.ps1
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser
-# then, on the server machine (use its LAN IP so tablets can reach it):
-python manage.py runserver 0.0.0.0:2026
+python manage.py runserver 0.0.0.0:8080
 ```
 
-```bash                 # Arch / Linux server
-python3 -m venv .venv
-.venv/bin/activate
-pip install -r requirements.txt
-python manage.py makemigrations
-python manage.py migrate
-python manage.py createsuperuser
-# then, on the server machine (use its LAN IP so tablets can reach it):
-python manage.py runserver 0.0.0.0:2026
+Open `http://localhost:8080/` (or `http://<your-LAN-IP>:8080/` from another device).
+
+For production use daphne instead of runserver:
+
+```bash
+python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
 ```
 
-Open `http://<SERVER-LAN-IP>:2026/` from any device on the same network.
+## Test accounts (setup only)
+During initial setup the app ships with `admin` / `admin123` and `judgeone` / `judge123`.
+Change these passwords before show day via Django admin → Users.
 
 ## Auto-start on boot
-* Windows: wrap `runserver 0.0.0.0:2026` in an NSSM service pointing at your venv Python.
-* Linux (Arch): a small systemd unit that runs the same command as a user or system service.
+* Windows: wrap `daphne -b 0.0.0.0 -p 8080 config.asgi:application` in an NSSM service
+  pointing at your venv Python.
+* Linux (Arch): a small systemd unit running the same command — see `RUNBOOK.md`.
 
 ## Data storage note
 SQLite uses WAL mode (concurrent readers + writer). Keep `db.sqlite3` on the server's local
@@ -54,36 +67,27 @@ disk — never over NFS/SMB / network share, or writes can be silently lost or c
 
 ## Live board visibility
 By default only logged-in staff see the live board. An admin can toggle public LAN access in
-admin (or via the MCP tool `set_board_public`), e.g. for an auditorium display.
+Event Settings (or via the MCP tool `set_board_public`), e.g. for an auditorium display.
 
 ## Optional: AI branding server (MCP)
 Run alongside Django to let an AI agent customize branding/theme:
 
-```powershell
+```bash
 python -m mcp_server.run
 ```
 Tools exposed: `get_settings`, `set_pageant`, `set_palette`, `update_logo`, `set_board_public`.
 (Requires the `fastmcp` package.) Security note: this process has full DB access — keep it on a
 trusted LAN and restrict who can launch it.
 
-## Set up your GitHub repo (do this when you have internet)
-
-1. On github.com create a new empty repo, e.g. `your-user/tabulation-app`.
-2. In this project folder run:
-
-```powershell
-git remote add origin https://github.com/your-user/tabulation-app.git
-git push -u origin main
-```
-
-The local repo already contains the full history and a `.gitignore` (skips `.venv`, `db.sqlite3`, `media/`, etc.).
-
 ## Project layout
 ```
-config/		ASGI/WSGI/settings/URLs
-tabapp/		models, views, services, admin, WebSocket consumer,
-templates, static (CSS), templatetags
-mcp_server/	branding MCP server (Option A)
+config/         ASGI/WSGI/settings/URLs
+tabapp/         models, views, services, admin, WebSocket consumer,
+                templates, static (CSS + bundled Inter font), templatetags, tests
+mcp_server/     branding MCP server
+MANUAL.md       user manual (event staff)
+RUNBOOK.md      operations runbook
+docs/           architecture, API, schema, deployment, setup
 requirements.txt
 manage.py
 ```

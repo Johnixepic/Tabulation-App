@@ -25,6 +25,23 @@ class User(AbstractUser):
     ]
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_JUDGE)
 
+    # Personal appearance / usability preferences (per device login account).
+    THEME_GUILD = "guild"
+    THEME_DARK = "dark"
+    THEME_CHOICES = [
+        (THEME_GUILD, "Programmers Guild (light)"),
+        (THEME_DARK, "Midnight (dark)"),
+    ]
+    TEXT_SIZE_NORMAL = "normal"
+    TEXT_SIZE_LARGE = "large"
+    TEXT_SIZE_CHOICES = [
+        (TEXT_SIZE_NORMAL, "Normal"),
+        (TEXT_SIZE_LARGE, "Large"),
+    ]
+
+    theme = models.CharField(max_length=10, choices=THEME_CHOICES, default=THEME_GUILD)
+    text_size = models.CharField(max_length=6, choices=TEXT_SIZE_CHOICES, default=TEXT_SIZE_NORMAL)
+
     def is_admin(self):
         return self.role == self.ROLE_ADMIN
 
@@ -36,13 +53,17 @@ def _default_brand_palette():
 
     Lives at module scope so Django's migration serializer can emit it into a
     migration file (a staticmethod / lambda cannot be serialized).
+
+    Default = the Programmers Guild look: white background, black structure,
+    orange emblem accent. Mirrors the :root defaults in style.css so pages
+    render identically before/after branding loads.
     """
     return {
-        "primary": "#1f6feb",
+        "primary": "#111827",
         "accent": "#f97316",
-        "bg": "#0b1020",
-        "surface": "#141b2e",
-        "text": "#e6edf7",
+        "bg": "#ffffff",
+        "surface": "#ffffff",
+        "text": "#111827",
     }
 
 

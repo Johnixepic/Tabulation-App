@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}My Settings · {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
+
+{% block sidebar_content %}
+  {% if user.is_admin %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  {% else %}
+  <a href="{% url 'tabapp:score_home' %}" class="sidebar-link">
+    <span>✍️</span> <span>Score Entry</span>
+  </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <h1 style="margin-bottom: 8px;">My Settings</h1>
+  <p class="muted" style="margin-top: 0; margin-bottom: 24px;">
+    Personal appearance &amp; usability — saved to your account and applied on every
+    device you log in from.
+  </p>
+
+  <form method="post" action="{% url 'tabapp:user_settings' %}">
+    {% csrf_token %}
+
+    <div class="card" style="margin-bottom: 24px;">
+      <h2>Theme</h2>
+      <p class="muted">Pick the look of every screen. The event palette set by the admin
+        under Event Settings still colors the default theme.</p>
+      <div class="theme-grid">
+        <label class="theme-card">
+          <input type="radio" name="theme" value="guild" {% if user.theme == "guild" %}checked{% endif %}>
+          <span class="theme-swatch swatch-guild"></span>
+          <span class="theme-meta">
+            <strong>Programmers Guild</strong>
+            <span>White background, black structure, orange accent — the default.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="theme" value="dark" {% if user.theme == "dark" %}checked{% endif %}>
+          <span class="theme-swatch swatch-dark"></span>
+          <span class="theme-meta">
+            <strong>Midnight</strong>
+            <span>Dark navy screens with blue accent — easy on the eyes at night events.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <h2>Text Size</h2>
+      <p class="muted">Usability — choose larger text everywhere if the venue is bright
+        or you are scoring from far away.</p>
+      <div class="theme-grid">
+        <label class="theme-card">
+          <input type="radio" name="text_size" value="normal" {% if user.text_size == "normal" %}checked{% endif %}>
+          <span class="theme-swatch" style="display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700;">Aa</span>
+          <span class="theme-meta">
+            <strong>Normal</strong>
+            <span>Standard 16&nbsp;px base text.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="text_size" value="large" {% if user.text_size == "large" %}checked{% endif %}>
+          <span class="theme-swatch" style="display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:700;">Aa</span>
+          <span class="theme-meta">
+            <strong>Large</strong>
+            <span>Bigger text, tables and buttons for easier reading.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Preferences</button>
+  </form>
+</div>
+{% endblock %}
