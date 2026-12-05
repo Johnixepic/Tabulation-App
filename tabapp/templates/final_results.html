@@ -10,6 +10,16 @@
 
 {% block content %}
 <div class="main-content results-page">
+  {# Print-only header: club + school logos (copyrighted assets, served from
+     media/ which is gitignored). onerror drops the img if a file is missing
+     so the sheet still prints cleanly. #}
+  <header class="print-header">
+    <img src="/media/brand/print/programmers-guild.jpg" alt="Programmers Guild"
+         onerror="this.remove()">
+    <img src="/media/brand/print/cristal-e-college.png" alt="Cristal e-College"
+         onerror="this.remove()">
+  </header>
+
   <header class="results-header">
     <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
     <h2>Final Results</h2>

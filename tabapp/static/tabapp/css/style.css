@@ -341,6 +341,17 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 tr.results-top td { background: rgba(249, 115, 22, .07); }
 .results-foot { text-align: center; font-size: 13px; }
 
+/* Print-only header — club + school logos above the event name on the
+   printed sheet. Hidden on screen; centered pair at the top of the paper. */
+.print-header { display: none; }
+@media print {
+  .print-header {
+    display: flex; justify-content: center; align-items: center;
+    gap: 32px; margin-bottom: 16px;
+  }
+  .print-header img { height: 64px; width: auto; }
+}
+
 /* Print: strip app chrome so /results/ doubles as the printed results sheet. */
 @media print {
   .navbar, .sidebar, .messages, .no-print { display: none !important; }

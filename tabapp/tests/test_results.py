@@ -73,3 +73,10 @@ class FinalResultsTests(TestCase):
         self.brand.save()
         resp = staff_client().get(reverse("tabapp:final_results"))
         self.assertContains(resp, "Miss Bayan ng Tabulan 2027")
+
+    def test_print_header_has_club_and_school_logos(self):
+        """The printed sheet carries the club + school logos (print-only)."""
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        self.assertContains(resp, "print-header")
+        self.assertContains(resp, "/media/brand/print/programmers-guild.jpg")
+        self.assertContains(resp, "/media/brand/print/cristal-e-college.png")
