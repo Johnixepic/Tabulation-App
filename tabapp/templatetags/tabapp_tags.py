@@ -4,6 +4,8 @@ import json
 from django import template
 from django.utils.safestring import mark_safe
 
+from tabapp.models import User
+
 register = template.Library()
 
 
@@ -48,13 +50,16 @@ def get_value(mapping, key):
 def body_classes(context):
     """Classes for <body> from the logged-in user's saved preferences.
 
-    Anonymous visitors get an empty string, so the CSS :root defaults
-    (Programmers Guild theme) apply untouched.
+    Every non-default theme renders as ``theme-<slug>`` so the matching CSS
+    palette block in style.css applies; the default (guild) theme needs no
+    class because the :root defaults already are it. Anonymous visitors get
+    an empty string, so the brand palette applies untouched.
     """
     user = context.get("user")
     classes = []
-    if getattr(user, "theme", None) == "dark":
-        classes.append("theme-dark")
+    theme = getattr(user, "theme", None)
+    if theme and theme != User.THEME_GUILD:
+        classes.append(f"theme-{theme}")
     if getattr(user, "text_size", None) == "large":
         classes.append("textsize-large")
     return " ".join(classes)

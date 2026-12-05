@@ -130,6 +130,53 @@ class BodyClassesTests(TestCase):
         self.assertContains(resp, '<body class="">')
 
 
+class ThemeCatalogTests(TestCase):
+    """The picker offers exactly 10 curated palettes; every one round-trips."""
+
+    def setUp(self):
+        self.judge = make_user(username="judge1")
+        self.client.force_login(self.judge)
+
+    def test_exactly_ten_themes_offered(self):
+        self.assertEqual(len(User.THEME_CHOICES), 10)
+
+    def test_slugs_are_unique_and_fit_the_field(self):
+        slugs = [slug for slug, _ in User.THEME_CHOICES]
+        self.assertEqual(len(set(slugs)), len(slugs))
+        max_len = User._meta.get_field("theme").max_length
+        for slug in slugs:
+            with self.subTest(theme=slug):
+                self.assertLessEqual(len(slug), max_len)
+
+    def test_every_theme_persists(self):
+        for slug, _label in User.THEME_CHOICES:
+            with self.subTest(theme=slug):
+                resp = self.client.post(
+                    reverse("tabapp:user_settings"),
+                    {"theme": slug, "text_size": "normal"},
+                )
+                self.assertEqual(resp.status_code, 302)
+                self.judge.refresh_from_db()
+                self.assertEqual(self.judge.theme, slug)
+
+    def test_non_default_theme_renders_its_body_class(self):
+        self.judge.theme = "sapphire"
+        self.judge.save(update_fields=["theme"])
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        self.assertContains(resp, '<body class="theme-sapphire">')
+
+    def test_guild_theme_stays_classless(self):
+        """The default theme matches the :root defaults — no body class."""
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        self.assertContains(resp, '<body class="">')
+
+    def test_settings_page_renders_a_card_for_every_theme(self):
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        for slug, _label in User.THEME_CHOICES:
+            with self.subTest(theme=slug):
+                self.assertContains(resp, f'value="{slug}"')
+
+
 class ScorePagesCarryBrandVarsTests(TestCase):
     """Judge screens must inject the brand palette like board/admin pages do."""
 

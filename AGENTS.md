@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (246 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (252 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -176,7 +176,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0 | Two-stage competition (Prelims → Finals) | P0 | Done — opt-in via `Brand.two_stage_enabled` (default off: single stage, every round on one board); when on, `Round.stage` splits rounds; top N (`Brand.finalist_count`, default 3) advance via "Advance Finalists"; `Brand.carryover_percent` folds Stage 1 totals into finals ranking; Stage 2 scoring restricted to the announced cast; `/board/?mode=final` = Finalists board, `/results/` announces the winner; tested (`test_two_stage.py`) |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
-| — | Django test suite | P1 | Done — 246 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Django test suite | P1 | Done — 252 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Responsive design (phone/tablet/desktop) | P2 | Done — ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
 | — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
 | — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
@@ -227,7 +227,9 @@ Key decisions:
   `?mode=final` = Finalists board (carryover column, medals, winner). `/results/` switches to the
   finals sheet once a cast exists. Score reset (view + command) clears the cast too.
 - **Default theme = Programmers Guild palette** (white bg, `#111827` structure, `#f97316` accent);
-  old dark palette preserved as the `theme-dark` body class. Inter bundled locally (`fonts/`) — no CDNs.
+  **10 curated themes total** — `User.theme` slug doubles as the CSS hook (`body.theme-<slug>` blocks
+  in style.css; Midnight is the dark one). The `body_classes` tag emits the class for every non-default
+  theme, so each user's pick overrides the brand palette per account. Inter bundled locally (`fonts/`) — no CDNs.
 
 ---
 

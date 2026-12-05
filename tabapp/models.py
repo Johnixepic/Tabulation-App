@@ -26,11 +26,29 @@ class User(AbstractUser):
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_JUDGE)
 
     # Personal appearance / usability preferences (per device login account).
+    # Every slug doubles as a CSS hook: body gets class "theme-<slug>" and
+    # style.css carries the matching palette block. Keep slugs ≤ 10 chars.
     THEME_GUILD = "guild"
     THEME_DARK = "dark"
+    THEME_SAPPHIRE = "sapphire"
+    THEME_EMERALD = "emerald"
+    THEME_RUBY = "ruby"
+    THEME_ROYAL = "royal"
+    THEME_GOLD = "gold"
+    THEME_ROSE = "rose"
+    THEME_TEAL = "teal"
+    THEME_MONO = "mono"
     THEME_CHOICES = [
         (THEME_GUILD, "Programmers Guild (light)"),
         (THEME_DARK, "Midnight (dark)"),
+        (THEME_SAPPHIRE, "Sapphire (light blue)"),
+        (THEME_EMERALD, "Emerald (green)"),
+        (THEME_RUBY, "Ruby (red)"),
+        (THEME_ROYAL, "Royal (purple)"),
+        (THEME_GOLD, "Gold (amber)"),
+        (THEME_ROSE, "Rose (pink)"),
+        (THEME_TEAL, "Teal (sea green)"),
+        (THEME_MONO, "Monochrome (slate)"),
     ]
     TEXT_SIZE_NORMAL = "normal"
     TEXT_SIZE_LARGE = "large"
