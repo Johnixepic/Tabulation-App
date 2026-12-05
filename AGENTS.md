@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (159 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (176 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -170,7 +170,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0-3 | LAN integration test | P0 | Pending real hardware test — checklist in MISSING_FEATURES.md |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); tested |
-| — | Django test suite | P1 | Done — 159 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Django test suite | P1 | Done — 176 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
 | — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
 | — | Judge progress matrix | P2 | Done (`admin_progress`, `/manage/progress/`); tested |
@@ -179,6 +179,9 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Round lock/unlock safeguards | P2 | Done — `finalize_round` is POST-only with explicit `action=lock\|unlock`; UI confirms before unlocking; tested |
 | — | Board auto-refresh resilience | P2 | Done — parallel-socket guard, fast recovery on `visibilitychange`/`online`, stale-socket drop in board.js |
 | — | Event archive (snapshot) | P2 | Done (`archive_event` command): read-only JSON + CSV snapshot incl. final leaderboard; tested |
+| — | Judge standings isolation | P1 | Done — judge UI has no board links; `/board/`, `/results/`, `/board/data/` and the WS group block authenticated judges even when `board_public` is on (`_standings_open_to` in views.py); tested |
+| — | Round descriptions for judges | P1 | Done — `Round.description` (migration 0005), editable in admin Rounds modal, shown on judge score-home cards and round page; tested |
+| — | Board shows candidate # + name | P2 | Done — board.js renders number/name columns (HTML-escaped); header cols added in board.html |
 
 ---
 
@@ -196,6 +199,12 @@ Key decisions:
 - **Per-user appearance settings** (`User.theme` + `User.text_size`) — applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
   validation in `user_settings`: one bad field changes nothing.
+- **Standings are staff-only by account, public-by-flag for anonymous screens** — `Brand.board_public`
+  opens `/board/`, `/results/` and the WS feed to *anonymous* devices (event-night big screens);
+  authenticated judges are always blocked (`_standings_open_to` in views.py, close code 4403 in
+  consumers.py). Judge UI carries no board links at all.
+- **Round descriptions** — optional admin-written guidance (`Round.description`) surfaced on both
+  judge score-entry screens; edited through the Rounds modal (JSON round map avoids attribute escaping).
 - **Default theme = Programmers Guild palette** (white bg, `#111827` structure, `#f97316` accent);
   old dark palette preserved as the `theme-dark` body class. Inter bundled locally (`fonts/`) — no CDNs.
 

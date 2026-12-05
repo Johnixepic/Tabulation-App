@@ -65,7 +65,7 @@ def _debounced_broadcast(leaderboard, delay=None):
 def index(request):
     """Home: send staff to the board, judges to scoring."""
     if request.user.is_authenticated:
-        if request.user.role == "admin":
+        if request.user.is_staff or request.user.role == "admin":
             return redirect("tabapp:board")
         return redirect("tabapp:score_home")
     return redirect("tabapp:login")
@@ -185,10 +185,26 @@ def round_scores(request, round_id):
     )
 
 
+def _standings_open_to(request, brand):
+    """Who may see standings (live board / results / JSON feed).
+
+    Staff always. Anonymous viewers only when the brand marks the board
+    public (event-night big screens). Authenticated judges never — even
+    with the flag on; the flag exists for unauthenticated screens, and a
+    judge device should not be able to sniff standings by URL.
+    """
+    if request.user.is_authenticated:
+        return request.user.is_staff
+    return brand.board_public
+
+
 def board_view(request):
-    """Live board. Staff-only unless the brand sets the board public."""
+    """Live board. Staff-only unless anonymous and the brand set it public."""
     brand = current_brand()
-    if not (board_public := brand.board_public) and not request.user.is_staff:
+    if not _standings_open_to(request, brand):
+        if request.user.is_authenticated:
+            msgs.error(request, "Standings are hidden from judges.")
+            return redirect("tabapp:score_home")
         msgs.error(request, "The live board is staff-only.")
         return redirect("tabapp:login")
     leaderboard = compute_leaderboard()
@@ -203,7 +219,7 @@ def board_view(request):
 def board_data(request):
     """JSON leaderboard snapshot — polling fallback for the live board."""
     brand = current_brand()
-    if not (brand.board_public or request.user.is_staff):
+    if not _standings_open_to(request, brand):
         return JsonResponse({"error": "not authorized"}, status=403)
     return JsonResponse({"leaderboard": compute_leaderboard()})
 
@@ -211,12 +227,16 @@ def board_data(request):
 def final_results(request):
     """Printable final results — the winners announcement page.
 
-    Gated like the live board: staff always, everyone else once the brand
-    marks the board public. Print CSS (style.css `@media print`) strips the
-    app chrome so this page doubles as the printed results sheet.
+    Gated like the live board: staff always, anonymous viewers once the brand
+    marks the board public; authenticated judges never. Print CSS (style.css
+    `@media print`) strips the app chrome so this page doubles as the printed
+    results sheet.
     """
     brand = current_brand()
-    if not (brand.board_public or request.user.is_staff):
+    if not _standings_open_to(request, brand):
+        if request.user.is_authenticated:
+            msgs.error(request, "Final results are hidden from judges.")
+            return redirect("tabapp:score_home")
         msgs.error(request, "Final results are staff-only until the board is public.")
         return redirect("tabapp:login")
     leaderboard = compute_leaderboard()
@@ -385,6 +405,7 @@ def admin_rounds(request):
         name = request.POST.get("name")
         max_score = request.POST.get("max_score")
         order = request.POST.get("order", 0)
+        description = request.POST.get("description", "")
         judge_ids = [int(j) for j in request.POST.getlist("judge_ids") if str(j).isdigit()]
 
         if round_id:
@@ -392,10 +413,13 @@ def admin_rounds(request):
             rnd.name = name
             rnd.max_score = max_score
             rnd.order = order
+            rnd.description = description
             rnd.save()
             rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
         else:
-            rnd = Round.objects.create(name=name, max_score=max_score, order=order)
+            rnd = Round.objects.create(
+                name=name, max_score=max_score, order=order, description=description
+            )
             if judge_ids:
                 rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
         return redirect("tabapp:admin_rounds")
@@ -405,10 +429,20 @@ def admin_rounds(request):
         str(r.id): (", ".join(j.name for j in r.judges.all()) or "All judges") for r in rounds
     }
     assigned_ids = {r.id: [j.pk for j in r.judges.all()] for r in rounds}
+    # Full round data for the edit modal — JSON so descriptions with quotes or
+    # newlines survive the trip to JS without attribute-escaping hazards.
+    rounds_json = {
+        str(r.id): {
+            "name": r.name, "max_score": r.max_score, "order": r.order,
+            "description": r.description,
+        }
+        for r in rounds
+    }
     return render(
         request, "admin_rounds.html",
         {"rounds": rounds, "judges": Judge.objects.all(),
-         "assigned_names": assigned_names, "assigned_ids_json": assigned_ids},
+         "assigned_names": assigned_names, "assigned_ids_json": assigned_ids,
+         "rounds_json": rounds_json},
     )
 
 

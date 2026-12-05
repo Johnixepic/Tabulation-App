@@ -39,6 +39,14 @@
     } catch (e) {}
   }
 
+  // Escape untrusted text before it goes through innerHTML (candidate names
+  // are admin-entered; the table is built as an HTML string).
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   function render(data) {
     if (!boardEl) return;
     
@@ -59,6 +67,8 @@
       else if (row.rank <= 3) tr.className = "podium-" + row.rank;
       const medal = MEDALS[row.rank - 1] || "";
       let tds = '<td class="rank">' + medal + row.rank + '</td>';
+      tds += '<td class="cand-num">#' + esc(row.number) + '</td>';
+      tds += '<td class="cand-name"><strong>' + esc(row.name) + '</strong></td>';
       for (const rnd of row.rounds || []) {
         tds += '<td>' + Number(rnd.avg).toFixed(2) + '</td>';
       }

@@ -4,9 +4,6 @@
 {% endblock %}
 
 {% block sidebar_content %}
-  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
-    <span>📊</span> <span>Scoreboard</span>
-  </a>
   <a href="{% url 'tabapp:score_home' %}" class="sidebar-link active">
     <span>✍️</span> <span>Score Entry</span>
   </a>
@@ -16,7 +13,6 @@
 <div class="main-content">
   <div class="row" style="justify-content:space-between; margin-bottom:24px;">
     <h2>You, {{ request.user.username }}</h2>
-    <a href="{% url 'tabapp:board' %}" class="btn btn-ghost">View Live Board</a>
   </div>
 
   {% if rounds %}
@@ -32,6 +28,9 @@
           {% endif %}
         </div>
         <p class="muted" style="margin:8px 0;">Max score: {{ r.max_score }}</p>
+        {% if r.description %}
+        <p class="muted" style="margin:0 0 12px;font-size:13px;">{{ r.description|truncatechars:180|linebreaksbr }}</p>
+        {% endif %}
         <a href="{% url 'tabapp:score_round' r.id %}" class="btn btn-primary" style="width:100%;">
           {% if r.finalized %}View Scores{% else %}Score Now{% endif %}
         </a>

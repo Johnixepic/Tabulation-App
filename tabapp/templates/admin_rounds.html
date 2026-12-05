@@ -53,7 +53,12 @@
         {% for r in rounds %}
         <tr>
           <td>{{ r.id }}</td>
-          <td>{{ r.name }}</td>
+          <td>
+            {{ r.name }}
+            {% if r.description %}
+            <div class="muted" style="font-size:12px;font-weight:normal;">{{ r.description|truncatechars:60 }}</div>
+            {% endif %}
+          </td>
           <td>{{ r.max_score }}</td>
           <td>{{ r.order }}</td>
           <td>
@@ -63,7 +68,7 @@
           </td>
           <td class="muted">{{ assigned_names|get_value:r.id }}</td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editRound({{ r.id }}, '{{ r.name }}', {{ r.max_score }}, {{ r.order }})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editRound({{ r.id }})">Edit</button>
             {% if not r.finalized %}
             <button class="btn btn-danger btn-sm" onclick="finalizeRound({{ r.id }}, 'lock')">Lock</button>
             {% else %}
@@ -92,7 +97,11 @@
       
       <label>Name</label>
       <input type="text" name="name" id="round-name" required>
-      
+
+      <label>Description <span class="muted">(optional — shown to judges on the scoring screens)</span></label>
+      <textarea name="description" id="round-desc" rows="3" class="modal-textarea"
+                placeholder="e.g. Judge wit, poise and stage presence. 10 = flawless."></textarea>
+
       <label>Max Score</label>
       <input type="number" name="max_score" id="round-max" step="1" min="0" required>
       
@@ -120,6 +129,7 @@
 
 <script>
 const ASSIGNED = {{ assigned_ids_json|safejson }};
+const ROUNDS = {{ rounds_json|safejson }};
 
 function clearJudgeChecks() {
   document.querySelectorAll('.judge-cb').forEach(cb => { cb.checked = false; });
@@ -130,18 +140,22 @@ function showAddModal() {
   document.getElementById('modal-title').textContent = 'Add Round';
   document.getElementById('round-id').value = '';
   document.getElementById('round-name').value = '';
+  document.getElementById('round-desc').value = '';
   document.getElementById('round-max').value = '';
   document.getElementById('round-order').value = '{{ rounds.last.order|default:1 }}';
   clearJudgeChecks();
 }
 
-function editRound(id, name, max_score, order) {
+function editRound(id) {
+  const r = ROUNDS[String(id)];
+  if (!r) return;
   document.getElementById('round-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Edit Round';
   document.getElementById('round-id').value = id;
-  document.getElementById('round-name').value = name;
-  document.getElementById('round-max').value = max_score;
-  document.getElementById('round-order').value = order;
+  document.getElementById('round-name').value = r.name;
+  document.getElementById('round-desc').value = r.description || '';
+  document.getElementById('round-max').value = r.max_score;
+  document.getElementById('round-order').value = r.order;
   const assigned = ASSIGNED[String(id)] || [];
   document.querySelectorAll('.judge-cb').forEach(cb => {
     cb.checked = assigned.includes(Number(cb.value));
@@ -177,5 +191,6 @@ function deleteRound(id) {
 .full-table th { color:var(--muted);font-weight:600; }
 .modal { position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000; }
 .modal-content { background:var(--surface);padding:24px;border-radius:12px;width:min(500px,90vw);border:1px solid var(--border); }
+.modal-textarea { width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;resize:vertical; }
 </style>
 {% endblock %}

@@ -17,6 +17,12 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         # when the brand marks the board public (big-screen use on event night).
         user = self.scope.get("user")
         authenticated = bool(user and user.is_authenticated)
+        if authenticated and not user.is_staff:
+            # Judge accounts must not be able to sniff the leaderboard over
+            # WS even when the brand marks the board public — the flag is for
+            # anonymous big-screen clients, matching the HTTP view gating.
+            await self.close(code=4403)
+            return
         if not authenticated:
             from tabapp.services import current_brand
             brand = await sync_to_async(current_brand)()

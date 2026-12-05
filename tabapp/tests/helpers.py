@@ -36,8 +36,11 @@ def make_candidate(number=1, name="Alice Santos", active=True):
     return Candidate.objects.create(number=number, name=name, active=active)
 
 
-def make_round(name="Talent", max_score=10, order=1, finalized=False):
-    return Round.objects.create(name=name, max_score=max_score, order=order, finalized=finalized)
+def make_round(name="Talent", max_score=10, order=1, finalized=False, description=""):
+    return Round.objects.create(
+        name=name, max_score=max_score, order=order, finalized=finalized,
+        description=description,
+    )
 
 
 def seed_five_rounds():

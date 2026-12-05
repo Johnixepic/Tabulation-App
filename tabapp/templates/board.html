@@ -12,16 +12,18 @@
   <a href="{% url 'tabapp:board' %}" class="sidebar-link active">
     <span>📊</span> <span>Scoreboard</span>
   </a>
-  <a href="{% url 'tabapp:score_home' %}" class="sidebar-link">
-    <span>✍️</span> <span>Score Entry</span>
+  {% if request.user.is_staff %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
   </a>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
 <div class="main-content">
   {% if rounds %}
   <table>
-    <thead><tr><th>Rank</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
+    <thead><tr><th>Rank</th><th>#</th><th>Candidate</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
     <tbody id="board">
       <tr><td colspan="100%" class="muted">Loading…</td></tr>
     </tbody>
