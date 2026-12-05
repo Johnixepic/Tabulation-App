@@ -326,3 +326,7 @@ tr.results-top td { background: rgba(249, 115, 22, .07); }
   tr, .podium-card { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Podium highlight for the live board's top three (medals come from board.js) */
+tr.podium-2 td { background: rgba(148, 163, 184, .16); }  /* silver tint   */
+tr.podium-3 td { background: rgba(194, 120, 70, .14); }   /* bronze tint   */
