@@ -69,10 +69,16 @@
       let tds = '<td class="rank">' + medal + row.rank + '</td>';
       tds += '<td class="cand-num">#' + esc(row.number) + '</td>';
       tds += '<td class="cand-name"><strong>' + esc(row.name) + '</strong></td>';
-      for (const rnd of row.rounds || []) {
-        tds += '<td>' + Number(rnd.avg).toFixed(2) + '</td>';
+      // Per-category highlight: the server flags the top scorer of each round
+      // column (best_rounds) and of the grand total (best_total); ties are all
+      // flagged. Columns nobody has scored stay plain.
+      const rounds = row.rounds || [];
+      for (let ri = 0; ri < rounds.length; ri++) {
+        const best = row.best_rounds && row.best_rounds[ri] ? ' class="best"' : "";
+        tds += '<td' + best + '>' + Number(rounds[ri].avg).toFixed(2) + '</td>';
       }
-      tds += '<td><strong>' + Number(row.grand_total).toFixed(2) + '</strong></td>';
+      const totBest = row.best_total ? ' class="best"' : "";
+      tds += '<td' + totBest + '><strong>' + Number(row.grand_total).toFixed(2) + '</strong></td>';
       tr.innerHTML = tds;
       frag.appendChild(tr);
     });
