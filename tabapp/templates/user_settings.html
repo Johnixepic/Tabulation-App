@@ -10,6 +10,24 @@
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
     <span>🏠</span> <span>Dashboard</span>
   </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link">
+    <span>📈</span> <span>Progress</span>
+  </a>
+  <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link">
+    <span>🕵️</span> <span>Activity</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Event Settings</span>
+  </a>
   {% else %}
   <a href="{% url 'tabapp:score_home' %}" class="sidebar-link">
     <span>✍️</span> <span>Score Entry</span>

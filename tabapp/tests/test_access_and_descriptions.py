@@ -82,6 +82,21 @@ class JudgeStandingsAccessTests(TestCase):
         self.assertNotContains(resp, 'href="/score/home/"')
         self.assertContains(resp, reverse("tabapp:admin_dashboard"))
 
+    def test_staff_gets_full_admin_nav_on_board_and_settings(self):
+        # Every staff page carries the complete admin menu — a missing link
+        # on /board/ or My Settings was reported as "missing sidebar menus".
+        for url in (reverse("tabapp:board"), reverse("tabapp:user_settings")):
+            resp = logged_in(self.staff).get(url)
+            for name in ("admin_dashboard", "admin_judges", "admin_rounds",
+                         "admin_candidates", "admin_progress", "admin_activity",
+                         "admin_settings"):
+                self.assertContains(resp, reverse(f"tabapp:{name}"), msg_prefix=url)
+
+    def test_judge_settings_page_hides_admin_nav(self):
+        resp = logged_in(self.judge).get(reverse("tabapp:user_settings"))
+        for name in ("admin_dashboard", "admin_rounds", "admin_candidates"):
+            self.assertNotContains(resp, reverse(f"tabapp:{name}"), msg_prefix="judge")
+
     def test_index_routes_staff_flag_over_role(self):
         # A user carrying both the staff flag and the judge role still lands
         # on the admin board (staff wins).
