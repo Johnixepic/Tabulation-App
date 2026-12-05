@@ -58,6 +58,16 @@ For production use daphne instead of runserver:
 python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
 ```
 
+## One-shot launchers
+
+Easiest way to start everything (venv bootstrap if missing → migrate → collectstatic → daphne on 8080):
+
+* Windows: double-click `TabulationApp.bat`
+* Linux / macOS: `./TabulationApp.sh`
+
+Both refuse to start if port 8080 is already taken. Stop the app with Ctrl+C (or close the window).
+For unattended boot use NSSM (Windows) or systemd (Linux) — see `RUNBOOK.md`.
+
 ## Test accounts (setup only)
 During initial setup the app ships with `admin` / `admin123` and `judgeone` / `judge123`.
 Change these passwords before show day via Django admin → Users.

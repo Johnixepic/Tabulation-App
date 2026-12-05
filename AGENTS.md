@@ -76,6 +76,8 @@ Tabulation App/
 ├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
+├── TabulationApp.sh        # One-shot launcher (Linux/macOS): venv → migrate → collectstatic → daphne
+├── TabulationApp.bat       # One-shot launcher (Windows): same flow
 ├── manage.py               # Django management script
 ├── db.sqlite3              # SQLite database (gitignored)
 └── .env                    # Environment variables (gitignored; DO NOT commit)
@@ -150,6 +152,9 @@ python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8080
 ```
+
+Or use the one-shot launchers (venv bootstrap → migrate → collectstatic → daphne on 8080):
+`./TabulationApp.sh` (Linux/macOS) or `TabulationApp.bat` (Windows). See RUNBOOK.md.
 
 ### Production (.env on server)
 
