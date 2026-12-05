@@ -238,6 +238,18 @@ def score_submit(request):
     # Resolve the submitting judge from the authenticated account first (audit trail),
     # then fall back to an explicit judge_email for token/script based submits.
     authed_judge = getattr(request.user, "judge_profile", None)
+    if authed_judge is None and request.user.is_authenticated:
+        # Self-heal: a manually created account can end up without its Judge
+        # link (seed_event always links them). If the account's email matches an
+        # unlinked Judge record, adopt it — otherwise scoring fails mid-event
+        # with a confusing "missing judge" error.
+        email = (request.user.email or "").strip().lower()
+        if email:
+            orphan = Judge.objects.filter(user__isnull=True, email__iexact=email).first()
+            if orphan:
+                orphan.user = request.user
+                orphan.save(update_fields=["user"])
+                authed_judge = orphan
     judge_email = _read_json(request).get("judge_email")
     if authed_judge:
         judge = authed_judge
@@ -246,6 +258,11 @@ def score_submit(request):
             judge = Judge.objects.get(email=judge_email)
         except Judge.DoesNotExist:
             return JsonResponse({"error": "unknown judge"}, status=404)
+    elif request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "no judge profile is linked to this account — ask an admin to link it in /manage/judges/"},
+            status=400,
+        )
     else:
         return JsonResponse({"error": "missing judge"}, status=400)
 

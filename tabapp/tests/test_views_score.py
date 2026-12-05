@@ -217,6 +217,36 @@ class ScoreSubmitTests(TestCase):
         self.assertEqual(Score.objects.get().judge, self.judge)
         self.assertNotEqual(Score.objects.get().judge, other)
 
+    def test_unlinked_account_self_heals_from_orphan_judge(self):
+        # Regression: an account created outside seed_event can lose its Judge
+        # link, which used to fail every submit with a bare "missing judge".
+        orphan = make_judge(name="Orphan", email="orphan@event.local")  # user=None
+        lone_user = make_user(username="orphan", email="orphan@event.local")
+        self.client.force_login(lone_user)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()["ok"])
+        orphan.refresh_from_db()
+        self.assertEqual(orphan.user, lone_user)
+        self.assertEqual(Score.objects.get().judge, orphan)
+
+    def test_self_heal_never_steals_a_linked_judge(self):
+        owner = make_user(username="owner", email="dupe@event.local")
+        linked = make_judge(name="Owner", email="dupe@event.local", user=owner)
+        stray = make_user(username="stray", email="dupe@event.local")  # same email, no link
+        self.client.force_login(stray)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 400)
+        linked.refresh_from_db()
+        self.assertEqual(linked.user, owner)
+
+    def test_authed_without_profile_is_400_with_link_hint(self):
+        loose = make_user(username="loose", email="loose@event.local")  # no Judge at all
+        self.client.force_login(loose)
+        resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("link", resp.json()["error"])
+
     def test_finalized_round_is_locked(self):
         self.rnd.finalized = True
         self.rnd.save()
