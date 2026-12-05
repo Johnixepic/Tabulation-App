@@ -742,13 +742,15 @@ def admin_settings(request):
                 msgs.success(request, "Theme saved!")
             except Exception as e:
                 msgs.error(request, f"Invalid palette: {e}")
-        # Handle pageant info
+        # Handle event identity (name / slogan / board visibility)
         elif "pageant_name" in request.POST:
-            brand.pageant_name = request.POST.get("pageant_name", brand.pageant_name)
-            brand.slogan = request.POST.get("slogan", brand.slogan)
+            name = (request.POST.get("pageant_name") or "").strip()
+            if name:  # never blank out the event name — keep the previous one
+                brand.pageant_name = name[:120]
+            brand.slogan = (request.POST.get("slogan") or "").strip()[:200]
             brand.board_public = request.POST.get("board_public") == "on"
             brand.save()
-            msgs.success(request, "Settings saved!")
+            msgs.success(request, "Event settings saved!")
         # Handle logo upload
         elif "logo" in request.FILES:
             brand.logo = request.FILES["logo"]

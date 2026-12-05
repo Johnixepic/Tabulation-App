@@ -10,13 +10,13 @@
 
 {% block content %}
 <div class="main-content results-page">
-  {% if leaderboard %}
   <header class="results-header">
     <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
     <h2>Final Results</h2>
     <p class="muted">Generated {{ generated_at|date:"F j, Y — g:i A" }}</p>
   </header>
 
+  {% if leaderboard %}
   {% if leaderboard|length >= 3 %}
   <div class="podium no-print-bg">
     {% for row in leaderboard|slice:":3" %}

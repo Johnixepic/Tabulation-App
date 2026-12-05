@@ -58,3 +58,18 @@ class FinalResultsTests(TestCase):
     def test_empty_state(self):
         resp = staff_client().get(reverse("tabapp:final_results"))
         self.assertContains(resp, "No scores recorded yet")
+
+    def test_event_name_printed_on_results(self):
+        """The admin-set event name must appear on the printable sheet."""
+        self.brand.pageant_name = "Miss Totolan 2026"
+        self.brand.save()
+        self._make_scores()
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        self.assertContains(resp, "Miss Totolan 2026")
+
+    def test_event_name_printed_even_without_scores(self):
+        """Header (event name) renders even in the empty state."""
+        self.brand.pageant_name = "Miss Bayan ng Tabulan 2027"
+        self.brand.save()
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        self.assertContains(resp, "Miss Bayan ng Tabulan 2027")
