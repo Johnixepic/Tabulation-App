@@ -52,7 +52,45 @@ def compute_leaderboard():
     board.sort(key=lambda r: (-r["grand_total"], r["number"]))
     for i, row in enumerate(board, start=1):
         row["rank"] = i
+
+    _mark_best_per_category(board)
     return board
+
+
+# Floats coming out of Decimal averages can differ in the last ulp for what a
+# judge would call a tie; compare with a hair of slack.
+_BEST_EPS = 1e-9
+
+
+def _mark_best_per_category(board):
+    """Flag the top scorer of every category on each leaderboard row.
+
+    Adds two keys per row, consumed by the live board renderer:
+      - ``best_rounds``: bool per round column — True when that candidate's
+        average ties (or beats) the column maximum;
+      - ``best_total``:  True when the grand total ties the overall maximum.
+
+    Columns nobody has scored yet (maximum <= 0) stay unmarked, so a fresh
+    board never lights up entirely. Ties highlight every tied candidate.
+    """
+    if not board:
+        return
+    col_best = [0.0] * len(board[0]["rounds"])
+    total_best = 0.0
+    for row in board:
+        for i, rd in enumerate(row["rounds"]):
+            if rd["avg"] > col_best[i]:
+                col_best[i] = rd["avg"]
+        if row["grand_total"] > total_best:
+            total_best = row["grand_total"]
+    for row in board:
+        row["best_rounds"] = [
+            col_best[i] > 0 and rd["avg"] >= col_best[i] - _BEST_EPS
+            for i, rd in enumerate(row["rounds"])
+        ]
+        row["best_total"] = total_best > 0 and (
+            row["grand_total"] >= total_best - _BEST_EPS
+        )
 
 
 def current_brand():

@@ -90,6 +90,65 @@ class ComputeLeaderboardTests(TestCase):
         self.assertEqual(names, ["First", "Second"])
 
 
+class BestHighlightTests(TestCase):
+    """Per-category 'best' flags drive the live-board highlight."""
+
+    def test_best_flagged_per_round_column_and_total(self):
+        r1 = make_round(name="Talent", order=1)
+        r2 = make_round(name="Interview", order=2)
+        judge = make_judge()
+        alice = make_candidate(number=1, name="Alice")
+        bea = make_candidate(number=2, name="Bea")
+        add_score(r1, alice, judge, 9)
+        add_score(r1, bea, judge, 7)
+        add_score(r2, alice, judge, 8)
+        add_score(r2, bea, judge, 6)
+        board = {r["name"]: r for r in compute_leaderboard()}
+        # Alice sweeps both columns and the total; Bea takes neither.
+        self.assertEqual(board["Alice"]["best_rounds"], [True, True])
+        self.assertEqual(board["Bea"]["best_rounds"], [False, False])
+        self.assertTrue(board["Alice"]["best_total"])
+        self.assertFalse(board["Bea"]["best_total"])
+
+    def test_ties_highlight_every_tied_candidate(self):
+        rnd = make_round(name="Talent")
+        judge = make_judge()
+        a = make_candidate(number=1, name="A")
+        b = make_candidate(number=2, name="B")
+        add_score(rnd, a, judge, 8)
+        add_score(rnd, b, judge, 8)
+        board = {r["name"]: r for r in compute_leaderboard()}
+        self.assertEqual(board["A"]["best_rounds"], [True])
+        self.assertEqual(board["B"]["best_rounds"], [True])
+        self.assertTrue(board["A"]["best_total"])
+        self.assertTrue(board["B"]["best_total"])
+
+    def test_unscored_board_has_no_highlights(self):
+        """Nobody has scored yet -> every flag stays False (no all-gold board)."""
+        make_round(name="Talent")
+        make_candidate(number=1, name="Alice")
+        make_candidate(number=2, name="Bea")
+        for row in compute_leaderboard():
+            self.assertEqual(row["best_rounds"], [False])
+            self.assertFalse(row["best_total"])
+
+    def test_unscored_candidate_never_flagged_in_scored_column(self):
+        rnd = make_round(name="Talent")
+        judge = make_judge()
+        scored = make_candidate(number=1, name="Scored")
+        unscored = make_candidate(number=2, name="Unscored")
+        add_score(rnd, scored, judge, 5)
+        board = {r["name"]: r for r in compute_leaderboard()}
+        self.assertEqual(board["Scored"]["best_rounds"], [True])
+        self.assertEqual(board["Unscored"]["best_rounds"], [False])
+
+    def test_flags_present_even_without_rounds(self):
+        make_candidate(number=1, name="Alice")
+        row = compute_leaderboard()[0]
+        self.assertEqual(row["best_rounds"], [])
+        self.assertFalse(row["best_total"])
+
+
 class BrandUtilTests(TestCase):
     def test_current_brand_is_pk1_singleton(self):
         b1 = current_brand()

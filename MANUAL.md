@@ -44,6 +44,13 @@ For server operations, see `RUNBOOK.md`.
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
 | Print or screen the winners announcement | Final Results (`/results/`) |
 
+### Live scoreboard
+The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
+fallback if a network blocks it). The top scorer of each round column — and of the grand total — is
+marked with an accent ring; ties are highlighted on every tied candidate. Columns nobody has scored
+yet stay plain, so a fresh board never looks fully lit. The sidebar stays pinned under the navbar
+while you scroll long pages.
+
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
 **Print** button to produce the paper sheet — print styling strips navigation and sidebars so only
