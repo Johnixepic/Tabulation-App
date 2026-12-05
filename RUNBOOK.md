@@ -193,6 +193,19 @@ Note: if the server runs with WAL enabled you may see `db.sqlite3-wal` / `db.sql
 copy all three together (or checkpoint first: `sqlite3 db.sqlite3 "PRAGMA wal_checkpoint(TRUNCATE);"`)
 to get a consistent single-file backup.
 
+### Post-event archive (permanent record)
+
+After an event is finished, snapshot it to plain files that survive the database:
+
+```powershell
+python manage.py archive_event --label "SUMMER-2026"
+```
+
+Writes `archives/event_<timestamp>_<label>.json` (brand, roster, rounds, judges, every score
+with audit timestamps, and the final leaderboard as computed by the live engine) plus a flat
+`scores_<timestamp>_<label>.csv` for spreadsheets. The command is read-only — it never touches
+the database. Pair with `reset_scores --yes` when starting a fresh event on the same server.
+
 ---
 
 ## Data Export (CSV) — implemented
