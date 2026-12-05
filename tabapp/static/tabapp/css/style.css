@@ -3,8 +3,10 @@
    palette in admin (or via MCP) live-recolors every screen.
 
    Default theme: "Programmers Guild" — white background, black structure,
-   orange emblem accent (matches the Programmers Guild logo). The old dark
-   palette lives on as body.theme-dark; users pick theirs under Settings. */
+   orange emblem accent (matches the Programmers Guild logo). Nine more
+   curated palettes ship as body.theme-<slug> blocks (Midnight dark, plus
+   Sapphire, Emerald, Ruby, Royal, Gold, Rose, Teal and Monochrome); users
+   pick theirs under Settings. */
 
 /* Bundled Inter (variable weight 100–900, latin subset) — no CDN needed. */
 @font-face {
@@ -53,6 +55,69 @@ body.theme-dark {
   --navbar-fg: var(--text);
   --navbar-muted: var(--muted);
   --navbar-border: var(--border);
+}
+
+/* Curated color themes (Settings → Theme) — 10 total. Each block overrides
+   the brand palette on <body> for that user's screens, so the same mechanism
+   as body.theme-dark applies. Light themes keep the accent-colored navbar
+   from :root (--navbar-bg: var(--accent) resolves to the theme's accent);
+   only Midnight re-skins the navbar chrome itself. --surface stays white and
+   --text/--good/--bad inherit the :root defaults for all light themes. */
+body.theme-sapphire {
+  --primary: #1d4ed8;          /* blue-700  */
+  --accent: #0284c7;           /* sky-600   */
+  --bg: #eff6ff;               /* blue-50   */
+  --surface-2: #dbeafe;        /* blue-100  */
+  --border: #bfdbfe;           /* blue-200  */
+}
+body.theme-emerald {
+  --primary: #047857;          /* emerald-700 */
+  --accent: #059669;           /* emerald-600 */
+  --bg: #ecfdf5;               /* emerald-50  */
+  --surface-2: #d1fae5;        /* emerald-100 */
+  --border: #a7f3d0;           /* emerald-200 */
+}
+body.theme-ruby {
+  --primary: #b91c1c;          /* red-700   */
+  --accent: #dc2626;           /* red-600   */
+  --bg: #fef2f2;               /* red-50    */
+  --surface-2: #fee2e2;        /* red-100   */
+  --border: #fecaca;           /* red-200   */
+}
+body.theme-royal {
+  --primary: #6d28d9;          /* violet-700 */
+  --accent: #7c3aed;           /* violet-600 */
+  --bg: #faf5ff;               /* purple-50  */
+  --surface-2: #ede9fe;        /* violet-100 */
+  --border: #ddd6fe;           /* violet-200 */
+}
+body.theme-gold {
+  --primary: #b45309;          /* amber-700 */
+  --accent: #d97706;           /* amber-600 */
+  --bg: #fffbeb;               /* amber-50  */
+  --surface-2: #fef3c7;        /* amber-100 */
+  --border: #fde68a;           /* amber-200 */
+}
+body.theme-rose {
+  --primary: #be185d;          /* pink-700   */
+  --accent: #db2777;           /* pink-600   */
+  --bg: #fdf2f8;               /* pink-50    */
+  --surface-2: #fce7f3;        /* pink-100   */
+  --border: #fbcfe8;           /* pink-200   */
+}
+body.theme-teal {
+  --primary: #0f766e;          /* teal-700 */
+  --accent: #0d9488;           /* teal-600 */
+  --bg: #f0fdfa;               /* teal-50  */
+  --surface-2: #ccfbf1;        /* teal-100 */
+  --border: #99f6e4;           /* teal-200 */
+}
+body.theme-mono {
+  --primary: #1e293b;          /* slate-800 */
+  --accent: #475569;           /* slate-600 */
+  --bg: #f8fafc;               /* slate-50  */
+  --surface-2: #e2e8f0;        /* slate-200 */
+  --border: #cbd5e1;           /* slate-300 */
 }
 
 * { box-sizing: border-box; }
@@ -367,6 +432,38 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .swatch-dark {
   background:
     radial-gradient(circle at 50% 50%, #f97316 0 26%, #1f6feb 26% 40%, #0b1020 40% 100%);
+}
+.swatch-sapphire {
+  background:
+    radial-gradient(circle at 50% 50%, #0284c7 0 26%, #1d4ed8 26% 40%, #eff6ff 40% 100%);
+}
+.swatch-emerald {
+  background:
+    radial-gradient(circle at 50% 50%, #059669 0 26%, #047857 26% 40%, #ecfdf5 40% 100%);
+}
+.swatch-ruby {
+  background:
+    radial-gradient(circle at 50% 50%, #dc2626 0 26%, #b91c1c 26% 40%, #fef2f2 40% 100%);
+}
+.swatch-royal {
+  background:
+    radial-gradient(circle at 50% 50%, #7c3aed 0 26%, #6d28d9 26% 40%, #faf5ff 40% 100%);
+}
+.swatch-gold {
+  background:
+    radial-gradient(circle at 50% 50%, #d97706 0 26%, #b45309 26% 40%, #fffbeb 40% 100%);
+}
+.swatch-rose {
+  background:
+    radial-gradient(circle at 50% 50%, #db2777 0 26%, #be185d 26% 40%, #fdf2f8 40% 100%);
+}
+.swatch-teal {
+  background:
+    radial-gradient(circle at 50% 50%, #0d9488 0 26%, #0f766e 26% 40%, #f0fdfa 40% 100%);
+}
+.swatch-mono {
+  background:
+    radial-gradient(circle at 50% 50%, #475569 0 26%, #1e293b 26% 40%, #f8fafc 40% 100%);
 }
 .theme-card .theme-meta strong { display: block; font-size: 15px; }
 .theme-card .theme-meta span { color: var(--muted); font-size: 13px; }

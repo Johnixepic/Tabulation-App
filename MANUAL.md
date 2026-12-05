@@ -113,8 +113,10 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 Open **🎨 My Settings** in the sidebar:
 
-- **Theme** — *Programmers Guild* (white background, black structure, orange accent; the default)
-  or *Midnight* (dark navy screens). Your choice follows your account on every device.
+- **Theme** — 10 curated looks, one of which is your default *Programmers Guild* (white background,
+  black structure, orange accent): *Midnight* (dark navy), *Sapphire* (blue), *Emerald* (green),
+  *Ruby* (red), *Royal* (purple), *Gold* (amber), *Rose* (pink), *Teal* (sea green) and *Monochrome*
+  (grayscale slate). Your choice follows your account on every device.
 - **Text Size** — *Normal* or *Large* for reading from a distance in bright venues.
 
 The admin's event palette (Event Settings) colors the default theme; your personal theme choice
