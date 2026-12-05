@@ -5,7 +5,7 @@
 </style>{% endif %}
 {% block navbar_actions %}
   <a class="btn btn-ghost" href="{% url 'tabapp:final_results' %}">🏆 Results</a>
-  {% if request.user.is_staff and mode == "prelim" %}
+  {% if request.user.is_staff and mode == "prelim" and brand.two_stage_enabled %}
   <form method="post" action="{% url 'tabapp:advance_finalists' %}" style="display:inline"
         onsubmit="return confirm('Announce the top {{ finalist_count }} Stage 1 candidates as finalists? Finals scoring opens for them.');">
     {% csrf_token %}
@@ -46,12 +46,14 @@
 
 {% block content %}
 <div class="main-content" data-board-mode="{{ mode }}">
+  {% if brand.two_stage_enabled %}
   <div class="board-tabs">
     <a class="board-tab {% if mode == "prelim" %}active{% endif %}" href="{% url 'tabapp:board' %}">📊 Stage 1 — Preliminaries</a>
     {% if has_final_rounds %}
     <a class="board-tab {% if mode == "final" %}active{% endif %}" href="{% url 'tabapp:board' %}?mode=final">👑 Stage 2 — Finalists</a>
     {% endif %}
   </div>
+  {% endif %}
   {% if mode == "final" %}
   <p class="muted final-banner">
     {% if leaderboard %}

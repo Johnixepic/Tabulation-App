@@ -1,9 +1,13 @@
 """Two-stage competition: Stage 1 selects the cast, Stage 2 decides the winner.
 
+The mode is opt-in via ``Brand.two_stage_enabled`` (off by default — most
+events run a single stage), so every two-stage test class enables it in setUp.
+
 Covers the split scoring engine (compute_leaderboard is prelims-only;
 compute_finalist_board applies carryover), the admin's Advance Finalists
-action, finals-scoring restrictions on both HTTP surfaces, and the reset
-parity that clears the cast along with the scores.
+action, finals-scoring restrictions on both HTTP surfaces, the reset parity
+that clears the cast along with the scores — and ``SingleStageModeTests``,
+which pins the single-stage behavior when the toggle is off.
 """
 import json
 
@@ -24,6 +28,9 @@ class StageSplitEngineTests(TestCase):
     """compute_leaderboard only ever sees Stage 1 rounds."""
 
     def setUp(self):
+        brand = current_brand()
+        brand.two_stage_enabled = True
+        brand.save()
         self.prelim = make_round(name="Talent", max_score=10, order=1, stage=Round.STAGE_PRELIM)
         self.final = make_round(name="Coronation", max_score=25, order=2, stage=Round.STAGE_FINAL)
         self.cand = make_candidate(number=1, name="Alice")
@@ -46,6 +53,8 @@ class FinalistBoardEngineTests(TestCase):
 
     def setUp(self):
         self.brand = current_brand()
+        self.brand.two_stage_enabled = True
+        self.brand.save()
         self.p1 = make_round(name="Talent", max_score=10, order=1, stage=Round.STAGE_PRELIM)
         self.p2 = make_round(name="Interview", max_score=30, order=2, stage=Round.STAGE_PRELIM)
         self.f1 = make_round(name="Evening Gown", max_score=25, order=3, stage=Round.STAGE_FINAL)
@@ -114,6 +123,8 @@ class AdvanceFinalistsViewTests(TestCase):
         self.judge_user = make_user(username="judge1")
         make_judge(name="Judge One", user=self.judge_user)
         self.brand = current_brand()
+        self.brand.two_stage_enabled = True
+        self.brand.save()
         rnd = make_round(name="Talent", max_score=10, order=1)
         judge = make_judge(email="w@event.local")
         self.low = make_candidate(number=1, name="Low")
@@ -178,6 +189,9 @@ class FinalsScoringRestrictionTests(TestCase):
     """Stage 2 rounds are scored on the announced cast only."""
 
     def setUp(self):
+        brand = current_brand()
+        brand.two_stage_enabled = True
+        brand.save()
         self.user = make_user(username="judge1")
         make_judge(name="Judge One", user=self.user)
         self.final_rnd = make_round(
@@ -243,6 +257,8 @@ class BoardModeTests(TestCase):
     def setUp(self):
         self.admin = make_user(username="admin", role="admin", is_staff=True)
         self.brand = current_brand()
+        self.brand.two_stage_enabled = True
+        self.brand.save()
         self.client.force_login(self.admin)
 
     def test_default_mode_is_prelim(self):
@@ -298,6 +314,13 @@ class TwoStageSettingsTests(TestCase):
         self.assertEqual(brand.finalist_count, 3)   # default kept
         self.assertEqual(brand.carryover_percent, 0)
 
+    def test_two_stage_toggle_saved(self):
+        self._save_settings(two_stage_enabled="on")
+        self.assertTrue(current_brand().two_stage_enabled)
+        # Unchecking (key absent from POST) turns it back off.
+        self._save_settings()
+        self.assertFalse(current_brand().two_stage_enabled)
+
     def test_admin_rounds_form_saves_stage(self):
         resp = self.client.post(reverse("tabapp:admin_rounds"), data={
             "name": "Coronation", "max_score": 25, "order": 9,
@@ -341,6 +364,9 @@ class FinalResultsTwoStageTests(TestCase):
     """The printable sheet announces the finalists once the cast exists."""
 
     def setUp(self):
+        brand = current_brand()
+        brand.two_stage_enabled = True
+        brand.save()
         self.admin = make_user(username="admin", role="admin", is_staff=True)
         self.client.force_login(self.admin)
 
@@ -364,3 +390,109 @@ class FinalResultsTwoStageTests(TestCase):
         self.assertEqual([r["name"] for r in rows], ["Alice"])
         # Only Stage 2 rounds show on the finals sheet.
         self.assertEqual([r.name for r in resp.context["rounds"]], ["Coronation"])
+
+
+class SingleStageModeTests(TestCase):
+    """Toggle OFF (the default): one stage — every round, every candidate."""
+
+    def setUp(self):
+        # Brand ships with two_stage_enabled=False; nothing to enable here.
+        self.assertFalse(current_brand().two_stage_enabled)
+        self.prelim_rnd = make_round(name="Talent", max_score=10, order=1, stage=Round.STAGE_PRELIM)
+        self.final_rnd = make_round(name="Coronation", max_score=25, order=9, stage=Round.STAGE_FINAL)
+        self.cand = make_candidate(number=1, name="Alice")
+        self.judge = make_judge()
+
+    # --- engine ---------------------------------------------------------
+
+    def test_default_brand_is_single_stage(self):
+        self.assertFalse(Brand._meta.get_field("two_stage_enabled").default)
+
+    def test_leaderboard_includes_all_rounds_when_off(self):
+        add_score(self.prelim_rnd, self.cand, self.judge, 8)
+        add_score(self.final_rnd, self.cand, self.judge, 20)
+        board = compute_leaderboard()
+        self.assertEqual(
+            sorted(r["round"] for r in board[0]["rounds"]), ["Coronation", "Talent"]
+        )
+        self.assertAlmostEqual(board[0]["grand_total"], 28.0)
+
+    def test_stale_finalist_flags_are_hidden_when_off(self):
+        Candidate.objects.filter(pk=self.cand.pk).update(is_finalist=True)
+        add_score(self.prelim_rnd, self.cand, self.judge, 8)
+        board = compute_leaderboard()
+        self.assertFalse(board[0]["is_finalist"])
+
+    def test_finalist_board_is_empty_when_off(self):
+        Candidate.objects.filter(pk=self.cand.pk).update(is_finalist=True)
+        add_score(self.final_rnd, self.cand, self.judge, 20)
+        self.assertEqual(compute_finalist_board(), [])
+
+    # --- HTTP surfaces ----------------------------------------------------
+
+    def test_non_finalist_can_be_scored_in_stage2_when_off(self):
+        judge_user = make_user(username="judge_s1")
+        make_judge(name="Judge S1", user=judge_user, email="s1@event.local")
+        self.client.force_login(judge_user)
+        resp = post_json(
+            self.client, reverse("tabapp:score_submit"),
+            {"round": self.final_rnd.id, "candidate": self.cand.id, "value": 20},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()["ok"])
+
+    def test_stage2_round_page_lists_every_candidate_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.get(
+            reverse("tabapp:score_round", args=[self.final_rnd.id])
+        )
+        # No cast announced — the page must NOT bounce to score_home.
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("Alice", resp.content.decode())
+
+    def test_score_home_shows_stage2_rounds_without_cast_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertIn("Coronation", resp.content.decode())
+
+    def test_final_mode_falls_back_to_prelim_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("tabapp:board") + "?mode=final")
+        self.assertEqual(resp.context["mode"], "prelim")
+
+    def test_board_data_final_mode_falls_back_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("tabapp:board_data") + "?mode=final")
+        self.assertEqual(resp.json()["mode"], "prelim")
+
+    def test_advance_rejected_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.post(
+            reverse("tabapp:advance_finalists"), follow=True
+        )
+        self.assertEqual(Candidate.objects.filter(is_finalist=True).count(), 0)
+
+    def test_final_results_always_whole_event_when_off(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        # Even with a stale cast flag, the printed sheet stays single-stage.
+        Candidate.objects.filter(pk=self.cand.pk).update(is_finalist=True)
+        add_score(self.prelim_rnd, self.cand, self.judge, 8)
+        add_score(self.final_rnd, self.cand, self.judge, 20)
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("tabapp:final_results"))
+        self.assertFalse(resp.context["is_final_stage"])
+        self.assertEqual(
+            sorted(r.name for r in resp.context["rounds"]), ["Coronation", "Talent"]
+        )
+
+    def test_advance_button_hidden_from_board_template(self):
+        admin = make_user(username="admin", role="admin", is_staff=True)
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("tabapp:board"))
+        body = resp.content.decode()
+        self.assertNotIn("Advance Finalists", body)

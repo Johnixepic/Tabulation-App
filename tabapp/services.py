@@ -23,12 +23,19 @@ def _round_averages(candidate):
 
 
 def compute_leaderboard():
-    """Stage 1 (preliminary) leaderboard: per-candidate round averages + grand total + rank.
+    """Main leaderboard: per-candidate round averages + grand total + rank.
 
-    Only Stage 1 rounds count here — they are what selects the finalists. Each
-    row also carries ``is_finalist`` so the board can badge advancing candidates.
+    Two-stage mode on: Stage 1 (preliminary) rounds only — they are what
+    selects the finalists, and each row carries ``is_finalist`` so the board
+    can badge advancing candidates. Mode off (the common case): every round
+    counts and there is no cast concept, so ``is_finalist`` is always False.
     """
-    rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
+    brand = current_brand()
+    two_stage = brand.two_stage_enabled
+    if two_stage:
+        rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
+    else:
+        rounds = list(Round.objects.order_by("order", "name"))
     active_candidates = Candidate.objects.filter(active=True)
 
     board = []
@@ -47,7 +54,9 @@ def compute_leaderboard():
                 "candidate": cand.pk,
                 "number": cand.number,
                 "name": cand.name,
-                "is_finalist": cand.is_finalist,
+                # Single-stage events have no cast; hide any stale flags so the
+                # board never shows crowns when two-stage mode is off.
+                "is_finalist": cand.is_finalist and two_stage,
                 "rounds": rounds_detail,
                 "grand_total": float(grand_total),
             }
@@ -70,6 +79,9 @@ def compute_finalist_board():
     (0 by default — finals scored from scratch). Empty list until finalists exist.
     """
     brand = current_brand()
+    if not brand.two_stage_enabled:
+        return []   # single-stage event: no cast, no finals sheet
+
     prelim_rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
     final_rounds = list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "name"))
     finalists = Candidate.objects.filter(active=True, is_finalist=True)

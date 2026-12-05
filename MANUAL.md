@@ -38,7 +38,7 @@ For server operations, see `RUNBOOK.md`.
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
-| **Event Name**, slogan, logo, color palette, board background, **finalist count** and **carryover %** — change the Event Name for each new event | Event Settings (`/manage/settings/`) |
+| **Event Name**, slogan, logo, color palette, board background, **two-stage toggle**, **finalist count** and **carryover %** — change the Event Name for each new event | Event Settings (`/manage/settings/`) |
 | Make the live board visible to anonymous devices (auditorium screens) | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
@@ -58,6 +58,12 @@ yet stay plain, so a fresh board never looks fully lit. The sidebar stays pinned
 while you scroll long pages.
 
 ### Two-stage competition (Prelims → Finals)
+Two-stage mode is **off by default** — most events run a single stage, where every round is on one
+board and every candidate is scorable in every round. To use Prelims → Finals:
+
+0. **Enable the mode.** Event Settings → tick **Two-stage competition (Prelims → Finals)** and save.
+   Until then there are no tabs, no Advance Finalists button, and no cast restrictions anywhere.
+
 Rounds belong to a **Stage**: Stage 1 = Prelims, Stage 2 = Finals (set per round on the Rounds page).
 
 1. **Run Stage 1** as usual — every candidate is scorable in Prelims rounds and `/board/` shows

@@ -57,6 +57,7 @@ class Command(BaseCommand):
                 "slogan": brand.slogan,
                 "palette": brand.palette,
                 "board_public": brand.board_public,
+                "two_stage_enabled": brand.two_stage_enabled,
                 "finalist_count": brand.finalist_count,
                 "carryover_percent": brand.carryover_percent,
             },

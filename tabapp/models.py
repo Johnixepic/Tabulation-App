@@ -85,6 +85,13 @@ class Brand(models.Model):
     )
 
     # Two-stage competition: top finalists advance from Stage 1 to Stage 2.
+    # Most events run a single stage, so the mode is opt-in (off by default).
+    two_stage_enabled = models.BooleanField(
+        default=False,
+        help_text="On: rounds split into Prelims/Finals, top N advance via "
+                  "'Advance Finalists', Stage 2 scored on the cast only. "
+                  "Off: one stage — every round is scorable by every candidate.",
+    )
     finalist_count = models.PositiveIntegerField(
         default=3,
         help_text="How many candidates advance from Stage 1 to the finals.",

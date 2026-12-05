@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (233 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (246 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -173,10 +173,10 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0-1 | Per-round judge assignment | P0 | Done (commit 13f32d5); guarded in score_submit, tested |
 | P0-2 | Production hardening (.env) | P0 | Done (dotenv + settings); see RUNBOOK.md |
 | P0-3 | LAN integration test | P0 | Pending real hardware test — checklist in MISSING_FEATURES.md |
-| P0 | Two-stage competition (Prelims → Finals) | P0 | Done — `Round.stage` splits rounds; top N (`Brand.finalist_count`, default 3) advance via "Advance Finalists"; `Brand.carryover_percent` folds Stage 1 totals into finals ranking; Stage 2 scoring restricted to the announced cast; `/board/?mode=final` = Finalists board, `/results/` announces the winner; tested (`test_two_stage.py`) |
+| P0 | Two-stage competition (Prelims → Finals) | P0 | Done — opt-in via `Brand.two_stage_enabled` (default off: single stage, every round on one board); when on, `Round.stage` splits rounds; top N (`Brand.finalist_count`, default 3) advance via "Advance Finalists"; `Brand.carryover_percent` folds Stage 1 totals into finals ranking; Stage 2 scoring restricted to the announced cast; `/board/?mode=final` = Finalists board, `/results/` announces the winner; tested (`test_two_stage.py`) |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
-| — | Django test suite | P1 | Done — 233 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Django test suite | P1 | Done — 246 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Responsive design (phone/tablet/desktop) | P2 | Done — ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
 | — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
 | — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
@@ -215,11 +215,14 @@ Key decisions:
   consumers.py). Judge UI carries no board links at all.
 - **Round descriptions** — optional admin-written guidance (`Round.description`) surfaced on both
   judge score-entry screens; edited through the Rounds modal (JSON round map avoids attribute escaping).
-- **Two-stage competition** — `Round.stage` (1=Prelims, 2=Finals); the admin announces the top N
-  Stage 1 candidates as finalists ("Advance Finalists" on `/board/`, POST-only, re-runnable until any
-  Stage 2 score exists — after that the cast is frozen). `Brand.carryover_percent` (default 0) folds
-  that % of each finalist's Stage 1 total into their finals ranking; `Brand.finalist_count` (default 3)
-  sets cast size. Stage 2 rounds are scorable by finalists only (server-side, both form + JSON paths).
+- **Two-stage competition is opt-in** — `Brand.two_stage_enabled` (default **off**; most events run a
+  single stage). Off: every round counts on the one board, no cast concept anywhere (`?mode=final`
+  falls back to prelim, Advance Finalists rejects, stale finalist flags hidden). On: `Round.stage`
+  (1=Prelims, 2=Finals); the admin announces the top N Stage 1 candidates as finalists
+  ("Advance Finalists" on `/board/`, POST-only, re-runnable until any Stage 2 score exists — after
+  that the cast is frozen). `Brand.carryover_percent` (default 0) folds that % of each finalist's
+  Stage 1 total into their finals ranking; `Brand.finalist_count` (default 3) sets cast size.
+  Stage 2 rounds are scorable by finalists only (server-side, both form + JSON paths).
   Two boards share `/board/`: default = Stage 1 reference (all candidates, 👑 badges the cast),
   `?mode=final` = Finalists board (carryover column, medals, winner). `/results/` switches to the
   finals sheet once a cast exists. Score reset (view + command) clears the cast too.
