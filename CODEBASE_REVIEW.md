@@ -10,6 +10,7 @@
 | 4 | `tabapp/views.py` | `score_submit` set `edited_by=request.user` even when judge resolved by email (anonymous user) | Only sets `edited_by` when `request.user.is_authenticated` |
 | 5 | `tabapp/views.py` | Unused imports: `authenticate`, `messages` (as bare name), `Brand`, `Avg` | Removed |
 | 6 | `tabapp/templatetags/tabapp_tags.py` | `safejson` returned a plain `str`, so autoescape turned every JSON `"` into `&#34;` inside `<script>` — a JS syntax error that killed all Rounds-page handlers (edit/lock/delete/add did nothing) | Filter now returns `mark_safe` output with `<`, `>`, `&` escaped as `\uXXXX` (valid JSON, neutralizes `</script>` breakout); regression tests in `SafeJsonInlineScriptTests` |
+| 7 | `tabapp/templates/final_results.html` | Multi-line `{# #}` comment rendered **verbatim** at the top of every /results/ page — Django's inline-comment regex has no `re.DOTALL`, so it only matches single-line comments | Comment collapsed to one line; regression tests: live-page check + `TemplateCommentHygieneTests` scans every template for unbalanced `{#`/`#}` per line |
 
 ## Architecture review — what's working well
 

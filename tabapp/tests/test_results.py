@@ -80,3 +80,28 @@ class FinalResultsTests(TestCase):
         self.assertContains(resp, "print-header")
         self.assertContains(resp, "/media/brand/print/programmers-guild.jpg")
         self.assertContains(resp, "/media/brand/print/cristal-e-college.png")
+
+    def test_no_template_comment_leaks_into_output(self):
+        """Regression: a multi-line {# #} comment rendered literally on the page."""
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        self.assertNotIn("{#", resp.content.decode())
+
+
+class TemplateCommentHygieneTests(TestCase):
+    """Django's inline-comment regex has no DOTALL: {# ... #} must stay on one line.
+
+    A multi-line comment is NOT parsed — it renders verbatim into the HTML.
+    """
+
+    def test_no_multiline_inline_comments_in_templates(self):
+        import glob
+        from os.path import join, dirname
+
+        tpl_dir = join(dirname(dirname(__file__)), "templates")
+        offenders = []
+        for path in sorted(glob.glob(join(tpl_dir, "**", "*.html"), recursive=True)):
+            with open(path, encoding="utf-8") as fh:
+                for lineno, line in enumerate(fh, start=1):
+                    if line.count("{#") > line.count("#}"):
+                        offenders.append(f"{path}:{lineno}")
+        self.assertEqual(offenders, [], f"multi-line {{# #}} comments render literally: {offenders}")
