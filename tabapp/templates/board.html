@@ -5,6 +5,13 @@
 </style>{% endif %}
 {% block navbar_actions %}
   <a class="btn btn-ghost" href="{% url 'tabapp:final_results' %}">🏆 Results</a>
+  {% if request.user.is_staff and mode == "prelim" %}
+  <form method="post" action="{% url 'tabapp:advance_finalists' %}" style="display:inline"
+        onsubmit="return confirm('Announce the top {{ finalist_count }} Stage 1 candidates as finalists? Finals scoring opens for them.');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-accent">👑 Advance Finalists</button>
+  </form>
+  {% endif %}
   <span class="muted" id="live"><span class="live-dot"></span> waiting</span>
 {% endblock %}
 
@@ -38,16 +45,31 @@
 {% endblock %}
 
 {% block content %}
-<div class="main-content">
+<div class="main-content" data-board-mode="{{ mode }}">
+  <div class="board-tabs">
+    <a class="board-tab {% if mode == "prelim" %}active{% endif %}" href="{% url 'tabapp:board' %}">📊 Stage 1 — Preliminaries</a>
+    {% if has_final_rounds %}
+    <a class="board-tab {% if mode == "final" %}active{% endif %}" href="{% url 'tabapp:board' %}?mode=final">👑 Stage 2 — Finalists</a>
+    {% endif %}
+  </div>
+  {% if mode == "final" %}
+  <p class="muted final-banner">
+    {% if leaderboard %}
+      Finalist ranking: {{ carryover_percent }}% of each candidate's Stage 1 total carries over, plus Stage 2 round averages.
+    {% else %}
+      No finalists announced yet — an admin must press “Advance Finalists” on the Stage 1 board first.
+    {% endif %}
+  </p>
+  {% endif %}
   {% if rounds %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Rank</th><th>#</th><th>Candidate</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
+    <thead><tr><th>Rank</th><th>#</th><th>Candidate</th>{% if mode == "final" %}<th>Stage 1 carry</th>{% endif %}{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
     <tbody id="board">
       <tr><td colspan="100%" class="muted">Loading…</td></tr>
     </tbody>
   </table></div>
   {% else %}
-  <div class="card muted">No rounds configured.</div>
+  <div class="card muted">{% if mode == "final" %}No Stage 2 rounds configured yet.{% else %}No rounds configured.{% endif %}</div>
   {% endif %}
 </div>
 <script src="{% static 'tabapp/js/board.js' %}"></script>

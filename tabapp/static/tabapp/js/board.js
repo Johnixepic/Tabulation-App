@@ -6,6 +6,13 @@
   const boardEl = document.getElementById("board");
   const liveEl = document.getElementById("live");
 
+  // Two boards share this script. The Stage 1 board rides the WebSocket feed;
+  // the Finalists board (mode=final) polls instead — the server only pushes
+  // Stage 1 snapshots over WS, and finals data changes rarely.
+  const modeEl = document.querySelector("[data-board-mode]");
+  const MODE = modeEl ? modeEl.dataset.boardMode : "prelim";
+  const isFinal = MODE === "final";
+
   let ws;
   let reconnectMs = 500;
   let wsOpen = false;
@@ -33,7 +40,8 @@
 
   async function fetchSnapshot() {
     try {
-      const resp = await fetch("/board/data/", { headers: { "Accept": "application/json" } });
+      const qs = isFinal ? "?mode=final" : "";
+      const resp = await fetch("/board/data/" + qs, { headers: { "Accept": "application/json" } });
       if (!resp.ok) return;
       render(await resp.json());
     } catch (e) {}
@@ -53,7 +61,10 @@
     // Handle empty state
     if (!data || !Array.isArray(data.leaderboard) || data.leaderboard.length === 0) {
       if (boardEl) {
-        boardEl.innerHTML = '<tr><td colspan="100%" class="muted" style="text-align:center;padding:40px;">No scores yet. Waiting for judges to submit scores.</td></tr>';
+        const msg = isFinal
+          ? "No finalists yet. An admin must press “Advance Finalists” on the Stage 1 board."
+          : "No scores yet. Waiting for judges to submit scores.";
+        boardEl.innerHTML = '<tr><td colspan="100%" class="muted" style="text-align:center;padding:40px;">' + msg + "</td></tr>";
       }
       return;
     }
@@ -68,7 +79,14 @@
       const medal = MEDALS[row.rank - 1] || "";
       let tds = '<td class="rank">' + medal + row.rank + '</td>';
       tds += '<td class="cand-num">#' + esc(row.number) + '</td>';
-      tds += '<td class="cand-name"><strong>' + esc(row.name) + '</strong></td>';
+      // Stage 1 board badges the announced cast; the finals board is all finalists.
+      const badge = (!isFinal && row.is_finalist) ? ' <span title="Finalist">👑</span>' : "";
+      tds += '<td class="cand-name"><strong>' + esc(row.name) + '</strong>' + badge + '</td>';
+      if (isFinal) {
+        // Carryover column: the Stage 1 points folded into this finalist's total.
+        const carry = Number(row.carryover || 0).toFixed(2);
+        tds += '<td class="muted">' + carry + '</td>';
+      }
       // Per-category highlight: the server flags the top scorer of each round
       // column (best_rounds) and of the grand total (best_total); ties are all
       // flagged. Columns nobody has scored stay plain.
@@ -93,6 +111,7 @@
   // Jump the backoff queue: used when the network/tab comes back and we know
   // a stale socket is likely (the board may have missed pushes while hidden).
   function fastRecover() {
+    if (isFinal) { fetchSnapshot(); return; }   // finals board: polling only
     reconnectMs = 500;
     fetchSnapshot();
     if (ws && ws.readyState === WebSocket.OPEN) return;   // healthy — snapshot already refreshed
@@ -138,5 +157,6 @@
   });
   window.addEventListener("online", fastRecover);
 
-  connect(); keepAwake();
+  if (isFinal) startPolling(); else connect();
+  keepAwake();
 })();

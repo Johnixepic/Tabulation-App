@@ -33,12 +33,12 @@ For server operations, see `RUNBOOK.md`.
 | Task | Where |
 |------|-------|
 | Overview of judges / rounds / candidates | Dashboard (`/manage/dashboard/`) |
-| Add, edit, describe (judge guidance), or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
+| Add, edit, describe (judge guidance), set the **Stage** (Prelims/Finals), or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
 | Manage the candidate roster (numbers must be unique) | Candidates (`/manage/candidates/`) |
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
-| **Event Name**, slogan, logo, color palette, board background — change the Event Name for each new event | Event Settings (`/manage/settings/`) |
+| **Event Name**, slogan, logo, color palette, board background, **finalist count** and **carryover %** — change the Event Name for each new event | Event Settings (`/manage/settings/`) |
 | Make the live board visible to anonymous devices (auditorium screens) | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive — double confirmation) | Reset (`/reset/scores/`) |
@@ -56,6 +56,28 @@ fallback if a network blocks it). The top scorer of each round column — and of
 marked with an accent ring; ties are highlighted on every tied candidate. Columns nobody has scored
 yet stay plain, so a fresh board never looks fully lit. The sidebar stays pinned under the navbar
 while you scroll long pages.
+
+### Two-stage competition (Prelims → Finals)
+Rounds belong to a **Stage**: Stage 1 = Prelims, Stage 2 = Finals (set per round on the Rounds page).
+
+1. **Run Stage 1** as usual — every candidate is scorable in Prelims rounds and `/board/` shows
+   the full-field board with best-per-category highlights.
+2. **Announce the cast.** When prelim scoring is done, open `/board/` (Stage 1 tab) and click
+   **Advance Finalists**. The top N candidates by prelim total become finalists — N is the
+   **Finalist count** in Event Settings (default 3). They get a 👑 badge on the board.
+   You can re-run it as many times as you like *until* any Stage 2 score exists; after that the
+   cast is frozen.
+3. **Run Stage 2.** Finals rounds only appear for the announced finalists: judges see them on the
+   cast-only candidate list, and any attempt to score a non-finalist in a finals round is rejected
+   server-side. The **Finalists** board (`/board/?mode=final`, or the tab on `/board/`) ranks the
+   cast with medals and a **Stage 1 carry** column.
+4. **Carryover (optional).** Set **Carryover %** in Event Settings (default 0) to fold that
+   percentage of each finalist's Stage 1 total into their finals ranking. Example: 10% carryover,
+   prelim total 90 → +9 carried into the finals total.
+5. **Announce the winner.** Once a cast exists, `/results/` switches to the *Final Results — Stage 2*
+   sheet (finalists only, carryover column included) and prints with the same logo header.
+
+Resetting scores (Reset page or `reset_scores --yes`) wipes the finalist cast along with the scores.
 
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
@@ -76,7 +98,8 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 ### Scoring rules (how ranks are computed)
 - Each round's score = the **mean of all judge inputs** for a candidate.
-- A candidate's grand total = the **sum of the five round averages**.
+- A candidate's grand total = the **sum of that stage's round averages** — Prelims board totals all
+  Stage 1 rounds; the Finalists board sums Stage 2 rounds plus the configured carryover from Stage 1.
 - Ranking is by grand total, descending; ties break by candidate number (lower wins).
 - The board updates live over WebSockets the moment any score is submitted.
 
@@ -110,6 +133,7 @@ overrides it per user. Changes take effect immediately after saving.
 | Score Entry | `/score/home/` | judges |
 | Round scoring | `/score/round/<id>/` | judges (assigned) |
 | Live board | `/board/` | staff (public if enabled) |
+| Finalists board | `/board/?mode=final` | staff (public if enabled) |
 | Dashboard | `/manage/dashboard/` | admins |
 | Judge progress | `/manage/progress/` | admins |
 | Score activity | `/manage/activity/` | admins |

@@ -84,6 +84,17 @@ class Brand(models.Model):
         help_text="If off, only staff/admin may view the live board.",
     )
 
+    # Two-stage competition: top finalists advance from Stage 1 to Stage 2.
+    finalist_count = models.PositiveIntegerField(
+        default=3,
+        help_text="How many candidates advance from Stage 1 to the finals.",
+    )
+    carryover_percent = models.PositiveIntegerField(
+        default=0,
+        help_text="Percent of each candidate's Stage 1 total that carries over into "
+                  "their Stage 2 (final) ranking. 0 = finals scored from scratch.",
+    )
+
     class Meta:
         verbose_name = "Brand settings"
         verbose_name_plural = "Brand settings"
@@ -97,6 +108,10 @@ class Candidate(models.Model):
     name = models.CharField(max_length=150)
     email = models.EmailField(blank=True)
     active = models.BooleanField(default=True)
+    is_finalist = models.BooleanField(
+        default=False,
+        help_text="Advanced to Stage 2 (finals) — set by the admin's Advance Finalists action.",
+    )
 
     class Meta:
         ordering = ["number"]
@@ -106,6 +121,13 @@ class Candidate(models.Model):
 
 
 class Round(models.Model):
+    STAGE_PRELIM = 1
+    STAGE_FINAL = 2
+    STAGE_CHOICES = [
+        (STAGE_PRELIM, "Stage 1 — Preliminaries"),
+        (STAGE_FINAL, "Stage 2 — Finals"),
+    ]
+
     name = models.CharField(max_length=100)
     description = models.TextField(
         blank=True, default="",
@@ -113,6 +135,10 @@ class Round(models.Model):
     )
     max_score = models.PositiveIntegerField(default=100)
     order = models.PositiveIntegerField(default=0)
+    stage = models.IntegerField(
+        choices=STAGE_CHOICES, default=STAGE_PRELIM,
+        help_text="Stage 1 rounds select the finalists; Stage 2 rounds decide the winner.",
+    )
     finalized = models.BooleanField(default=False, help_text="Round locked; scores frozen.")
     judges = models.ManyToManyField(
         "Judge", blank=True,

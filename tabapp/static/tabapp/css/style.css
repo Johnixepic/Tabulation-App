@@ -287,6 +287,16 @@ tr.leader td { background: rgba(249,115,22,.12); }
    (an inset shadow reads on any surface color, light or dark theme). */
 td.best { font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
 
+/* Two-board switcher on /board/ (Stage 1 reference vs Stage 2 finalists). */
+.board-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.board-tab {
+  padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+  text-decoration: none; white-space: nowrap;
+}
+.board-tab.active { color: #fff; background: var(--primary); border-color: var(--primary); }
+.final-banner { margin: 0 0 12px; font-size: 14px; }
+
 .muted { color: var(--muted); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .col { display: flex; flex-direction: column; }

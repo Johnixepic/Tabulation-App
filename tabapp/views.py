@@ -13,7 +13,12 @@ from django.shortcuts import get_object_or_404, redirect, reverse, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from tabapp.models import Brand, Candidate, Judge, Round, Score, User
-from tabapp.services import compute_leaderboard, current_brand, serialize_palette
+from tabapp.services import (
+    compute_finalist_board,
+    compute_leaderboard,
+    current_brand,
+    serialize_palette,
+)
 from django.utils import timezone
 
 
@@ -151,6 +156,10 @@ def score_home(request):
     """Judge landing: pick a round to score."""
     brand = current_brand()
     rounds = list(Round.objects.all())
+    # Stage 2 (finals) rounds only become visible once the cast is announced —
+    # before that they're not scorable by anyone and would just dead-end.
+    if not Candidate.objects.filter(is_finalist=True).exists():
+        rounds = [r for r in rounds if r.stage != Round.STAGE_FINAL]
     return render(
         request, "score_home.html",
         {"rounds": rounds, "brand": brand,
@@ -170,7 +179,14 @@ def round_scores(request, round_id):
         msgs.warning(request, "This round is locked; no further scoring.")
         return redirect("tabapp:score_home")
 
-    candidates = list(Candidate.objects.filter(active=True))
+    if rnd.stage == Round.STAGE_FINAL:
+        # Finals rounds are scored on the announced cast only.
+        candidates = list(Candidate.objects.filter(active=True, is_finalist=True))
+        if not candidates:
+            msgs.warning(request, "Finals scoring opens once the finalists have been announced.")
+            return redirect("tabapp:score_home")
+    else:
+        candidates = list(Candidate.objects.filter(active=True))
     judge = getattr(request.user, "judge_profile", None)
     values = {}
     if judge:
@@ -198,8 +214,18 @@ def _standings_open_to(request, brand):
     return brand.board_public
 
 
+def _board_mode(request):
+    """Which board to serve: "prelim" (Stage 1, default) or "final" (finalists)."""
+    return "final" if request.GET.get("mode") == "final" else "prelim"
+
+
 def board_view(request):
-    """Live board. Staff-only unless anonymous and the brand set it public."""
+    """Live board. Staff-only unless anonymous and the brand set it public.
+
+    Two boards share this view: ``/board/`` is the Stage 1 reference board
+    (all candidates, best-per-category highlights) and ``/board/?mode=final``
+    is the Finalists board (top N after Advance Finalists, with carryover).
+    """
     brand = current_brand()
     if not _standings_open_to(request, brand):
         if request.user.is_authenticated:
@@ -207,11 +233,20 @@ def board_view(request):
             return redirect("tabapp:score_home")
         msgs.error(request, "The live board is staff-only.")
         return redirect("tabapp:login")
-    leaderboard = compute_leaderboard()
-    rounds = list(Round.objects.all())
+    mode = _board_mode(request)
+    if mode == "final":
+        leaderboard = compute_finalist_board()
+        rounds = list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "name"))
+    else:
+        leaderboard = compute_leaderboard()
+        rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
+    has_final_rounds = Round.objects.filter(stage=Round.STAGE_FINAL).exists()
     return render(
         request, "board.html",
         {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
+         "mode": mode, "has_final_rounds": has_final_rounds,
+         "carryover_percent": brand.carryover_percent,
+         "finalist_count": brand.finalist_count,
          "css_vars": serialize_palette(brand.palette)},
     )
 
@@ -221,7 +256,9 @@ def board_data(request):
     brand = current_brand()
     if not _standings_open_to(request, brand):
         return JsonResponse({"error": "not authorized"}, status=403)
-    return JsonResponse({"leaderboard": compute_leaderboard()})
+    mode = _board_mode(request)
+    board = compute_finalist_board() if mode == "final" else compute_leaderboard()
+    return JsonResponse({"leaderboard": board, "mode": mode})
 
 
 def final_results(request):
@@ -240,10 +277,20 @@ def final_results(request):
         msgs.error(request, "Final results are staff-only until the board is public.")
         return redirect("tabapp:login")
     leaderboard = compute_leaderboard()
-    rounds = list(Round.objects.order_by("order", "id"))
+    # When finalists have been announced the winners sheet is the Stage 2
+    # (finalist) ranking; otherwise fall back to the full Stage 1 board.
+    finalist_board = compute_finalist_board()
+    results_board = finalist_board or leaderboard
+    rounds = (
+        list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "id"))
+        if finalist_board
+        else list(Round.objects.order_by("order", "id"))
+    )
     return render(
         request, "final_results.html",
-        {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
+        {"brand": brand, "leaderboard": results_board, "rounds": rounds,
+         "is_final_stage": bool(finalist_board),
+         "carryover_percent": brand.carryover_percent,
          "css_vars": serialize_palette(brand.palette),
          "generated_at": timezone.now()},
     )
@@ -301,6 +348,13 @@ def score_submit(request):
 
     if rnd.finalized:
         return JsonResponse({"error": "round is locked"}, status=400)
+
+    # Stage 2 rounds are judged on the announced finalists only.
+    if rnd.stage == Round.STAGE_FINAL and not cand.is_finalist:
+        return JsonResponse(
+            {"error": "candidate is not a finalist — finals scoring is restricted to the announced cast"},
+            status=403,
+        )
 
     # P0-1: per-round judge assignment. Empty judges list = all judges allowed.
     assigned = rnd.judges.all()
@@ -394,6 +448,50 @@ def finalize_round(request, round_id):
 
 
 @login_required
+@require_POST  # Event-state change must never happen via GET.
+def advance_finalists(request):
+    """Admin-only: announce the top N Stage 1 candidates as Stage 2 finalists.
+
+    Re-runnable until Stage 2 scoring starts — once any finalist has been
+    scored in a finals round the cast is frozen (changing it mid-competition
+    would invalidate scores already entered).
+    """
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+
+    brand = current_brand()
+    final_rounds = Round.objects.filter(stage=Round.STAGE_FINAL)
+    if final_rounds.exists() and Score.objects.filter(
+        round_field__in=final_rounds
+    ).exists():
+        msgs.error(
+            request,
+            "Stage 2 scoring has already started — finalists are frozen. "
+            "Reset Stage 2 scores before changing the cast.",
+        )
+        return redirect("tabapp:board")
+
+    board = compute_leaderboard()
+    if not board:
+        msgs.error(request, "No active candidates to advance.")
+        return redirect("tabapp:board")
+
+    n = max(1, brand.finalist_count)
+    advancing = {row["candidate"] for row in board[:n]}
+    Candidate.objects.update(is_finalist=False)
+    Candidate.objects.filter(pk__in=advancing).update(is_finalist=True)
+
+    names = ", ".join(row["name"] for row in board[:n])
+    msgs.success(
+        request,
+        f"Finalists announced ({len(advancing)}): {names}. "
+        + ("Stage 2 scoring is now open to them." if final_rounds.exists() else ""),
+    )
+    return redirect("tabapp:board")
+
+
+@login_required
 def admin_rounds(request):
     """Admin view to manage rounds."""
     if not request.user.is_staff:
@@ -406,6 +504,8 @@ def admin_rounds(request):
         max_score = request.POST.get("max_score")
         order = request.POST.get("order", 0)
         description = request.POST.get("description", "")
+        stage_s = str(request.POST.get("stage", Round.STAGE_PRELIM))
+        stage = int(stage_s) if stage_s.isdigit() and int(stage_s) in dict(Round.STAGE_CHOICES) else Round.STAGE_PRELIM
         judge_ids = [int(j) for j in request.POST.getlist("judge_ids") if str(j).isdigit()]
 
         if round_id:
@@ -414,11 +514,13 @@ def admin_rounds(request):
             rnd.max_score = max_score
             rnd.order = order
             rnd.description = description
+            rnd.stage = stage
             rnd.save()
             rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
         else:
             rnd = Round.objects.create(
-                name=name, max_score=max_score, order=order, description=description
+                name=name, max_score=max_score, order=order, description=description,
+                stage=stage,
             )
             if judge_ids:
                 rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
@@ -434,7 +536,7 @@ def admin_rounds(request):
     rounds_json = {
         str(r.id): {
             "name": r.name, "max_score": r.max_score, "order": r.order,
-            "description": r.description,
+            "description": r.description, "stage": r.stage,
         }
         for r in rounds
     }
@@ -537,6 +639,8 @@ def reset_scores(request):
     
     if request.method == "POST":
         Score.objects.all().delete()
+        # A reset wipes the competition state too: no cast survives a reset.
+        Candidate.objects.update(is_finalist=False)
         msgs.success(request, "All scores have been reset.")
     return redirect("tabapp:admin_dashboard")
 
@@ -758,6 +862,20 @@ def admin_settings(request):
                 brand.pageant_name = name[:120]
             brand.slogan = (request.POST.get("slogan") or "").strip()[:200]
             brand.board_public = request.POST.get("board_public") == "on"
+            # Two-stage knobs: cast size and Stage 1 carryover. Bad/missing
+            # values fall back to safe defaults rather than rejecting the save.
+            try:
+                fc = int(request.POST.get("finalist_count", brand.finalist_count))
+                if 1 <= fc <= 50:
+                    brand.finalist_count = fc
+            except (TypeError, ValueError):
+                pass
+            try:
+                cp = int(request.POST.get("carryover_percent", brand.carryover_percent))
+                if 0 <= cp <= 100:
+                    brand.carryover_percent = cp
+            except (TypeError, ValueError):
+                pass
             brand.save()
             msgs.success(request, "Event settings saved!")
         # Handle logo upload

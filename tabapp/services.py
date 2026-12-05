@@ -23,8 +23,12 @@ def _round_averages(candidate):
 
 
 def compute_leaderboard():
-    """Return the full leaderboard: per-candidate round averages + grand total + rank."""
-    rounds = list(Round.objects.all())
+    """Stage 1 (preliminary) leaderboard: per-candidate round averages + grand total + rank.
+
+    Only Stage 1 rounds count here — they are what selects the finalists. Each
+    row also carries ``is_finalist`` so the board can badge advancing candidates.
+    """
+    rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
     active_candidates = Candidate.objects.filter(active=True)
 
     board = []
@@ -43,12 +47,64 @@ def compute_leaderboard():
                 "candidate": cand.pk,
                 "number": cand.number,
                 "name": cand.name,
+                "is_finalist": cand.is_finalist,
                 "rounds": rounds_detail,
                 "grand_total": float(grand_total),
             }
         )
 
     # Sort descending by grand total; deterministic tie-break by candidate number.
+    board.sort(key=lambda r: (-r["grand_total"], r["number"]))
+    for i, row in enumerate(board, start=1):
+        row["rank"] = i
+
+    _mark_best_per_category(board)
+    return board
+
+
+def compute_finalist_board():
+    """Stage 2 (finals) leaderboard for the announced finalists only.
+
+    A finalist's final total = carried-over Stage 1 points + sum of Stage 2 round
+    averages, where carryover = ``carryover_percent``% of their Stage 1 total
+    (0 by default — finals scored from scratch). Empty list until finalists exist.
+    """
+    brand = current_brand()
+    prelim_rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
+    final_rounds = list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "name"))
+    finalists = Candidate.objects.filter(active=True, is_finalist=True)
+
+    carry_pct = brand.carryover_percent / 100.0
+    board = []
+    for cand in finalists:
+        avgs = _round_averages(cand)
+        prelim_total = sum(
+            float(avgs.get(r.id, Decimal(0))) for r in prelim_rounds
+        )
+        carryover = prelim_total * carry_pct
+
+        rounds_detail = []
+        stage2_total = 0.0
+        for rnd in final_rounds:
+            avg = avgs.get(rnd.id, Decimal(0))
+            rounds_detail.append(
+                {"round": rnd.name, "avg": float(avg), "max": rnd.max_score}
+            )
+            stage2_total += float(avg)
+
+        board.append(
+            {
+                "candidate": cand.pk,
+                "number": cand.number,
+                "name": cand.name,
+                "is_finalist": True,
+                "prelim_total": round(prelim_total, 3),
+                "carryover": round(carryover, 3),
+                "rounds": rounds_detail,
+                "grand_total": round(carryover + stage2_total, 3),
+            }
+        )
+
     board.sort(key=lambda r: (-r["grand_total"], r["number"]))
     for i, row in enumerate(board, start=1):
         row["rank"] = i
