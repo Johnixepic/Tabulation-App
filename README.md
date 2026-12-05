@@ -19,6 +19,9 @@ No internet is required at runtime.
 * Judge progress matrix (`/manage/progress/`): per judge × round coverage of active candidates.
 * Score activity feed (`/manage/activity/`): newest-first audit trail with new/edited badges.
 * Printable final results page (`/results/`): top-3 podium + full ranked table, print-ready.
+* Round lock/unlock safeguards: POST-only with explicit actions and a confirmation before unlocking.
+* Resilient live board: auto-recovers from sleep/network drops (visibility + online hooks, polling fallback).
+* Post-event archive command (`archive_event`): read-only JSON + CSV snapshot incl. final standings.
 * Optional MCP server for AI-driven branding/theme customization.
 
 ## Documentation
