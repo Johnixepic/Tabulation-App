@@ -298,3 +298,31 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .cov-full { color: var(--good); }
 .cov-part { color: var(--accent); }
 .cov-none { color: var(--muted); font-weight: 400; }
+
+/* Final results page (printable winners announcement) */
+.results-header { text-align: center; margin: 8px 0 24px; }
+.results-header h1 { margin: 0; font-size: clamp(22px, 3.5vw, 32px); }
+.results-header h2 { margin: 6px 0 2px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 8px; }
+@media (max-width: 720px) { .podium { grid-template-columns: 1fr; } }
+.podium-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 14px; text-align: center; }
+.podium-1 { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.podium-medal { font-size: 34px; line-height: 1.2; }
+.podium-name { font-weight: 700; font-size: 18px; margin-top: 4px; }
+.podium-number { color: var(--muted); font-size: 14px; }
+.podium-score { font-size: 26px; font-weight: 800; color: var(--accent); margin-top: 6px; }
+tr.results-top td { background: rgba(249, 115, 22, .07); }
+.results-foot { text-align: center; font-size: 13px; }
+
+/* Print: strip app chrome so /results/ doubles as the printed results sheet. */
+@media print {
+  .navbar, .sidebar, .messages, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  .app-container { display: block; min-height: 0; }
+  .main-content { padding: 0; overflow: visible; background: #fff; }
+  .card { border: none; box-shadow: none; padding: 0; margin: 12px 0; }
+  th, td { color: inherit; border-bottom: 1px solid #999; }
+  tr, .podium-card { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}

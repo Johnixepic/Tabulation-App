@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Final Results — {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
+
+{% block navbar_actions %}
+  <a class="btn btn-ghost no-print" href="{% url 'tabapp:board' %}">Live Board</a>
+  <button class="btn btn-primary no-print" onclick="window.print()">🖨️ Print</button>
+{% endblock %}
+
+{% block content %}
+<div class="main-content results-page">
+  {% if leaderboard %}
+  <header class="results-header">
+    <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
+    <h2>Final Results</h2>
+    <p class="muted">Generated {{ generated_at|date:"F j, Y — g:i A" }}</p>
+  </header>
+
+  {% if leaderboard|length >= 3 %}
+  <div class="podium no-print-bg">
+    {% for row in leaderboard|slice:":3" %}
+    <div class="podium-card podium-{{ forloop.counter }}">
+      <div class="podium-medal">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}</div>
+      <div class="podium-name">{{ row.name }}</div>
+      <div class="podium-number">#{{ row.number }}</div>
+      <div class="podium-score">{{ row.grand_total|floatformat:2 }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>#</th>
+          <th>Candidate</th>
+          {% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in leaderboard %}
+        <tr class="{% if row.rank <= 3 %}results-top{% endif %}">
+          <td class="rank">{{ row.rank }}</td>
+          <td>{{ row.number }}</td>
+          <td><strong>{{ row.name }}</strong></td>
+          {% for rd in row.rounds %}<td>{{ rd.avg|floatformat:2 }}</td>{% endfor %}
+          <td><strong>{{ row.grand_total|floatformat:2 }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted results-foot">Scores are the per-round judge averages; the total is their sum. Ties are broken by candidate number.</p>
+  {% else %}
+  <div class="card muted">No scores recorded yet — nothing to announce.</div>
+  {% endif %}
+</div>
+{% endblock %}
