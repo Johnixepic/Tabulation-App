@@ -51,10 +51,13 @@
     
     boardEl.innerHTML = "";
     const frag = document.createDocumentFragment();
+    const MEDALS = ["🥇", "🥈", "🥉"];
     data.leaderboard.forEach((row, i) => {
       const tr = document.createElement("tr");
       if (i === 0) tr.className = "leader";
-      let tds = '<td class="rank">' + row.rank + '</td>';
+      else if (row.rank <= 3) tr.className = "podium-" + row.rank;
+      const medal = MEDALS[row.rank - 1] || "";
+      let tds = '<td class="rank">' + medal + row.rank + '</td>';
       for (const rnd of row.rounds || []) {
         tds += '<td>' + Number(rnd.avg).toFixed(2) + '</td>';
       }
