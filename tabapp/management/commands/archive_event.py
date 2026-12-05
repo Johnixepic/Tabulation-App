@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from tabapp.models import Brand, Candidate, Judge, Round, Score
-from tabapp.services import compute_leaderboard
+from tabapp.services import compute_finalist_board, compute_leaderboard
 
 
 class Command(BaseCommand):
@@ -57,20 +57,24 @@ class Command(BaseCommand):
                 "slogan": brand.slogan,
                 "palette": brand.palette,
                 "board_public": brand.board_public,
+                "finalist_count": brand.finalist_count,
+                "carryover_percent": brand.carryover_percent,
             },
             "candidates": [
-                {"number": c.number, "name": c.name, "email": c.email, "active": c.active}
+                {"number": c.number, "name": c.name, "email": c.email, "active": c.active,
+                 "is_finalist": c.is_finalist}
                 for c in candidates
             ],
             "rounds": [
                 {"name": r.name, "max_score": float(r.max_score), "order": r.order,
-                 "finalized": r.finalized}
+                 "stage": r.stage, "finalized": r.finalized}
                 for r in rounds
             ],
             "judges": [{"name": j.name, "email": j.email} for j in judges],
             # Final standings as of archive time — computed with the same engine
             # the live board uses, so the snapshot matches what was on screen.
             "leaderboard": compute_leaderboard(),
+            "finalist_board": compute_finalist_board(),
             "scores": [
                 {
                     "judge": s.judge.name if s.judge else None,

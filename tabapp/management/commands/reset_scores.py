@@ -8,11 +8,11 @@ Usage:
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from tabapp.models import Score
+from tabapp.models import Candidate, Score
 
 
 class Command(BaseCommand):
-    help = "Delete all scores (keeps candidates, rounds, judges)."
+    help = "Delete all scores and reset the finalist cast (keeps candidates, rounds, judges)."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -24,4 +24,9 @@ class Command(BaseCommand):
         if not opts["yes"]:
             raise CommandError(f"This would delete {count} score(s). Re-run with --yes.")
         Score.objects.all().delete()
-        self.stdout.write(self.style.SUCCESS(f"Deleted {count} scores."))
+        # A reset wipes the competition state too: no cast survives a reset.
+        finalists = Candidate.objects.filter(is_finalist=True).count()
+        Candidate.objects.update(is_finalist=False)
+        self.stdout.write(self.style.SUCCESS(
+            f"Deleted {count} scores; cleared {finalists} finalist(s)."
+        ))

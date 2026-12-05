@@ -58,6 +58,17 @@
           <input type="checkbox" name="board_public" {% if brand.board_public %}checked{% endif %}>
           Live board &amp; results are public (anonymous big screens may view them)
         </label>
+
+        <label for="id_finalist_count">Finalists advancing to Stage 2</label>
+        <input type="number" id="id_finalist_count" name="finalist_count" min="1" max="50"
+               value="{{ brand.finalist_count }}" required
+               style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);">
+
+        <label for="id_carryover_percent">Carryover to finals (%)</label>
+        <input type="number" id="id_carryover_percent" name="carryover_percent" min="0" max="100"
+               value="{{ brand.carryover_percent }}" required
+               style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);">
+        <p class="muted" style="font-size: 13px;">Percent of each candidate's Stage 1 total that folds into their finals score (e.g. 10). Use 0 for a clean-slate final round.</p>
       </div>
 
       <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Save Event Settings</button>

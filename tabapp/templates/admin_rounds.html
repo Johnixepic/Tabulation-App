@@ -44,6 +44,7 @@
           <th>Name</th>
           <th>Max Score</th>
           <th>Order</th>
+          <th>Stage</th>
           <th>Status</th>
           <th>Judges</th>
           <th>Actions</th>
@@ -62,6 +63,13 @@
           <td>{{ r.max_score }}</td>
           <td>{{ r.order }}</td>
           <td>
+            {% if r.stage == 2 %}
+            <span class="pill on">Finals</span>
+            {% else %}
+            <span class="pill">Prelims</span>
+            {% endif %}
+          </td>
+          <td>
             <span class="pill {% if r.finalized %}off{% else %}on{% endif %}">
               {% if r.finalized %}Locked{% else %}Open{% endif %}
             </span>
@@ -79,7 +87,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="muted">No rounds found. Add your first round!</td>
+          <td colspan="8" class="muted">No rounds found. Add your first round!</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -107,6 +115,12 @@
       
       <label>Order</label>
       <input type="number" name="order" id="round-order" min="1" value="1">
+
+      <label>Stage</label>
+      <select name="stage" id="round-stage">
+        <option value="1">Stage 1 — Preliminaries (selects the finalists)</option>
+        <option value="2">Stage 2 — Finals (decides the winner)</option>
+      </select>
 
       <label style="margin-top:12px;">Assigned Judges <span class="muted">(none checked = all judges may score)</span></label>
       <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:4px;">
@@ -143,6 +157,7 @@ function showAddModal() {
   document.getElementById('round-desc').value = '';
   document.getElementById('round-max').value = '';
   document.getElementById('round-order').value = '{{ rounds.last.order|default:1 }}';
+  document.getElementById('round-stage').value = '1';
   clearJudgeChecks();
 }
 
@@ -156,6 +171,7 @@ function editRound(id) {
   document.getElementById('round-desc').value = r.description || '';
   document.getElementById('round-max').value = r.max_score;
   document.getElementById('round-order').value = r.order;
+  document.getElementById('round-stage').value = String(r.stage || 1);
   const assigned = ASSIGNED[String(id)] || [];
   document.querySelectorAll('.judge-cb').forEach(cb => {
     cb.checked = assigned.includes(Number(cb.value));

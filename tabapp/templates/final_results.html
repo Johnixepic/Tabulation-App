@@ -20,7 +20,12 @@
 
   <header class="results-header">
     <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
+    {% if is_final_stage %}
+    <h2>👑 Final Results — Stage 2 (Top {{ leaderboard|length }})</h2>
+    <p class="muted">Winner = highest combined total: {{ carryover_percent }}% of each finalist's Stage 1 score carried over, plus Stage 2 round averages.</p>
+    {% else %}
     <h2>Final Results</h2>
+    {% endif %}
     <p class="muted">Generated {{ generated_at|date:"F j, Y — g:i A" }}</p>
   </header>
 
@@ -45,6 +50,7 @@
           <th>Rank</th>
           <th>#</th>
           <th>Candidate</th>
+          {% if is_final_stage %}<th>Stage 1 carry</th>{% endif %}
           {% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}
           <th>Total</th>
         </tr>
@@ -55,6 +61,7 @@
           <td class="rank">{{ row.rank }}</td>
           <td>{{ row.number }}</td>
           <td><strong>{{ row.name }}</strong></td>
+          {% if is_final_stage %}<td class="muted">{{ row.carryover|floatformat:2 }}</td>{% endif %}
           {% for rd in row.rounds %}<td>{{ rd.avg|floatformat:2 }}</td>{% endfor %}
           <td><strong>{{ row.grand_total|floatformat:2 }}</strong></td>
         </tr>
