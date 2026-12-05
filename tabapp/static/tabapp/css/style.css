@@ -199,23 +199,54 @@ body.theme-dark .navbar .btn-ghost {
   background: var(--bg);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .navbar-welcome { display: none; }
+/* Pages nest a second .main-content div inside <main>; don't double the padding. */
+.main-content .main-content { padding: 0; }
+
+/* Horizontal scroller for wide tables (admin matrices, live board) — keeps
+   columns readable on phones instead of crushing them. */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media print { .table-wrap { overflow: visible; } }
+
+/* Kill the 300ms double-tap-zoom delay on interactive elements. */
+.btn, .sidebar-link, .theme-card { touch-action: manipulation; }
+
+/* ── Responsive layout ───────────────────────────────────────────────────
+   ≤900px (tablet portrait + phones): the sidebar becomes a thumb-friendly
+   bottom bar — icon over label, horizontally scrollable when it has many
+   links. ≥901px keeps the classic sticky left rail. */
+@media (max-width: 900px) {
+  .app-container { display: block; }
   .sidebar {
-    width: 60px;
-    padding: 10px 0;
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0;
+    width: auto; max-height: none; z-index: 100;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-right: none; border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 14px rgba(0, 0, 0, .18);
   }
-  .sidebar-link span {
-    display: none;
+  .sidebar-nav {
+    flex-direction: row; gap: 6px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
+  .sidebar-nav::-webkit-scrollbar { display: none; }
   .sidebar-link {
-    justify-content: center;
-    padding: 12px 0;
+    flex: 0 0 auto; flex-direction: column; gap: 2px;
+    justify-content: center; min-height: 54px; padding: 8px 14px;
+    font-size: 12px; white-space: nowrap; border-radius: 10px;
   }
-  .main-content {
-    padding: 16px;
-  }
+  .sidebar-link span:first-child { font-size: 20px; line-height: 1.1; }
+  /* Clearance so page content isn't hidden behind the fixed bottom bar. */
+  .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  /* Keep the fixed status toast clear of the bottom bar on narrow screens. */
+  .status { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+}
+
+@media (max-width: 768px) {
+  .navbar { padding: 0 12px; }
+  .navbar-title { font-size: 17px; }
+  .brandlogo { max-height: 34px; max-width: 84px; }
+  .navbar-welcome { display: none; }
+  .navbar-actions { gap: 10px; }
+  .main-content { padding: 16px 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Existing styles (kept) */

@@ -40,12 +40,12 @@
 {% block content %}
 <div class="main-content">
   {% if rounds %}
-  <table>
+  <div class="table-wrap"><table>
     <thead><tr><th>Rank</th><th>#</th><th>Candidate</th>{% for r in rounds %}<th>{{ r.name }}</th>{% endfor %}<th>Total</th></tr></thead>
     <tbody id="board">
       <tr><td colspan="100%" class="muted">Loading…</td></tr>
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <div class="card muted">No rounds configured.</div>
   {% endif %}

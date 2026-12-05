@@ -105,3 +105,40 @@ class TemplateCommentHygieneTests(TestCase):
                     if line.count("{#") > line.count("#}"):
                         offenders.append(f"{path}:{lineno}")
         self.assertEqual(offenders, [], f"multi-line {{# #}} comments render literally: {offenders}")
+
+
+class ResponsiveLayoutTests(TestCase):
+    """Phone/tablet/desktop support: every table ships in a horizontal scroller
+    and the viewport meta allows pinch-zoom (accessibility)."""
+
+    def test_every_template_table_is_wrapped_in_a_scroller(self):
+        import glob
+        from os.path import join, dirname
+
+        tpl_dir = join(dirname(dirname(__file__)), "templates")
+        offenders = []
+        for path in sorted(glob.glob(join(tpl_dir, "**", "*.html"), recursive=True)):
+            with open(path, encoding="utf-8") as fh:
+                html = fh.read()
+            tables = html.count("<table")
+            wraps = html.count('<div class="table-wrap">')
+            if tables != wraps:
+                offenders.append(f"{path} ({tables} tables, {wraps} wraps)")
+        self.assertEqual(offenders, [], f"tables without .table-wrap scroller: {offenders}")
+
+    def test_viewport_allows_pinch_zoom(self):
+        from os.path import join, dirname
+
+        with open(
+            join(dirname(dirname(__file__)), "templates", "base.html"), encoding="utf-8"
+        ) as fh:
+            head = fh.read()
+        self.assertNotIn("user-scalable=no", head)
+        self.assertNotIn("maximum-scale", head)
+
+    def test_rendered_pages_carry_table_wrappers(self):
+        from tabapp.models import Round
+
+        Round.objects.create(name="Prelims", max_score=10, order=1)
+        resp = staff_client().get(reverse("tabapp:board"))
+        self.assertContains(resp, "table-wrap")
