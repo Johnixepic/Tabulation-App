@@ -26,7 +26,7 @@
 
   {% if candidates %}
   <div class="card">
-    <table>
+    <div class="table-wrap"><table>
       <thead>
         <tr>
           <th>#</th>
@@ -52,7 +52,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     
     <div style="margin-top:20px;display:flex;gap:12px;">
       <button class="btn btn-primary" onclick="submitScores({{ round.id }})">Submit All Scores</button>
