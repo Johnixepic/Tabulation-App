@@ -10,9 +10,7 @@
 
 {% block content %}
 <div class="main-content results-page">
-  {# Print-only header: club + school logos (copyrighted assets, served from
-     media/ which is gitignored). onerror drops the img if a file is missing
-     so the sheet still prints cleanly. #}
+  {# Print-only header: copyrighted club/school logos from media/ (gitignored); onerror drops a missing img so the sheet still prints cleanly. #}
   <header class="print-header">
     <img src="/media/brand/print/programmers-guild.jpg" alt="Programmers Guild"
          onerror="this.remove()">
