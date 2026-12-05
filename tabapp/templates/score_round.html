@@ -93,7 +93,8 @@ async function submitScores(roundId) {
     payloads.push({
       round: roundId,
       candidate: candidateId,
-      value: num
+      value: num,
+      label: row.cells[1]?.textContent || `#${candidateId}`
     });
   }
 
@@ -102,7 +103,9 @@ async function submitScores(roundId) {
     return;
   }
 
-  // Submit each score
+  // Submit each score. A response only counts as success when the server
+  // actually accepted it (2xx + ok:true) — otherwise surface the reason, so a
+  // rejected submission can never masquerade as "0 scores successfully".
   let successCount = 0;
   for (const payload of payloads) {
     try {
@@ -111,18 +114,23 @@ async function submitScores(roundId) {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
       });
-      const data = await resp.json();
-      if (data.ok) successCount++;
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && data && data.ok) {
+        successCount++;
+      } else {
+        errors.push(`Candidate ${payload.label}: ${data?.error || ('HTTP ' + resp.status)}`);
+      }
     } catch (e) {
-      errors.push('Network error');
+      errors.push(`Candidate ${payload.label}: network error`);
     }
   }
 
-  if (errors.length === 0) {
-    alert(`Submitted ${successCount} scores successfully!`);
+  if (errors.length === 0 && successCount > 0) {
+    alert(`Submitted ${successCount} score${successCount === 1 ? '' : 's'} successfully!`);
     window.location.reload();
   } else {
-    alert('Some scores failed:\n' + errors.join('\n'));
+    const failed = errors.length > 0 ? errors.join('\n') : 'No scores were submitted.';
+    alert('Some scores failed:\n' + failed);
   }
 }
 </script>

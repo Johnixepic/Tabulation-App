@@ -79,6 +79,7 @@ overrides it per user. Changes take effect immediately after saving.
 | Score didn't appear on the board | Check the judge is assigned to that round (Judges page); refresh the board — it auto-updates over WebSocket but a manual reload clears odd states. |
 | Round won't accept scores | The round may be finalized, or your account isn't assigned to it. Ask an admin to check Rounds/Judges. |
 | Duplicate-number error when adding a candidate | Candidate numbers are unique; pick an unused number (see the roster). |
+| Submitting says "some scores failed: no judge profile is linked to this account" | The login account has no Judge record behind it. An admin links them on the Judges page (Edit → username), or the account's email must match an unlinked Judge record so scoring self-heals on first submit. |
 
 ## 6. Quick reference — URLs
 
