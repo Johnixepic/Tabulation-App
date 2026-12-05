@@ -13,6 +13,7 @@ urlpatterns = [
     path("brand/", views.brand_json, name="brand_json"),
     path("board/", views.board_view, name="board"),
     path("board/data/", views.board_data, name="board_data"),
+    path("results/", views.final_results, name="final_results"),
     path("score/home/", views.score_home, name="score_home"),
     path("score/round/<int:round_id>/", views.round_scores, name="score_round"),
     path("score/submit/", views.score_submit, name="score_submit"),

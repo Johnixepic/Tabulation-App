@@ -207,6 +207,27 @@ def board_data(request):
     return JsonResponse({"leaderboard": compute_leaderboard()})
 
 
+def final_results(request):
+    """Printable final results — the winners announcement page.
+
+    Gated like the live board: staff always, everyone else once the brand
+    marks the board public. Print CSS (style.css `@media print`) strips the
+    app chrome so this page doubles as the printed results sheet.
+    """
+    brand = current_brand()
+    if not (brand.board_public or request.user.is_staff):
+        msgs.error(request, "Final results are staff-only until the board is public.")
+        return redirect("tabapp:login")
+    leaderboard = compute_leaderboard()
+    rounds = list(Round.objects.order_by("order", "id"))
+    return render(
+        request, "final_results.html",
+        {"brand": brand, "leaderboard": leaderboard, "rounds": rounds,
+         "css_vars": serialize_palette(brand.palette),
+         "generated_at": timezone.now()},
+    )
+
+
 @csrf_exempt  # Idempotent upsert of a single judge input.
 def score_submit(request):
     """Idempotent upsert of a single judge input + recompute leaderboard snapshot."""
