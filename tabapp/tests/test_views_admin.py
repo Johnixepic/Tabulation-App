@@ -488,3 +488,62 @@ class DeleteGuardsTests(TestCase):
             with self.subTest(view=name):
                 resp = self.client.post(reverse(name, args=args))
                 self.assertEqual(resp.status_code, 403)
+
+
+class SafeJsonInlineScriptTests(TestCase):
+    """Regression: inline JSON on the Rounds page must keep raw quotes.
+
+    Autoescape turning `"` into `&#34;` inside <script> is a JS syntax error
+    that silently kills every button handler (edit/lock/delete/add).
+    """
+
+    def test_safejson_is_mark_safe_with_raw_quotes(self):
+        from django.utils.safestring import SafeString
+
+        from tabapp.templatetags.tabapp_tags import safejson
+
+        out = safejson({"48": {"name": 'Tal"ent', "order": 1}})
+        self.assertTrue(isinstance(out, SafeString))
+        self.assertIn('"name": "Tal\\"ent"', str(out))  # raw quote survived
+
+    def test_safejson_neutralizes_script_breakout(self):
+        from tabapp.templatetags.tabapp_tags import safejson
+
+        out = str(safejson({"desc": "</script><b>x</b> & more"}))
+        self.assertNotIn("<", out)  # < > & escaped as \uXXXX (valid JSON)
+        self.assertIn("\\u003c/script", out)
+
+    def test_rendered_rounds_page_has_valid_inline_json(self):
+        rnd = make_round(name='Talent "Live"', max_score=10, description="a < b & c")
+        resp = staff_client().get(reverse("tabapp:admin_rounds"))
+        content = resp.content.decode()
+        self.assertNotIn("&#34;", content)  # no escaped quotes inside <script>
+        self.assertIn('"name": "Talent \\"Live\\""', content)
+        self.assertIn("\\u003c", content)  # '<' in description neutralized
+
+    def test_rounds_page_edit_lock_delete_end_to_end(self):
+        """The full admin CRUD flow the broken JS was hiding."""
+        rnd = make_round(name="Talent", max_score=10)
+        client = staff_client()
+
+        # Edit via the modal form's POST (same endpoint the page posts to).
+        resp = client.post(
+            reverse("tabapp:admin_rounds"),
+            {"id": rnd.pk, "name": "Talent v2", "max_score": 12, "order": 2,
+             "description": "Updated"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        rnd.refresh_from_db()
+        self.assertEqual(rnd.name, "Talent v2")
+
+        # Lock via the finalize endpoint (POST + action).
+        resp = client.post(
+            reverse("tabapp:finalize_round", args=[rnd.pk]), {"action": "lock"}
+        )
+        rnd.refresh_from_db()
+        self.assertTrue(rnd.finalized)
+
+        # Delete.
+        resp = client.delete(reverse("tabapp:delete_round", args=[rnd.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Round.objects.filter(pk=rnd.pk).exists())

@@ -9,6 +9,7 @@
 | 3 | `tabapp/consumers.py` | WebSocket accepted unauthenticated connections — anyone on LAN could subscribe to live scores | Added `if not self.scope["user"].is_authenticated: await self.close()` |
 | 4 | `tabapp/views.py` | `score_submit` set `edited_by=request.user` even when judge resolved by email (anonymous user) | Only sets `edited_by` when `request.user.is_authenticated` |
 | 5 | `tabapp/views.py` | Unused imports: `authenticate`, `messages` (as bare name), `Brand`, `Avg` | Removed |
+| 6 | `tabapp/templatetags/tabapp_tags.py` | `safejson` returned a plain `str`, so autoescape turned every JSON `"` into `&#34;` inside `<script>` — a JS syntax error that killed all Rounds-page handlers (edit/lock/delete/add did nothing) | Filter now returns `mark_safe` output with `<`, `>`, `&` escaped as `\uXXXX` (valid JSON, neutralizes `</script>` breakout); regression tests in `SafeJsonInlineScriptTests` |
 
 ## Architecture review — what's working well
 
