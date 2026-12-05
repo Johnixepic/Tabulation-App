@@ -37,9 +37,15 @@ def _flush_broadcast(leaderboard):
     global _broadcast_timer
     with _broadcast_lock:
         _broadcast_timer = None
-    from tabapp.consumers import broadcast_board
+    try:
+        from tabapp.consumers import broadcast_board
 
-    broadcast_board(leaderboard)
+        broadcast_board(leaderboard)
+    except Exception:
+        # Interpreter shutdown or a channel-layer hiccup: drop this one
+        # broadcast. The board's polling fallback keeps clients fresh, and
+        # the next score write schedules a new broadcast anyway.
+        pass
 
 
 def _debounced_broadcast(leaderboard, delay=None):
@@ -459,6 +465,68 @@ def admin_dashboard(request):
         "judge_count": judge_count,
         "round_count": round_count,
         "candidate_count": candidate_count,
+    })
+
+
+@login_required
+def admin_progress(request):
+    """Judge coverage matrix — who has scored how much in each round.
+
+    The live-event control-room view: at a glance you can see which judges
+    are done, which are behind, and how many candidates remain unscored.
+    Each cell shows `scored / active candidates` for one (judge, round);
+    green means the judge has scored every active candidate that round.
+    """
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+
+    from django.db.models import Count
+
+    judges = list(Judge.objects.order_by("name"))
+    rounds = list(Round.objects.order_by("order", "id"))
+    active_count = Candidate.objects.filter(active=True).count()
+
+    # Score counts per (judge, round) pair and per judge overall.
+    scored = {
+        (row["judge_id"], row["round_field_id"]): row["n"]
+        for row in Score.objects.values("judge_id", "round_field_id").annotate(n=Count("id"))
+    }
+    totals = {
+        row["judge_id"]: row["n"]
+        for row in Score.objects.values("judge_id").annotate(n=Count("id"))
+    }
+    # Last activity per judge: latest created/edited timestamp across their scores.
+    last_activity = {}
+    for row in Score.objects.values("judge_id", "created_at", "edited_at"):
+        when = row["edited_at"] or row["created_at"]
+        prev = last_activity.get(row["judge_id"])
+        if prev is None or when > prev:
+            last_activity[row["judge_id"]] = when
+
+    rows = []
+    for judge in judges:
+        cells = []
+        for rnd in rounds:
+            n = scored.get((judge.id, rnd.id), 0)
+            if n == 0:
+                level, label = "none", "—"
+            elif active_count and n >= active_count:
+                level, label = "full", f"✓ {n}"
+            else:
+                level, label = "part", f"{n} / {active_count}"
+            cells.append({"level": level, "label": label})
+        rows.append({
+            "judge": judge,
+            "cells": cells,
+            "total": totals.get(judge.id, 0),
+            "last": last_activity.get(judge.id),
+        })
+
+    return render(request, "admin_progress.html", {
+        "rows": rows,
+        "rounds": rounds,
+        "active_count": active_count,
     })
 
 
