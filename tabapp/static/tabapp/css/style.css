@@ -28,6 +28,12 @@
   --bad: #dc2626;
   --sidebar-width: 260px;
   --navbar-height: 64px;
+  /* Navbar chrome — guild-orange header on the default theme; the dark theme
+     keeps its surface-colored header (overridden in body.theme-dark below). */
+  --navbar-bg: var(--accent);
+  --navbar-fg: #ffffff;
+  --navbar-muted: rgba(255, 255, 255, .85);
+  --navbar-border: rgba(0, 0, 0, .18);
 }
 
 /* Midnight (dark) theme — opt-in per user via Settings. Declared on <body>
@@ -43,6 +49,10 @@ body.theme-dark {
   --border: #2a3a5c;
   --good: #3fb950;
   --bad: #f85149;
+  --navbar-bg: var(--surface);
+  --navbar-fg: var(--text);
+  --navbar-muted: var(--muted);
+  --navbar-border: var(--border);
 }
 
 * { box-sizing: border-box; }
@@ -77,8 +87,8 @@ body.textsize-large select { font-size: clamp(17px, 2.6vw, 22px); }
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--navbar-border);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -102,6 +112,7 @@ body.textsize-large select { font-size: clamp(17px, 2.6vw, 22px); }
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 8px;
+  color: var(--navbar-fg);
 }
 .navbar-actions {
   display: flex;
@@ -109,12 +120,25 @@ body.textsize-large select { font-size: clamp(17px, 2.6vw, 22px); }
   justify-content: flex-end;
   gap: 16px;
 }
+/* Ghost buttons sit on the navbar chrome — tint them for contrast on the
+   orange header (default) and restore the neutral look on dark surfaces. */
+.navbar .btn-ghost {
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .5);
+  color: #fff;
+}
+.navbar .btn-ghost:hover { background: rgba(255, 255, 255, .24); text-decoration: none; }
+body.theme-dark .navbar .btn-ghost {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
 .navbar-welcome {
-  color: var(--muted);
+  color: var(--navbar-muted);
   font-size: 14px;
   white-space: nowrap;
 }
-.navbar-welcome strong { color: var(--text); }
+.navbar-welcome strong { color: var(--navbar-fg); }
 
 /* App Container - sidebar + main */
 .app-container {
