@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (131 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (149 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -170,9 +170,12 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0-3 | LAN integration test | P0 | Pending real hardware test — checklist in MISSING_FEATURES.md |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); tested |
-| — | Django test suite | P1 | Done — 111 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
-| — | Empty-state board UI | P2 | Spec ready in MISSING_FEATURES.md |
-| — | Broadcast debouncing | P2 | Spec ready in MISSING_FEATURES.md |
+| — | Django test suite | P1 | Done — 149 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
+| — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
+| — | Judge progress matrix | P2 | Done (`admin_progress`, `/manage/progress/`); tested |
+| — | Score activity feed | P2 | Done (`admin_activity`, `/manage/activity/`); tested |
+| — | Printable final results | P2 | Done (`final_results`, `/results/`) with print CSS + podium; tested |
 
 ---
 

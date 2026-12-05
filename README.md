@@ -16,6 +16,9 @@ No internet is required at runtime.
   or Midnight dark theme, plus Normal/Large text size. Saved per account, applied on every device.
 * Self-contained frontend — bundled Inter font, zero external CDNs, LAN-safe offline.
 * CSV score export and a confirmed score-reset action (admin).
+* Judge progress matrix (`/manage/progress/`): per judge × round coverage of active candidates.
+* Score activity feed (`/manage/activity/`): newest-first audit trail with new/edited badges.
+* Printable final results page (`/results/`): top-3 podium + full ranked table, print-ready.
 * Optional MCP server for AI-driven branding/theme customization.
 
 ## Documentation
