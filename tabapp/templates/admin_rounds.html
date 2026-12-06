@@ -42,7 +42,7 @@
         <tr>
           <th>#</th>
           <th>Name</th>
-          <th>Max Score</th>
+          <th>Score Range</th>
           <th>Order</th>
           <th>Stage</th>
           <th>Status</th>
@@ -60,7 +60,7 @@
             <div class="muted" style="font-size:12px;font-weight:normal;">{{ r.description|truncatechars:60 }}</div>
             {% endif %}
           </td>
-          <td>{{ r.max_score }}</td>
+          <td>{{ r.min_score }}–{{ r.max_score }}</td>
           <td>{{ r.order }}</td>
           <td>
             {% if r.stage == 2 %}
@@ -112,9 +112,12 @@
 
       <label>Max Score</label>
       <input type="number" name="max_score" id="round-max" step="1" min="0" required>
+
+      <label>Min Score <span class="muted">(optional floor judges must meet — 0 = no minimum)</span></label>
+      <input type="number" name="min_score" id="round-min" step="1" min="0" value="0">
       
       <label>Order</label>
-      <input type="number" name="order" id="round-order" min="1" value="1">
+      <input type="number" name="order" id="round-order" min="1" value="{{ next_order }}">
 
       <label>Stage</label>
       <select name="stage" id="round-stage">
@@ -156,7 +159,8 @@ function showAddModal() {
   document.getElementById('round-name').value = '';
   document.getElementById('round-desc').value = '';
   document.getElementById('round-max').value = '';
-  document.getElementById('round-order').value = '{{ rounds.last.order|default:1 }}';
+  document.getElementById('round-min').value = '0';
+  document.getElementById('round-order').value = '{{ next_order }}';
   document.getElementById('round-stage').value = '1';
   clearJudgeChecks();
 }
@@ -170,6 +174,7 @@ function editRound(id) {
   document.getElementById('round-name').value = r.name;
   document.getElementById('round-desc').value = r.description || '';
   document.getElementById('round-max').value = r.max_score;
+  document.getElementById('round-min').value = (r.min_score != null ? r.min_score : 0);
   document.getElementById('round-order').value = r.order;
   document.getElementById('round-stage').value = String(r.stage || 1);
   const assigned = ASSIGNED[String(id)] || [];

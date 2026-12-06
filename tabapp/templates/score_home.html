@@ -27,7 +27,7 @@
             <span class="pill off">Open</span>
           {% endif %}
         </div>
-        <p class="muted" style="margin:8px 0;">Max score: {{ r.max_score }}</p>
+        <p class="muted" style="margin:8px 0;">{% if r.min_score %}Score range: {{ r.min_score }}–{{ r.max_score }}{% else %}Max score: {{ r.max_score }}{% endif %}</p>
         {% if r.description %}
         <p class="muted" style="margin:0 0 12px;font-size:13px;">{{ r.description|truncatechars:180|linebreaksbr }}</p>
         {% endif %}

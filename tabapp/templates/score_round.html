@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load tabapp_tags %}
 {% block navbar_actions %}
-  <span class="muted">Max {{ round.max_score }} · you, {{ request.user.username }}</span>
+  <span class="muted">Score range {{ round.min_score }}–{{ round.max_score }} · you, {{ request.user.username }}</span>
 {% endblock %}
 
 {% block sidebar_content %}
@@ -31,7 +31,7 @@
         <tr>
           <th>#</th>
           <th>Candidate</th>
-          <th>Your score (0–{{ round.max_score }})</th>
+          <th>Your score ({{ round.min_score }}–{{ round.max_score }})</th>
         </tr>
       </thead>
       <tbody id="scores">
@@ -43,7 +43,7 @@
             <input type="number" 
                    class="score-input" 
                    data-candidate="{{ c.pk }}"
-                   min="0" 
+                   min="{{ round.min_score }}" 
                    max="{{ round.max_score }}"
                    step="0.001"
                    value="{% firstof values|get_value:c.pk '' %}"
@@ -67,6 +67,9 @@
 </div>
 
 <script>
+const round_min = {{ round.min_score }};
+const round_max = {{ round.max_score }};
+
 async function submitScores(roundId) {
   const rows = document.querySelectorAll('#scores tr');
   const errors = [];
@@ -85,8 +88,8 @@ async function submitScores(roundId) {
     }
     
     const num = parseFloat(value);
-    if (isNaN(num) || num < 0 || num > {{ round.max_score }}) {
-      errors.push(`Candidate ${row.cells[1]?.textContent}: invalid score`);
+    if (isNaN(num) || num < round_min || num > round_max) {
+      errors.push(`Candidate ${row.cells[1]?.textContent}: invalid score (must be ${round_min}–${round_max})`);
       continue;
     }
     

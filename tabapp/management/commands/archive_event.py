@@ -67,8 +67,8 @@ class Command(BaseCommand):
                 for c in candidates
             ],
             "rounds": [
-                {"name": r.name, "max_score": float(r.max_score), "order": r.order,
-                 "stage": r.stage, "finalized": r.finalized}
+                {"name": r.name, "max_score": float(r.max_score), "min_score": float(r.min_score),
+                 "order": r.order, "stage": r.stage, "finalized": r.finalized}
                 for r in rounds
             ],
             "judges": [{"name": j.name, "email": j.email} for j in judges],

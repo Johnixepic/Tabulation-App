@@ -159,6 +159,10 @@ class Round(models.Model):
         help_text="Optional guidance for judges — shown on the score-entry screens.",
     )
     max_score = models.PositiveIntegerField(default=100)
+    min_score = models.PositiveIntegerField(
+        default=0,
+        help_text="Lowest score a judge may enter for this round (input floor; 0 = no minimum).",
+    )
     order = models.PositiveIntegerField(default=0)
     stage = models.IntegerField(
         choices=STAGE_CHOICES, default=STAGE_PRELIM,

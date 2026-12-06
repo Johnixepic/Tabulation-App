@@ -6,6 +6,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
+from django.db.models import Max
 from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
@@ -380,9 +381,14 @@ def score_submit(request):
     if assigned.exists() and not assigned.filter(pk=judge.pk).exists():
         return JsonResponse({"error": "not assigned to this round"}, status=403)
 
-    value_d = _to_decimal(value)
-    if not (0 <= float(value_d) <= rnd.max_score):
-        return JsonResponse({"error": "out of range"}, status=400)
+    try:
+        value_d = _to_decimal(value)
+    except ValueError:
+        return JsonResponse({"error": "invalid score value"}, status=400)
+    # Range is per-round: min_score (default 0 = no floor) up to max_score.
+    lo, hi = rnd.min_score, rnd.max_score
+    if not (lo <= float(value_d) <= hi):
+        return JsonResponse({"error": f"out of range ({lo}–{hi})"}, status=400)
 
     with transaction.atomic():
         # Capture the pre-update value: update_or_create applies `defaults` to
@@ -526,18 +532,35 @@ def admin_rounds(request):
     
     if request.method == "POST":
         round_id = request.POST.get("id")
-        name = request.POST.get("name")
-        max_score = request.POST.get("max_score")
-        order = request.POST.get("order", 0)
+        name = (request.POST.get("name") or "").strip()
         description = request.POST.get("description", "")
         stage_s = str(request.POST.get("stage", Round.STAGE_PRELIM))
         stage = int(stage_s) if stage_s.isdigit() and int(stage_s) in dict(Round.STAGE_CHOICES) else Round.STAGE_PRELIM
         judge_ids = [int(j) for j in request.POST.getlist("judge_ids") if str(j).isdigit()]
 
+        if not name:
+            msgs.error(request, "Round name is required.")
+            return redirect("tabapp:admin_rounds")
+
+        # Parse numbers with friendly errors — a bad POST used to be assigned
+        # raw and blow up (or silently store junk) on save. Blank min/order
+        # fall back to 0; max_score is required.
+        try:
+            max_score = int(str(request.POST.get("max_score") or "").strip())
+            min_score = int(str(request.POST.get("min_score") or "0").strip() or 0)
+            order = int(str(request.POST.get("order") or "0").strip() or 0)
+        except ValueError:
+            msgs.error(request, "Max score, min score and order must be whole numbers.")
+            return redirect("tabapp:admin_rounds")
+        if min_score > max_score:
+            msgs.error(request, f"Min score ({min_score}) cannot exceed max score ({max_score}).")
+            return redirect("tabapp:admin_rounds")
+
         if round_id:
             rnd = get_object_or_404(Round, pk=round_id)
             rnd.name = name
             rnd.max_score = max_score
+            rnd.min_score = min_score
             rnd.order = order
             rnd.description = description
             rnd.stage = stage
@@ -545,8 +568,8 @@ def admin_rounds(request):
             rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
         else:
             rnd = Round.objects.create(
-                name=name, max_score=max_score, order=order, description=description,
-                stage=stage,
+                name=name, max_score=max_score, min_score=min_score, order=order,
+                description=description, stage=stage,
             )
             if judge_ids:
                 rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
@@ -561,16 +584,18 @@ def admin_rounds(request):
     # newlines survive the trip to JS without attribute-escaping hazards.
     rounds_json = {
         str(r.id): {
-            "name": r.name, "max_score": r.max_score, "order": r.order,
-            "description": r.description, "stage": r.stage,
+            "name": r.name, "max_score": r.max_score, "min_score": r.min_score,
+            "order": r.order, "description": r.description, "stage": r.stage,
         }
         for r in rounds
     }
+    # Next sequential order for the add-round modal (auto-numbering).
+    next_order = (Round.objects.aggregate(m=Max("order"))["m"] or 0) + 1
     return render(
         request, "admin_rounds.html",
         {"rounds": rounds, "judges": Judge.objects.all(),
          "assigned_names": assigned_names, "assigned_ids_json": assigned_ids,
-         "rounds_json": rounds_json},
+         "rounds_json": rounds_json, "next_order": next_order},
     )
 
 
@@ -621,7 +646,9 @@ def admin_candidates(request):
         return redirect("tabapp:admin_candidates")
     
     candidates = list(Candidate.objects.all())
-    return render(request, "admin_candidates.html", {"candidates": candidates})
+    # Next sequential number for the add-candidate modal (auto-numbering).
+    next_number = (Candidate.objects.aggregate(m=Max("number"))["m"] or 0) + 1
+    return render(request, "admin_candidates.html", {"candidates": candidates, "next_number": next_number})
 
 
 @login_required

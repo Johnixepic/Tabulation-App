@@ -11,7 +11,7 @@ from .helpers import add_score, make_candidate, make_judge, make_round, make_use
 
 class ArchiveEventTests(TestCase):
     def setUp(self):
-        self.rnd = make_round(name="Talent", max_score=10)
+        self.rnd = make_round(name="Talent", max_score=10, min_score=2)
         self.judge = make_judge(name="J1")
         add_score(self.rnd, make_candidate(number=3, name="Cleo"), self.judge, 8.5)
         add_score(self.rnd, make_candidate(number=1, name="Ada"), self.judge, 7)
@@ -33,6 +33,7 @@ class ArchiveEventTests(TestCase):
         self.assertEqual(len(payload["scores"]), 2)
         self.assertEqual({c["number"] for c in payload["candidates"]}, {1, 3})
         self.assertEqual(payload["rounds"][0]["name"], "Talent")
+        self.assertEqual(payload["rounds"][0]["min_score"], 2.0)
         # Leaderboard snapshot matches the live engine (highest average ranks first).
         self.assertEqual([r["rank"] for r in payload["leaderboard"]], [1, 2])
         self.assertEqual(payload["leaderboard"][0]["number"], 3)

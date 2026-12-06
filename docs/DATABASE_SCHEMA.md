@@ -78,6 +78,7 @@ Scoring rounds.
 | `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Round ID              |
 | `name`       | TEXT      | NOT NULL                 | Round name            |
 | `max_score`  | INTEGER   | NOT NULL                 | Maximum score allowed |
+| `min_score`  | INTEGER   | NOT NULL, DEFAULT 0      | Minimum (floor) score; 0 = off |
 | `order`      | INTEGER   | NOT NULL                 | Display/order index   |
 | `finalized`  | BOOLEAN   | DEFAULT False            | Lock status           |
 
