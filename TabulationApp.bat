@@ -1,28 +1,20 @@
 @echo off
 rem TabulationApp.bat — one-shot launcher for Windows.
-rem Bootstraps the venv if missing, applies migrations + collectstatic, then
-rem serves via daphne (ASGI — required for the live WebSocket board) on :8080.
-rem For unattended boot use NSSM instead (see RUNBOOK.md). Close this window to stop.
+rem Runs setup.bat (idempotent install: venv, deps, .env, migrations, static
+rem files, admin account), then serves via daphne (ASGI — required for the
+rem live WebSocket board) on :8080. To update an existing install run
+rem update.bat (see RUNBOOK.md). For unattended boot use NSSM instead.
+rem Close this window to stop.
 setlocal EnableExtensions
 cd /d "%~dp0"
 title Tabulation App
 set "PORT=8080"
 set "PY=.venv\Scripts\python.exe"
 
-rem --- 1. Python / venv bootstrap -------------------------------------------
-if exist "%PY%" goto :portcheck
-echo == First run: creating virtualenv ==
-where py >nul 2>nul
-if errorlevel 1 (set "BOOT=python") else (set "BOOT=py -3")
-%BOOT% --version >nul 2>nul
-if errorlevel 1 (
-    echo ERROR: Python not found. Install Python 3.10+ from python.org and re-run.
-    pause
-    exit /b 1
-)
-%BOOT% -m venv .venv || goto :fail
-"%PY%" -m pip install --upgrade pip
-"%PY%" -m pip install -r requirements.txt || goto :fail
+rem --- 1. Setup (idempotent: venv, deps, .env, migrations, statics, admin) ----
+rem Delegates to setup.bat so install logic lives in exactly one place.
+set "TABULATION_SETUP_QUIET=1"
+call setup.bat || exit /b 1
 
 :portcheck
 rem --- 2. Port guard ----------------------------------------------------------
@@ -35,13 +27,7 @@ if not errorlevel 1 (
     exit /b 1
 )
 
-rem --- 3. Database + static files (idempotent) --------------------------------
-echo == Applying migrations ==
-"%PY%" manage.py migrate --noinput || goto :fail
-echo == Collecting static files ==
-"%PY%" manage.py collectstatic --noinput >nul || goto :fail
-
-rem --- 4. Launch ----------------------------------------------------------------
+rem --- 3. Launch ----------------------------------------------------------------
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /i "IPv4"') do for /f "tokens=1" %%b in ("%%a") do set "LAN_IP=%%b"
 echo.
 echo ==========================================================

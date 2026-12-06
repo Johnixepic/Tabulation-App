@@ -15,6 +15,10 @@ Run these steps on the actual server **before** pageant day:
 
 ### 1. Provision the server
 
+> **Shortcut:** `setup.bat` / `bash setup.sh` performs steps 1–3 idempotently on its own
+> (venv + deps, `.env` with a random key, migrate, collectstatic, admin account). The manual
+> steps below remain the reference/fallback.
+
 ```powershell
 # Check Python version
 python --version   # must be 3.10+
@@ -138,10 +142,44 @@ Security notes:
 
 ---
 
+## Setup & Updates
+
+**First-time install (one command).** On a fresh clone, run the installer — it creates the venv,
+installs dependencies, generates `.env` (random secret key, `DEBUG=0`), applies migrations,
+collects static files, and creates an `admin` account if none exists (password shown once and
+saved in the gitignored `.env` as `ADMIN_INITIAL_PASSWORD`; change it at `/admin/`).
+
+* Windows: double-click `setup.bat`
+* Linux / macOS: `bash setup.sh`
+
+Both are **idempotent** — re-run any time to repair a missing piece; nothing already set up is
+touched. Afterwards start the server as usual (`TabulationApp.bat` / `TabulationApp.sh`, or a
+service install below). A fresh install has no event data yet — seed rounds/candidates/judges
+with `seed_event` (step 4 of the checklist) or add them in the admin UI.
+
+**Updating an existing install:**
+
+* Windows: `update.bat`
+* Linux / macOS: `bash update.sh`
+
+Both do `git pull --ff-only` → re-run setup (new deps, migrations, static files) → restart the
+installed service (`TabulationApp` via NSSM, `tabulation-app` via systemd), or tell you to
+restart the launcher window. They refuse to clobber local edits — commit or stash first.
+
+Notes:
+
+- `.env`, `db.sqlite3` and `media/` are gitignored and never touched by updates.
+- Dependency installs are skipped while `requirements.txt` is unchanged (`.venv/.deps-stamp`),
+  so re-runs are fast and work offline.
+- Windows batch files carry CRLF endings via `.gitattributes` — don't "fix" them to LF.
+
+---
+
 ## Startup Procedure
 
-**Quick start (one-shot launcher):** for interactive use just run the bundled script — it
-bootstraps the venv if missing, applies migrations + collectstatic, then starts daphne on 8080:
+**Quick start (one-shot launcher):** for interactive use just run the bundled script — it runs
+the idempotent setup (venv, deps, `.env`, migrations, static files, admin account) via
+`setup.bat`/`setup.sh`, then starts daphne on 8080:
 
 * Windows: double-click `TabulationApp.bat`
 * Linux / macOS: `./TabulationApp.sh`
