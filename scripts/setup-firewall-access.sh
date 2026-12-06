@@ -56,5 +56,6 @@ else
 fi
 
 echo
-echo "Done. TabulationApp.sh will now open port 8080 automatically on startup."
+echo "Done. TabulationApp.sh will now open port ${TABULATION_PORT:-2105} automatically on startup"
+echo "(scoped to this machine's LAN subnet(s); override: TABULATION_FIREWALL_CIDR=<net/bits>)."
 echo "Post-event lockdown:  bash scripts/firewall.sh close"

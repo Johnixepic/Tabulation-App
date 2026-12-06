@@ -1,8 +1,9 @@
 name: Release
 
-# Tag-driven release gate: the full test suite must pass, the tag must match
-# the VERSION file, then a GitHub Release is created (GitHub auto-attaches a
-# source zip/tarball — the install path for machines without git).
+# Tag-driven release gate: the full test suite must pass and the Windows binary
+# must build AND smoke-run on real Windows, the tag must match the VERSION file,
+# then a GitHub Release is created (GitHub auto-attaches a source zip/tarball —
+# the install path for machines without git) with the Windows binary zip added.
 #
 #   # cut a release
 #   <bump VERSION> && git commit -am "vX.Y.Z" && git tag vX.Y.Z && git push && git push --tags
@@ -26,8 +27,53 @@ jobs:
       - name: Run test suite
         run: python manage.py test tabapp
 
+  # A Windows exe cannot be cross-built from Linux — build it on real Windows,
+  # smoke-run the frozen binary there (first-run bootstrap + HTTP check), then
+  # hand the zip to the release job.
+  windows-binary:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build one-dir binary + zip
+        shell: bash
+        env:
+          PYTHON: python
+        run: bash scripts/build-windows-binary.sh
+      - name: Smoke-run the built binary (first-run bootstrap + HTTP)
+        shell: bash
+        env:
+          TABULATION_PORT: "2198"
+        run: |
+          cd dist/TabulationApp
+          ./TabulationApp.exe > smoke.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 45); do
+            curl -sf http://127.0.0.1:2198/login/ >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -sf -o /dev/null http://127.0.0.1:2198/login/ \
+            || { echo "::error::login page never came up"; cat smoke.log; exit 1; }
+          grep -q "created admin account" smoke.log \
+            || { echo "::error::admin bootstrap missing from log"; cat smoke.log; exit 1; }
+          grep -q "Listening on TCP address" smoke.log \
+            || { echo "::error::daphne never started listening"; cat smoke.log; exit 1; }
+          kill $PID 2>/dev/null || taskkill //F //IM TabulationApp.exe >/dev/null 2>&1 || true
+          echo "windows smoke OK"
+      - name: Upload binary zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabulationapp-windows
+          path: dist/binary/*.zip
+
   release:
-    needs: test
+    needs: [test, windows-binary]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,3 +89,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" --generate-notes --title "${{ github.ref_name }}"
+      - name: Download Windows binary artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tabulationapp-windows
+          path: dist/binary/
+      - name: Upload Windows binary to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/binary/*.zip --clobber

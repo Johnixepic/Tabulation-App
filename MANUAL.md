@@ -8,7 +8,7 @@ For server operations, see `RUNBOOK.md`.
 ## 1. Getting started
 
 1. Connect your phone/laptop to the **same network** as the event server (the LAN — no internet needed).
-2. Open `http://<SERVER-IP>:8080/` in any browser.
+2. Open `http://<SERVER-IP>:2105/` in any browser.
 3. Log in with the account you were given:
    - **Admins** land on the live **Scoreboard**.
    - **Judges** land on **Score Entry**.
@@ -16,6 +16,10 @@ For server operations, see `RUNBOOK.md`.
 
 > During setup the app ships with test accounts (`admin` / `admin123`, `judgeone` / `judge123`).
 > Change these passwords before show day (Django admin → Users).
+
+> **No Python on the server machine?** Windows releases include a ready-to-run binary: unzip
+> `TabulationApp-<VERSION>-windows-x64.zip` and double-click `TabulationApp.exe`. Its first run
+> prints the admin password in the console window — write it down, then change it at `/admin/`.
 
 ## 2. Judges — entering scores
 

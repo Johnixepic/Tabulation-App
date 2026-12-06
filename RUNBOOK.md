@@ -5,7 +5,8 @@ Read this before any deployment or incident response.
 
 **Server stack:** Django 5.1 + Channels served by **daphne** (ASGI — required for the live
 WebSocket board). Static files via WhiteNoise; media served by an explicit URL route.
-SQLite in WAL mode. Everything runs on port **8080**.
+SQLite in WAL mode. Everything runs on port **2105** (the app's fixed event port; override with
+`TABULATION_PORT` only if you must).
 
 ---
 
@@ -80,9 +81,9 @@ Then finish branding in the browser:
 
 From a tablet/phone on the same WiFi:
 
-1. Open `http://<SERVER-LAN-IP>:8080/login/` and log in as a judge → `/score/home/` renders.
+1. Open `http://<SERVER-LAN-IP>:2105/login/` and log in as a judge → `/score/home/` renders.
 2. Submit scores for one round → success message; resubmitting the same round updates, no duplicates.
-3. Open `http://<SERVER-LAN-IP>:8080/board/` from a second device → leaderboard appears and
+3. Open `http://<SERVER-LAN-IP>:2105/board/` from a second device → leaderboard appears and
    updates live (WebSocket; auto-falls back to 2.5 s polling if WS is blocked).
 4. Lock a round (admin dashboard) → judge gets "round is locked" on submit; unlock → scoring resumes.
 5. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
@@ -94,7 +95,7 @@ If devices can't connect at all, check the firewall first — see **Firewall —
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| Phone/tablet can't reach the app at all | ufw allows :8080 only from a *different* subnet (e.g. rule says `192.168.0.0/24`, server is on `192.168.1.x`) or no rule at all | `sudo bash scripts/firewall.sh setup` — detects stale rules and adds a covering one; see **Firewall — LAN Access** below |
+| Phone/tablet can't reach the app at all | ufw allows :2105 only from a *different* subnet (e.g. rule says `192.168.0.0/24`, server is on `192.168.1.x`) or no rule at all | `sudo bash scripts/firewall.sh setup` — detects stale rules, replaces them with a subnet-scoped covering one; see **Firewall — LAN Access** below |
 | WebSocket fails to connect | Firewall blocking ws:// | Board auto-falls back to HTTP polling; still works, slightly delayed |
 | "database is locked" errors | SQLite WAL not enabled or old sqlite3 version | Verify `sqlite_version >= 3.7`; check settings `init_command` |
 | Static files missing (CSS/JS unstyled) | `collectstatic` not run after a code change | `python manage.py collectstatic --noinput`, restart server |
@@ -106,10 +107,11 @@ If devices can't connect at all, check the firewall first — see **Firewall —
 
 ## Firewall — LAN Access (one-time setup on Linux servers)
 
-Judges' phones/tablets must reach the server on :8080. With an active firewall (**ufw** on
-Arch/CachyOS, Debian/Ubuntu) inbound :8080 can be silently dropped — including when a rule for
-8080 *exists* but only covers a **different subnet** than the server's current one (classic after
-moving networks: allowed from `192.168.0.0/24`, server now on `192.168.1.x`).
+Judges' phones/tablets must reach the server on **:2105** (the app's fixed event port). With an
+active firewall (**ufw** on Arch/CachyOS, Debian/Ubuntu) inbound :2105 can be silently dropped —
+including when a rule for 2105 *exists* but only covers a **different subnet** than the server's
+current one (classic after moving networks: allowed from `192.168.0.0/24`, server now on
+`192.168.1.x`).
 
 **One-time setup (per server):**
 
@@ -119,26 +121,40 @@ sudo bash scripts/setup-firewall-access.sh
 
 Installs `/usr/local/bin/tabulation-firewall` + a scoped sudoers entry granting your user
 passwordless access to exactly `setup | close | status`. From then on, `./TabulationApp.sh`
-opens :8080 automatically at every startup (and prints a hint if it can't).
+opens :2105 automatically at every startup (and prints a hint if it can't).
 
 **Commands** (`scripts/firewall.sh`; all but `check` need root):
 
 | Command | Effect |
 |---------|--------|
-| `sudo bash scripts/firewall.sh setup` | Idempotently allow inbound TCP 8080. Detects existing rules that don't cover this machine's IP and adds a covering any-source rule. No-op when ufw is absent/inactive. `--dry-run` supported. |
-| `sudo bash scripts/firewall.sh close` | **Post-event lockdown** — deletes every allow rule for 8080. Reopen with `setup` (or just re-run the launcher). |
-| `sudo bash scripts/firewall.sh status` | Listener state + all :8080 rules + whether they actually cover this machine. |
+| `sudo bash scripts/firewall.sh setup` | Idempotently allow inbound TCP 2105 **from this machine's LAN subnet(s) only** (prefix length read from the live interfaces). Existing rules for the port that don't cover this machine are treated as stale and replaced. No-op when ufw is absent/inactive or a covering rule already exists. `--dry-run` supported. |
+| `sudo bash scripts/firewall.sh close` | **Post-event lockdown** — deletes every allow rule for 2105. Reopen with `setup` (or just re-run the launcher). |
+| `sudo bash scripts/firewall.sh status` | Listener state + all :2105 rules + whether they actually cover this machine. |
 | `bash scripts/firewall.sh check` | Unprivileged probe used by the launcher (`nofirewall` / `inactive` / `needs-root`). |
 
 Security notes:
 
-- `setup` allows 8080 from **any source**. Safe in practice: routers don't forward private
-  (RFC1918) ranges from the internet, so only LAN devices can reach the port anyway. For stricter
-  source restriction add a manual rule (`sudo ufw allow from <your-subnet>/24 to any port 8080 proto tcp`) — but re-check it after network changes, and use `close` for lockdown either way.
-- Tailscale/VPN clients come from `100.64.0.0/10`; the any-source rule keeps working, subnet-restricted rules will block them.
+- `setup` scopes the allow rule to the server's own subnet(s) (e.g. `192.168.1.0/24`) — tighter
+  than any-source, and it **self-heals**: because the launcher re-runs `setup` at every boot, a
+  network change (new DHCP subnet) is fixed automatically instead of leaving a stale rule behind.
+- Multi-subnet venues or Tailscale/VPN clients (`100.64.0.0/10`): widen deliberately with
+  `TABULATION_FIREWALL_CIDR=<net/bits>` — e.g.
+  `sudo TABULATION_FIREWALL_CIDR=10.0.0.0/8 bash scripts/firewall.sh setup`. The override is
+  sticky: re-running plain `setup` afterwards keeps whatever rule already covers the host, so
+  remove it first (`close`, then re-setup with the override) to change scope.
+- Logic is covered by a stubbed test harness — no root needed: `bash scripts/tests/firewall_test.sh`.
 - **Windows servers:** the launchers don't manage Windows Firewall. One-time, from an *elevated*
-  PowerShell: `New-NetFirewallRule -DisplayName "Tabulation App" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow`
+  PowerShell (scoped to the local subnet — tight):
+  `New-NetFirewallRule -DisplayName "Tabulation App" -Direction Inbound -Protocol TCP -LocalPort 2105 -RemoteAddress LocalSubnet -Action Allow`
   (post-event: `Remove-NetFirewallRule -DisplayName "Tabulation App"`).
+
+**Migrating an install from the old port 8080** (rules added while debugging): remove the legacy
+allows once, then let the new setup take over —
+
+```bash
+TABULATION_PORT=8080 sudo bash scripts/firewall.sh close   # deletes every :8080 allow rule
+sudo bash scripts/firewall.sh setup                        # opens :2105, subnet-scoped
+```
 
 ---
 
@@ -186,10 +202,26 @@ machine and run `setup.bat` / `setup.sh` — they detect `vendor/` and install w
 zero network calls. The bundle snapshots **git HEAD**, so commit (or tag) before bundling a
 release. On Windows, the target machine's Python minor version must match the bundle's.
 
+**Windows binary (appliance build — no Python on the venue machine):**
+
+```bash
+bash scripts/build-windows-binary.sh   # local smoke build; real releases build in CI
+```
+
+Every release also builds `TabulationApp-<VERSION>-windows-x64.zip` on a windows-latest runner
+(PyInstaller one-dir: `TabulationApp.exe` + `_internal/`), **smoke-runs the exe there** (first-run
+bootstrap + HTTP check) and attaches it to the GitHub Release. A Windows exe cannot be cross-built
+from Linux, so CI is the only place the real artifact is produced — the local build validates the
+same spec/entry script on Linux first. Double-clicking the exe mirrors `setup.sh`: `.env` with a
+random key, migrations, collectstatic, `admin` account with a random password printed to the
+console (also in `.env` as `ADMIN_INITIAL_PASSWORD`). Data lives next to the exe (or
+`%LOCALAPPDATA%\TabulationApp` if that's read-only). See README.md → "Windows binary".
+
 **Cutting a release:** bump `VERSION`, commit, `git tag vX.Y.Z && git push && git push --tags`.
-The Release workflow re-runs the test suite, verifies the tag matches `VERSION`, and publishes a
-GitHub Release (source zipball attached automatically — that's the install path for machines
-without git). The version is shown in the admin dashboard footer.
+The Release workflow re-runs the test suite, builds + smoke-runs the Windows binary, verifies the
+tag matches `VERSION`, and publishes a GitHub Release: source zipball attached automatically (the
+install path for machines without git) plus the Windows binary zip. The version is shown in the
+admin dashboard footer.
 
 ---
 
@@ -197,12 +229,12 @@ without git). The version is shown in the admin dashboard footer.
 
 **Quick start (one-shot launcher):** for interactive use just run the bundled script — it runs
 the idempotent setup (venv, deps, `.env`, migrations, static files, admin account) via
-`setup.bat`/`setup.sh`, then starts daphne on 8080:
+`setup.bat`/`setup.sh`, then starts daphne on 2105:
 
 * Windows: double-click `TabulationApp.bat`
 * Linux / macOS: `./TabulationApp.sh`
 
-Both refuse to start if port 8080 is already taken. Use the manual procedure below (or NSSM/systemd)
+Both refuse to start if port 2105 is already taken. Use the manual procedure below (or NSSM/systemd)
 when you need a service that survives reboots or runs unattended.
 
 **Always start with daphne, not `runserver`** — `runserver` cannot serve WebSockets reliably
@@ -212,13 +244,13 @@ under Channels 4.
 # On the server:
 cd "C:\Path\To\Tabulation App"
 .venv\Scripts\activate.ps1
-python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
+python -m daphne -b 0.0.0.0 -p 2105 config.asgi:application
 ```
 
 ### Windows service (NSSM) — for unattended boot
 
 ```powershell
-nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m daphne -b 0.0.0.0 -p 8080 config.asgi:application"
+nssm install TabulationApp "C:\Path\To\.venv\Scripts\python.exe" "-m daphne -b 0.0.0.0 -p 2105 config.asgi:application"
 nssm start TabulationApp
 ```
 
@@ -234,7 +266,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=/path/to/Tabulation App
-ExecStart=/path/to/Tabulation\ App/.venv/bin/python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
+ExecStart=/path/to/Tabulation\ App/.venv/bin/python -m daphne -b 0.0.0.0 -p 2105 config.asgi:application
 User=www-data
 Restart=always
 
@@ -356,7 +388,7 @@ Candidates, rounds, and judge accounts are kept; only Score rows are deleted.
 1. Check the connection indicator on the board page. WebSocket is primary; the client
    auto-falls back to HTTP polling (`/board/data/`) after a 3 s timeout, so scores still
    appear even when WS is blocked — just up to ~2.5 s stale.
-2. If nothing updates at all: check daphne is running and no firewall blocks port 8080.
+2. If nothing updates at all: check daphne is running and no firewall blocks port 2105.
 3. Board snapshot is sent on connect, so a freshly-opened board always shows current state.
 
 ### Brand changes not reflecting

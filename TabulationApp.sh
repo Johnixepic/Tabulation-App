@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # TabulationApp.sh — one-shot launcher for Linux (and macOS dev).
 # Runs setup.sh (idempotent install: venv, deps, .env, migrations, static files,
-# admin account), ensures the LAN firewall allows :8080, then serves via daphne
-# (ASGI — required for the live WebSocket board) on :8080.
+# admin account), ensures the LAN firewall allows :2105 (scoped to this machine's
+# subnet), then serves via daphne (ASGI — required for the live WebSocket board)
+# on :2105. Override with TABULATION_PORT=<port> if ever needed.
 # To update an existing install: git pull + bash update.sh (see RUNBOOK.md).
 # For unattended boot use systemd instead (RUNBOOK.md). Stop with Ctrl+C.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PORT=8080
+PORT="${TABULATION_PORT:-2105}"
 PY=".venv/bin/python"
 
 # --- 1. Setup (idempotent: venv, deps, .env, migrations, static files, admin) ----
