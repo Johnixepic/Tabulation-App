@@ -25,7 +25,7 @@ remain — see `MISSING_FEATURES.md`.
 |------|-------|
 | Framework | Django 5.1 + Channels |
 | Database | SQLite (WAL mode, busy_timeout=5000) |
-| Port | 8080 |
+| Port | **2105** (fixed event port; `TABULATION_PORT` override only if unavoidable) |
 | Python | 3.10+ |
 | OS target | Windows (primary), Linux/Arch (fallback) |
 | No Docker | Deliberate decision |
@@ -64,6 +64,10 @@ Tabulation App/
 │   ├── __init__.py
 │   ├── branding_mcp.py     # MCP tools: get_settings, set_pageant, set_palette, update_logo
 │   └── run.py
+├── packaging/
+│   └── windows/
+│       ├── entry.py        # frozen-binary bootstrap (mirrors setup.sh) + daphne serve
+│       └── TabulationApp.spec  # PyInstaller one-dir spec (also smoke-built on Linux)
 ├── .scratch/tabulation-app/  # Research & issue tracker (markdown)
 │   ├── map.md              # Wayfinding map — decisions and architecture notes
 │   ├── issues/             # Per-ticket research files (01–18)
@@ -76,8 +80,9 @@ Tabulation App/
 ├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
-├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers) + make-bundle.sh (offline install zips)
-├── .github/workflows/      # ci.yml (test suite on push/PR) + release.yml (tag-gated: tests → VERSION check → GitHub Release)
+├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers) + make-bundle.sh (offline install zips) + build-windows-binary.sh (PyInstaller one-dir zip; CI builds the real Windows artifact)
+│   └── tests/firewall_test.sh  # stubbed-ufw harness for firewall.sh (no root needed)
+├── .github/workflows/      # ci.yml (test suite + firewall harness on push/PR) + release.yml (tag-gated: tests → windows-binary build+smoke-run → VERSION check → GitHub Release with binary asset)
 ├── VERSION                 # single source of truth for the release version; shown in admin dashboard footer
 ├── setup.sh / setup.bat    # Idempotent one-shot installer: venv → deps (stamp-skipped) → .env → migrate → collectstatic → admin account
 ├── update.sh / update.bat  # Updater: git pull --ff-only → setup → restart NSSM/systemd service (or launcher-restart hint)
@@ -155,10 +160,10 @@ python -m venv .venv && .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver 0.0.0.0:8080
+python manage.py runserver 0.0.0.0:2105
 ```
 
-Or use the one-shot launchers (full idempotent setup → daphne on 8080):
+Or use the one-shot launchers (full idempotent setup → daphne on 2105):
 `./TabulationApp.sh` (Linux/macOS) or `TabulationApp.bat` (Windows). See RUNBOOK.md.
 
 ### Production (.env on server)
@@ -199,7 +204,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Admin-editable event name | P1 | Done — Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
-| Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP 8080, **detects stale-subnet rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap) and adds a covering rule; `close` deletes all :8080 allow rules after the event. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Coverage/CIDR logic unit-tested against stubbed ufw output; live root run pending. Windows: manual rule documented in RUNBOOK.md |
+| Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap — self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows: manual rule documented in RUNBOOK.md |
 | One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
 | Release + offline bundle | P1 | Done — `VERSION` file (single source of truth) + `app_version` template tag shown in admin dashboard footer; `scripts/make-bundle.sh` builds zero-internet zips (`linux` / `win64 [pyver]` cross-target, wheels vendored; setup detects `vendor/` → `--no-index` install); CI runs the suite on push/PR; Release workflow gates `v*` tags: tests → tag==VERSION → GitHub Release (source zipball = git-less install). Both bundle targets live-built OK |
 
@@ -215,7 +220,8 @@ Key decisions:
 - **WebSocket for live board** — Channels + InMemoryChannelLayer; plain HTTP for score writes.
 - **SQLite with WAL** — not NFS/SMB; busy_timeout=5000ms for concurrency safety.
 - **No Docker** — user decision; deploy via NSSM (Windows) or systemd (Linux).
-- **Port 8080 via daphne** — ASGI (HTTP + WebSocket) in one process; runserver only for dev.
+- **Port 2105 via daphne** — ASGI (HTTP + WebSocket) in one process; runserver only for dev. Fixed
+  event port, known to all staff/docs; `TABULATION_PORT` env override exists but should stay unused.
 - **Per-user appearance settings** (`User.theme` + `User.text_size`) — applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
   validation in `user_settings`: one bad field changes nothing.
@@ -240,6 +246,16 @@ Key decisions:
   **10 curated themes total** — `User.theme` slug doubles as the CSS hook (`body.theme-<slug>` blocks
   in style.css; Midnight is the dark one). The `body_classes` tag emits the class for every non-default
   theme, so each user's pick overrides the brand palette per account. Inter bundled locally (`fonts/`) — no CDNs.
+- **Windows ships as a PyInstaller binary, not just source** — one-dir build (`TabulationApp.exe` +
+  `_internal/`), built on windows-latest in CI (a Windows exe can't be cross-built from Linux) and
+  smoke-run there before attaching to the release; the identical spec is smoke-built locally on Linux
+  to validate `packaging/windows/entry.py`. Frozen mode: entry.py exports `TABULATION_APP_DIR`
+  (writable: `.env`, db, staticfiles/, media/ — next to the exe, `%LOCALAPPDATA%` fallback) and
+  `TABULATION_BUNDLE_DIR` (read-only templates/static/VERSION); settings.py honours both only when set.
+  Bootstrap mirrors setup.sh (random-key `.env`, migrate, collectstatic, `admin` with a **random**
+  password printed to console + saved as `ADMIN_INITIAL_PASSWORD`). `AUTOBAHN_USE_NVX=0` is forced in
+  entry.py — autobahn's bundled C accelerator reads `.c` sources at import time and end-user machines
+  must never compile at runtime; the pure-Python codecs are plenty for LAN board traffic.
 
 ---
 

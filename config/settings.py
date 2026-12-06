@@ -4,7 +4,15 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+
+# Frozen-app path overrides — set by packaging/windows/entry.py before django.setup().
+# In a PyInstaller build the code tree lives read-only in sys._MEIPASS while user data
+# (.env, db.sqlite3, staticfiles/, media/) must stay writable next to the exe. Plain dev
+# runs leave both vars unset and everything resolves under BASE_DIR as before.
+APP_DIR = Path(os.environ.get("TABULATION_APP_DIR") or BASE_DIR)
+BUNDLE_DIR = Path(os.environ.get("TABULATION_BUNDLE_DIR") or BASE_DIR)
+
+load_dotenv(APP_DIR / ".env")
 
 
 # SECURITY WARNING: keep the secret key secret in production.
@@ -55,7 +63,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "tabapp" / "templates"],
+        "DIRS": [BUNDLE_DIR / "tabapp" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -75,7 +83,7 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": APP_DIR / "db.sqlite3",
         "OPTIONS": {
             # Singular `init_command` is Django's supported hook (semicolon-separated SQL,
         # executed via cursor.execute() after connect). Plural `init_commands` is not a
@@ -113,11 +121,11 @@ USE_TZ = True
 
 # Static + media (logos etc.)
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "tabapp" / "static"]
+STATIC_ROOT = APP_DIR / "staticfiles"
+STATICFILES_DIRS = [BUNDLE_DIR / "tabapp" / "static"]
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = APP_DIR / "media"
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -67,7 +67,7 @@ Tabulation App v$VERSION — offline install bundle ($TARGET)
      bash scripts/make-bundle.sh linux 3.12 (Linux, targeted Python)
      bash scripts/make-bundle.sh win64 3.12 (Windows x64, targeted Python)
 3. Start the server: TabulationApp.bat (Windows) / ./TabulationApp.sh
-4. Judges connect to http://<this-machine-ip>:8080/
+4. Judges connect to http://<this-machine-ip>:2105/
 
 To update later from a git clone, use update.bat / update.sh instead.
 EOF

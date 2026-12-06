@@ -2,13 +2,15 @@
 rem TabulationApp.bat — one-shot launcher for Windows.
 rem Runs setup.bat (idempotent install: venv, deps, .env, migrations, static
 rem files, admin account), then serves via daphne (ASGI — required for the
-rem live WebSocket board) on :8080. To update an existing install run
+rem live WebSocket board) on :2105. Override with TABULATION_PORT if needed.
+rem To update an existing install run
 rem update.bat (see RUNBOOK.md). For unattended boot use NSSM instead.
 rem Close this window to stop.
 setlocal EnableExtensions
 cd /d "%~dp0"
 title Tabulation App
-set "PORT=8080"
+set "PORT=%TABULATION_PORT%"
+if not defined PORT set "PORT=2105"
 set "PY=.venv\Scripts\python.exe"
 
 rem --- 1. Setup (idempotent: venv, deps, .env, migrations, statics, admin) ----

@@ -47,33 +47,51 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver 0.0.0.0:8080
+python manage.py runserver 0.0.0.0:2105
 ```
 
-Open `http://localhost:8080/` (or `http://<your-LAN-IP>:8080/` from another device).
+Open `http://localhost:2105/` (or `http://<your-LAN-IP>:2105/` from another device).
 
 For production use daphne instead of runserver:
 
 ```bash
-python -m daphne -b 0.0.0.0 -p 8080 config.asgi:application
+python -m daphne -b 0.0.0.0 -p 2105 config.asgi:application
 ```
 
 ## One-shot launchers
 
-Easiest way to start everything (venv bootstrap if missing → migrate → collectstatic → daphne on 8080):
+Easiest way to start everything (venv bootstrap if missing → migrate → collectstatic → daphne on 2105):
 
 * Windows: double-click `TabulationApp.bat`
 * Linux / macOS: `./TabulationApp.sh`
 
-Both refuse to start if port 8080 is already taken. Stop the app with Ctrl+C (or close the window).
+Both refuse to start if port 2105 is already taken. Stop the app with Ctrl+C (or close the window).
 For unattended boot use NSSM (Windows) or systemd (Linux) — see `RUNBOOK.md`.
+
+## Windows binary (no Python install needed)
+
+Every GitHub Release also ships **`TabulationApp-<VERSION>-windows-x64.zip`** — a self-contained
+appliance build (PyInstaller, one-dir). Unzip anywhere on a Windows 10/11 x64 machine and
+double-click `TabulationApp.exe`:
+
+* First run creates `.env` (random secret key), migrates the database, collects static files and
+  creates the `admin` account — **the random password is printed in the console window** (also
+  saved as `ADMIN_INITIAL_PASSWORD` in `.env`). Change it at `/admin/` before show day.
+* User data (`.env`, `db.sqlite3`, `staticfiles/`, `media/`) lives next to the exe; if that folder
+  is read-only it falls back to `%LOCALAPPDATA%\TabulationApp`.
+* Serves HTTP + WebSocket on port **2105**; stop with Ctrl+C or by closing the window.
+* Firewall: allow TCP 2105 for your LAN subnet once (Windows Defender Firewall → inbound rule),
+  see `RUNBOOK.md` — the binary does not touch firewall rules itself.
+
+The zip is built and smoke-run on a real Windows runner during every release (see
+`.github/workflows/release.yml`); local rebuilds: `bash scripts/build-windows-binary.sh`.
 
 ## Test accounts (setup only)
 During initial setup the app ships with `admin` / `admin123` and `judgeone` / `judge123`.
 Change these passwords before show day via Django admin → Users.
 
 ## Auto-start on boot
-* Windows: wrap `daphne -b 0.0.0.0 -p 8080 config.asgi:application` in an NSSM service
+* Windows: wrap `daphne -b 0.0.0.0 -p 2105 config.asgi:application` in an NSSM service
   pointing at your venv Python.
 * Linux (Arch): a small systemd unit running the same command — see `RUNBOOK.md`.
 
