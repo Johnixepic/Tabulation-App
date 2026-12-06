@@ -42,9 +42,15 @@ if [[ "$TARGET" == "win64" ]]; then
   "$PY" -m pip download -r requirements.txt -d "$STAGE/vendor" \
     --platform win_amd64 --only-binary=:all: --python-version "$PYVER" >/dev/null
 else
-  "$PY" -m pip download -r requirements.txt -d "$STAGE/vendor" >/dev/null
+  # Native target: wheels must match the interpreter setup.sh will build the
+  # venv from ON THE TARGET (system python3) — not this repo's .venv, whose
+  # version may differ. Override with an explicit minor version if needed:
+  #   bash scripts/make-bundle.sh linux 3.12
+  PYVER="${PYVER:-$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')}"
+  "$PY" -m pip download -r requirements.txt -d "$STAGE/vendor" \
+    --only-binary=:all: --python-version "$PYVER" >/dev/null
 fi
-echo "   $(ls "$STAGE/vendor" | wc -l) wheels vendored."
+echo "   $(ls "$STAGE/vendor" | wc -l) wheels vendored (Python $PYVER)."
 
 # --- 3. Install note shipped inside the bundle --------------------------------------
 cat > "$STAGE/INSTALL-BUNDLE.txt" <<EOF
@@ -55,9 +61,11 @@ Tabulation App v$VERSION — offline install bundle ($TARGET)
 2. Run the installer — it installs everything from vendor/ with NO internet:
      Windows:    double-click setup.bat
      Linux/macOS: bash setup.sh
-   If setup reports a wheel/platform mismatch on Windows, the bundle was built
-   for a different Python version — rebuild with:
-     bash scripts/make-bundle.sh win64 <your-python-minor-version>
+   If setup reports a wheel/platform mismatch, the bundle was built for a
+   different Python version than the target's — rebuild matching it:
+     bash scripts/make-bundle.sh            (Linux, uses local python3)
+     bash scripts/make-bundle.sh linux 3.12 (Linux, targeted Python)
+     bash scripts/make-bundle.sh win64 3.12 (Windows x64, targeted Python)
 3. Start the server: TabulationApp.bat (Windows) / ./TabulationApp.sh
 4. Judges connect to http://<this-machine-ip>:8080/
 
