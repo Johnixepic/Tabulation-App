@@ -22,7 +22,8 @@ For server operations, see `RUNBOOK.md`.
 1. Open **Score Entry** and pick a round. Finalized (locked) rounds are not offered. If the admin
    wrote a **description** for the round, it appears on both the card and the round page — read it
    before scoring.
-2. Enter a score for every candidate. The round's maximum score is shown on the round page.
+2. Enter a score for every candidate. The round's **score range** (min–max) is shown on the round
+   page and in the column header; scores outside it are rejected.
 3. Tap **Submit**. You get a confirmation; your entries are kept, so you can leave and come back
    without losing anything.
 4. Re-submitting a candidate simply **overwrites** your earlier score — there is no duplicate.
@@ -33,8 +34,8 @@ For server operations, see `RUNBOOK.md`.
 | Task | Where |
 |------|-------|
 | Overview of judges / rounds / candidates | Dashboard (`/manage/dashboard/`) |
-| Add, edit, describe (judge guidance), set the **Stage** (Prelims/Finals), or **finalize** scoring rounds | Rounds (`/manage/rounds/`) |
-| Manage the candidate roster (numbers must be unique) | Candidates (`/manage/candidates/`) |
+| Add, edit, describe (judge guidance), set the **score range** (min/max) and **Stage** (Prelims/Finals), or **finalize** scoring rounds — order is suggested automatically | Rounds (`/manage/rounds/`) |
+| Manage the candidate roster (numbers must be unique; the next free number is suggested for you) | Candidates (`/manage/candidates/`) |
 | Manage judge accounts and identities | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
@@ -107,6 +108,8 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 - A candidate's grand total = the **sum of that stage's round averages** — Prelims board totals all
   Stage 1 rounds; the Finalists board sums Stage 2 rounds plus the configured carryover from Stage 1.
 - Ranking is by grand total, descending; ties break by candidate number (lower wins).
+- Rounds can carry a **minimum score** (default 0 = off): judges physically cannot enter a value
+  below it — it is an input floor only and never changes the ranking math.
 - The board updates live over WebSockets the moment any score is submitted.
 
 ## 4. Personal settings (every account)

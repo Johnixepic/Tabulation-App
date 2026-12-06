@@ -283,7 +283,14 @@ class ScoreSubmitTests(TestCase):
             with self.subTest(value=bad):
                 resp = post_json(self.client, self.url, self.payload(value=bad))
                 self.assertEqual(resp.status_code, 400)
-                self.assertEqual(resp.json()["error"], "out of range")
+                self.assertIn("out of range", resp.json()["error"])
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_non_numeric_value_is_400_not_500(self):
+        self.client.force_login(self.judge_user)
+        resp = post_json(self.client, self.url, self.payload(value="abc"))
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "invalid score value")
         self.assertEqual(Score.objects.count(), 0)
 
     def test_boundary_values_are_accepted(self):
@@ -292,3 +299,55 @@ class ScoreSubmitTests(TestCase):
             with self.subTest(value=good):
                 resp = post_json(self.client, self.url, self.payload(value=good))
                 self.assertEqual(resp.status_code, 200)
+
+
+class MinScoreTests(TestCase):
+    """Round.min_score is an input floor: below it a submit is rejected."""
+
+    def setUp(self):
+        self.rnd = make_round(name="Interview", max_score=30, min_score=5)
+        self.cand = make_candidate(number=1, name="Alice")
+        self.judge_user = make_user(username="jane")
+        make_judge(name="Jane", email="jane@event.local", user=self.judge_user)
+        self.url = reverse("tabapp:score_submit")
+
+    def payload(self, value):
+        return {"round": self.rnd.pk, "candidate": self.cand.pk, "value": value}
+
+    def submit(self, value):
+        self.client.force_login(self.judge_user)
+        return post_json(self.client, self.url, self.payload(value))
+
+    def test_below_min_is_rejected(self):
+        for bad in (4.999, 0, -3):
+            with self.subTest(value=bad):
+                resp = self.submit(bad)
+                self.assertEqual(resp.status_code, 400)
+                self.assertIn("out of range", resp.json()["error"])
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_at_min_is_accepted(self):
+        resp = self.submit(5)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(str(Score.objects.get().value), "5.000")
+
+    def test_between_min_and_max_is_accepted(self):
+        self.assertEqual(self.submit(17.5).status_code, 200)
+
+    def test_above_max_still_rejected(self):
+        resp = self.submit(31)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("out of range", resp.json()["error"])
+
+    def test_error_message_carries_the_bounds(self):
+        resp = self.submit(1)
+        self.assertEqual(resp.json()["error"], "out of range (5–30)")
+
+    def test_default_zero_min_changes_nothing(self):
+        plain = make_round(name="Talent", max_score=10)  # min_score defaults to 0
+        self.client.force_login(self.judge_user)
+        resp = post_json(
+            self.client, self.url,
+            {"round": plain.pk, "candidate": self.cand.pk, "value": 0},
+        )
+        self.assertEqual(resp.status_code, 200)

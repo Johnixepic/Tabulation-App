@@ -112,7 +112,7 @@ function showAddModal() {
   document.getElementById('modal-title').textContent = 'Add Candidate';
   document.getElementById('candidate-id').value = '';
   document.getElementById('candidate-name').value = '';
-  document.getElementById('candidate-number').value = '{{ candidates.last.number|add:1|default:1 }}';
+  document.getElementById('candidate-number').value = '{{ next_number }}';
   document.getElementById('candidate-email').value = '';
   document.getElementById('candidate-active').value = 'true';
 }

@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (252 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (271 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -176,7 +176,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0 | Two-stage competition (Prelims → Finals) | P0 | Done — opt-in via `Brand.two_stage_enabled` (default off: single stage, every round on one board); when on, `Round.stage` splits rounds; top N (`Brand.finalist_count`, default 3) advance via "Advance Finalists"; `Brand.carryover_percent` folds Stage 1 totals into finals ranking; Stage 2 scoring restricted to the announced cast; `/board/?mode=final` = Finalists board, `/results/` announces the winner; tested (`test_two_stage.py`) |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
-| — | Django test suite | P1 | Done — 252 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Django test suite | P1 | Done — 271 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Responsive design (phone/tablet/desktop) | P2 | Done — ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
 | — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
 | — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
@@ -188,6 +188,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Event archive (snapshot) | P2 | Done (`archive_event` command): read-only JSON + CSV snapshot incl. final leaderboard; tested |
 | — | Judge standings isolation | P1 | Done — judge UI has no board links; `/board/`, `/results/`, `/board/data/` and the WS group block authenticated judges even when `board_public` is on (`_standings_open_to` in views.py); tested |
 | — | Round descriptions for judges | P1 | Done — `Round.description` (migration 0005), editable in admin Rounds modal, shown on judge score-home cards and round page; tested |
+| — | Minimum score per round | P2 | Done — `Round.min_score` (migration 0009, default 0 = off); input floor enforced in `score_submit` (`min ≤ value ≤ max`, non-numeric → `"invalid score value"`), admin Rounds modal field with min ≤ max guard, shown on judge screens; ranking math untouched; tested (`MinScoreTests`) |
+| — | Auto-incrementing numbers/orders | P2 | Done — admin add-modals pre-fill the next candidate number / round order via server-computed `next_number`/`next_order` (max + 1); fixes broken template defaults that always showed 1; tested |
 | — | Board shows candidate # + name | P2 | Done — board.js renders number/name columns (HTML-escaped); header cols added in board.html |
 | — | Admin-editable event name | P1 | Done — Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |

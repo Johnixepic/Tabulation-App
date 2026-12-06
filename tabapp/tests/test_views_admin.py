@@ -310,6 +310,23 @@ class AdminCandidatesTests(TestCase):
         self.assertEqual(resp.status_code, 403)
         self.assertTrue(Candidate.objects.filter(pk=cand.pk).exists())
 
+    def test_next_number_context_is_max_plus_one(self):
+        make_candidate(number=1, name="Alex")
+        make_candidate(number=7, name="Zed")  # max is not the last-inserted row
+        resp = staff_client().get(self.url)
+        self.assertEqual(resp.context["next_number"], 8)
+
+    def test_next_number_starts_at_one_when_empty(self):
+        resp = staff_client().get(self.url)
+        self.assertEqual(resp.context["next_number"], 1)
+
+    def test_add_modal_prefills_next_number(self):
+        make_candidate(number=5)
+        resp = staff_client().get(self.url)
+        self.assertContains(
+            resp, "document.getElementById('candidate-number').value = '6';"
+        )
+
 
 class AdminRoundsTests(TestCase):
     def setUp(self):
@@ -347,6 +364,81 @@ class AdminRoundsTests(TestCase):
         )
         rnd.refresh_from_db()
         self.assertFalse(rnd.judges.exists())
+
+    def test_create_round_stores_min_score(self):
+        client = staff_client()
+        client.post(
+            self.url,
+            {"name": "Interview", "max_score": 30, "min_score": 5, "order": 1},
+        )
+        rnd = Round.objects.get(name="Interview")
+        self.assertEqual(rnd.min_score, 5)
+
+    def test_update_round_changes_min_score(self):
+        rnd = make_round(name="Talent", max_score=10, min_score=0)
+        client = staff_client()
+        client.post(
+            self.url,
+            {"id": rnd.pk, "name": "Talent", "max_score": 10, "min_score": 3, "order": 1},
+        )
+        rnd.refresh_from_db()
+        self.assertEqual(rnd.min_score, 3)
+
+    def test_blank_min_score_defaults_to_zero(self):
+        client = staff_client()
+        client.post(
+            self.url,
+            {"name": "Talent", "max_score": 10, "min_score": "", "order": 1},
+        )
+        self.assertEqual(Round.objects.get(name="Talent").min_score, 0)
+
+    def test_min_above_max_rejected(self):
+        client = staff_client()
+        resp = client.post(
+            self.url,
+            {"name": "Talent", "max_score": 10, "min_score": 11, "order": 1},
+            follow=True,
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("cannot exceed max score", text)
+        self.assertFalse(Round.objects.filter(name="Talent").exists())
+
+    def test_non_numeric_scores_rejected(self):
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "Talent", "max_score": "ten", "order": 1}, follow=True
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("whole numbers", text)
+        self.assertEqual(Round.objects.count(), 0)
+
+    def test_missing_name_rejected(self):
+        client = staff_client()
+        resp = client.post(
+            self.url, {"name": "", "max_score": 10, "order": 1}, follow=True
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("name is required", text)
+        self.assertEqual(Round.objects.count(), 0)
+
+    def test_next_order_context_is_max_plus_one(self):
+        make_round(name="Talent", order=1)
+        make_round(name="Interview", order=3)
+        resp = staff_client().get(self.url)
+        self.assertEqual(resp.context["next_order"], 4)
+
+    def test_add_modal_prefills_next_order(self):
+        make_round(name="Talent", order=2)
+        resp = staff_client().get(self.url)
+        self.assertContains(
+            resp, "document.getElementById('round-order').value = '3';"
+        )
+
+    def test_rounds_json_includes_min_score(self):
+        rnd = make_round(name="Talent", max_score=10, min_score=2)
+        resp = staff_client().get(self.url)
+        entry = resp.context["rounds_json"][str(rnd.pk)]
+        self.assertEqual(entry["min_score"], 2)
 
 
 class ExportResetTests(TestCase):
