@@ -14,6 +14,10 @@ media/
 .env
 archives/
 
+# Release bundles / offline wheel caches (scripts/make-bundle.sh)
+dist/
+vendor/
+
 # Rust build artifacts (tabulation_rust track — not used for the 2026 event)
 tabulation_rust/target/
 

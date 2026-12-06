@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static tabapp_tags %}
 
 {% block navbar_actions %}
   <a class="btn btn-ghost" href="{% url 'tabapp:logout' %}">Logout</a>
@@ -67,5 +67,9 @@
       <a href="{% url 'tabapp:admin_settings' %}" class="btn btn-ghost">Settings</a>
     </div>
   </div>
+
+  <p class="muted" style="text-align:center; margin-top:1.5rem;">
+    Tabulation App v{% app_version %}
+  </p>
 </div>
 {% endblock %}

@@ -40,9 +40,16 @@ fi
 STAMP=".venv/.deps-stamp"
 REQ_HASH="$("$PY" -c 'import hashlib; print(hashlib.sha256(open("requirements.txt","rb").read()).hexdigest())')"
 if [[ ! -f "$STAMP" || "$(cat "$STAMP" 2>/dev/null)" != "$REQ_HASH" ]]; then
-  echo "== Installing dependencies =="
-  "$PY" -m pip install --upgrade pip >/dev/null
-  "$PY" -m pip install -r requirements.txt >/dev/null
+  if [[ -d vendor ]]; then
+    # Offline install bundle (scripts/make-bundle.sh): wheels are pre-downloaded.
+    echo "== Installing dependencies (offline bundle: vendor/) =="
+    "$PY" -m pip install --no-index --find-links vendor -r requirements.txt >/dev/null \
+      || { echo "ERROR: offline install failed — see messages above."; exit 1; }
+  else
+    echo "== Installing dependencies =="
+    "$PY" -m pip install --upgrade pip >/dev/null
+    "$PY" -m pip install -r requirements.txt >/dev/null
+  fi
   echo "$REQ_HASH" > "$STAMP"
 else
   echo "== Dependencies up to date =="

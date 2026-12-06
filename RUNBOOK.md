@@ -173,6 +173,24 @@ Notes:
   so re-runs are fast and work offline.
 - Windows batch files carry CRLF endings via `.gitattributes` — don't "fix" them to LF.
 
+**Offline install bundle (no internet on the venue machine):**
+
+```bash
+bash scripts/make-bundle.sh            # Linux bundle -> dist/TabulationApp-<VERSION>-linux.zip
+bash scripts/make-bundle.sh win64      # Windows x64 bundle (Python 3.12 wheels by default)
+bash scripts/make-bundle.sh win64 3.11 # ...targeting a different Python minor version
+```
+
+The zip contains the committed code plus pre-downloaded wheels in `vendor/`. Unzip on the target
+machine and run `setup.bat` / `setup.sh` — they detect `vendor/` and install with `--no-index`,
+zero network calls. The bundle snapshots **git HEAD**, so commit (or tag) before bundling a
+release. On Windows, the target machine's Python minor version must match the bundle's.
+
+**Cutting a release:** bump `VERSION`, commit, `git tag vX.Y.Z && git push && git push --tags`.
+The Release workflow re-runs the test suite, verifies the tag matches `VERSION`, and publishes a
+GitHub Release (source zipball attached automatically — that's the install path for machines
+without git). The version is shown in the admin dashboard footer.
+
 ---
 
 ## Startup Procedure

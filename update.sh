@@ -18,6 +18,8 @@ fi
 
 # --- 2. Pull latest code -----------------------------------------------------------
 echo "== Checking for updates =="
+read_version() { [[ -f VERSION ]] && tr -d '[:space:]' < VERSION || echo unknown; }
+VER_BEFORE="$(read_version)"
 BEFORE="$(git rev-parse HEAD)"
 if ! git pull --ff-only; then
   echo
@@ -27,11 +29,15 @@ if ! git pull --ff-only; then
   exit 1
 fi
 AFTER="$(git rev-parse HEAD)"
+VER_AFTER="$(read_version)"
 if [[ "$BEFORE" == "$AFTER" ]]; then
-  echo "== Already up to date =="
+  echo "== Already up to date (v$VER_AFTER) =="
 else
   echo "== Pulled new commits: =="
   git log --oneline "$BEFORE".."$AFTER" | sed 's/^/   /'
+  if [[ "$VER_BEFORE" != "$VER_AFTER" ]]; then
+    echo "   Version: v$VER_BEFORE -> v$VER_AFTER"
+  fi
 fi
 
 # --- 3. Apply: deps, migrations, static files, admin account ----------------------
