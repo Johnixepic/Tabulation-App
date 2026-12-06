@@ -1,0 +1,4 @@
+# Windows batch files must carry CRLF line endings — cmd.exe misparses
+# multi-line blocks and goto labels on LF-only files. Normalize on checkout.
+*.bat text eol=crlf
+*.cmd text eol=crlf

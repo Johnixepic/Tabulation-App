@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 # TabulationApp.sh — one-shot launcher for Linux (and macOS dev).
-# Bootstraps the venv if missing, ensures the LAN firewall allows :8080,
-# applies migrations + collectstatic, then serves via daphne (ASGI — required
-# for the live WebSocket board) on :8080.
-# For unattended boot use systemd instead (see RUNBOOK.md). Stop with Ctrl+C.
+# Runs setup.sh (idempotent install: venv, deps, .env, migrations, static files,
+# admin account), ensures the LAN firewall allows :8080, then serves via daphne
+# (ASGI — required for the live WebSocket board) on :8080.
+# To update an existing install: git pull + bash update.sh (see RUNBOOK.md).
+# For unattended boot use systemd instead (RUNBOOK.md). Stop with Ctrl+C.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 PORT=8080
 PY=".venv/bin/python"
 
-# --- 1. Python / venv bootstrap -------------------------------------------
-if [[ ! -x "$PY" ]]; then
-  echo "== First run: creating virtualenv =="
-  command -v python3 >/dev/null || { echo "ERROR: python3 not found (need 3.10+)"; exit 1; }
-  python3 -m venv .venv
-  "$PY" -m pip install --upgrade pip >/dev/null
-  "$PY" -m pip install -r requirements.txt
-fi
+# --- 1. Setup (idempotent: venv, deps, .env, migrations, static files, admin) ----
+# Delegates to setup.sh so install logic lives in exactly one place.
+TABULATION_SETUP_QUIET=1 bash setup.sh
 
 # --- 2. Port guard ----------------------------------------------------------
 if ss -ltn 2>/dev/null | grep -q ":$PORT " || netstat -ltn 2>/dev/null | grep -q ":$PORT "; then
@@ -46,13 +42,7 @@ if [[ -f scripts/firewall.sh ]]; then
   fi
 fi
 
-# --- 4. Database + static files (idempotent) --------------------------------
-echo "== Applying migrations =="
-"$PY" manage.py migrate --noinput
-echo "== Collecting static files =="
-"$PY" manage.py collectstatic --noinput >/dev/null
-
-# --- 5. Launch ----------------------------------------------------------------
+# --- 4. Launch ----------------------------------------------------------------
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 if [[ -z "$LAN_IP" ]]; then
   # Fallback for hosts where `hostname -I` is unavailable (busybox etc.).

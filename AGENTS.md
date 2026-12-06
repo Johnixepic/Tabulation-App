@@ -77,7 +77,9 @@ Tabulation App/
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
 ├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers)
-├── TabulationApp.sh        # One-shot launcher (Linux/macOS): venv → firewall → migrate → collectstatic → daphne
+├── setup.sh / setup.bat    # Idempotent one-shot installer: venv → deps (stamp-skipped) → .env → migrate → collectstatic → admin account
+├── update.sh / update.bat  # Updater: git pull --ff-only → setup → restart NSSM/systemd service (or launcher-restart hint)
+├── TabulationApp.sh        # One-shot launcher (Linux/macOS): setup → firewall → daphne
 ├── TabulationApp.bat       # One-shot launcher (Windows): same flow
 ├── manage.py               # Django management script
 ├── db.sqlite3              # SQLite database (gitignored)
@@ -154,7 +156,7 @@ python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8080
 ```
 
-Or use the one-shot launchers (venv bootstrap → migrate → collectstatic → daphne on 8080):
+Or use the one-shot launchers (full idempotent setup → daphne on 8080):
 `./TabulationApp.sh` (Linux/macOS) or `TabulationApp.bat` (Windows). See RUNBOOK.md.
 
 ### Production (.env on server)
@@ -196,6 +198,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
 | Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP 8080, **detects stale-subnet rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap) and adds a covering rule; `close` deletes all :8080 allow rules after the event. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Coverage/CIDR logic unit-tested against stubbed ufw output; live root run pending. Windows: manual rule documented in RUNBOOK.md |
+| One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
 
 ---
 
