@@ -83,16 +83,58 @@ From a tablet/phone on the same WiFi:
 4. Lock a round (admin dashboard) → judge gets "round is locked" on submit; unlock → scoring resumes.
 5. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
 
+If devices can't connect at all, check the firewall first — see **Firewall — LAN Access** below
+(one command fixes stale/miscovering ufw rules; `scripts/firewall.sh status` explains what's wrong).
+
 ### 6. Known failure modes to watch for
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
+| Phone/tablet can't reach the app at all | ufw allows :8080 only from a *different* subnet (e.g. rule says `192.168.0.0/24`, server is on `192.168.1.x`) or no rule at all | `sudo bash scripts/firewall.sh setup` — detects stale rules and adds a covering one; see **Firewall — LAN Access** below |
 | WebSocket fails to connect | Firewall blocking ws:// | Board auto-falls back to HTTP polling; still works, slightly delayed |
 | "database is locked" errors | SQLite WAL not enabled or old sqlite3 version | Verify `sqlite_version >= 3.7`; check settings `init_command` |
 | Static files missing (CSS/JS unstyled) | `collectstatic` not run after a code change | `python manage.py collectstatic --noinput`, restart server |
 | Judge gets **403** on submit | Round has judge assignments and this judge isn't one of them | Add the judge to that round in `/manage/rounds/`, or clear assignments (= all judges) |
 | Board shows nothing / "waiting" | No scores yet, or `board_public` off + viewer not logged in | Public board: enable Brand → board_public. Private board: viewers must log in |
 | Scores not appearing on board | Round is finalized (locked) | Unlock the round in the admin dashboard |
+
+---
+
+## Firewall — LAN Access (one-time setup on Linux servers)
+
+Judges' phones/tablets must reach the server on :8080. With an active firewall (**ufw** on
+Arch/CachyOS, Debian/Ubuntu) inbound :8080 can be silently dropped — including when a rule for
+8080 *exists* but only covers a **different subnet** than the server's current one (classic after
+moving networks: allowed from `192.168.0.0/24`, server now on `192.168.1.x`).
+
+**One-time setup (per server):**
+
+```bash
+sudo bash scripts/setup-firewall-access.sh
+```
+
+Installs `/usr/local/bin/tabulation-firewall` + a scoped sudoers entry granting your user
+passwordless access to exactly `setup | close | status`. From then on, `./TabulationApp.sh`
+opens :8080 automatically at every startup (and prints a hint if it can't).
+
+**Commands** (`scripts/firewall.sh`; all but `check` need root):
+
+| Command | Effect |
+|---------|--------|
+| `sudo bash scripts/firewall.sh setup` | Idempotently allow inbound TCP 8080. Detects existing rules that don't cover this machine's IP and adds a covering any-source rule. No-op when ufw is absent/inactive. `--dry-run` supported. |
+| `sudo bash scripts/firewall.sh close` | **Post-event lockdown** — deletes every allow rule for 8080. Reopen with `setup` (or just re-run the launcher). |
+| `sudo bash scripts/firewall.sh status` | Listener state + all :8080 rules + whether they actually cover this machine. |
+| `bash scripts/firewall.sh check` | Unprivileged probe used by the launcher (`nofirewall` / `inactive` / `needs-root`). |
+
+Security notes:
+
+- `setup` allows 8080 from **any source**. Safe in practice: routers don't forward private
+  (RFC1918) ranges from the internet, so only LAN devices can reach the port anyway. For stricter
+  source restriction add a manual rule (`sudo ufw allow from <your-subnet>/24 to any port 8080 proto tcp`) — but re-check it after network changes, and use `close` for lockdown either way.
+- Tailscale/VPN clients come from `100.64.0.0/10`; the any-source rule keeps working, subnet-restricted rules will block them.
+- **Windows servers:** the launchers don't manage Windows Firewall. One-time, from an *elevated*
+  PowerShell: `New-NetFirewallRule -DisplayName "Tabulation App" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow`
+  (post-event: `Remove-NetFirewallRule -DisplayName "Tabulation App"`).
 
 ---
 

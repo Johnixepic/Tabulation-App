@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # TabulationApp.sh — one-shot launcher for Linux (and macOS dev).
-# Bootstraps the venv if missing, applies migrations + collectstatic, then
-# serves via daphne (ASGI — required for the live WebSocket board) on :8080.
+# Bootstraps the venv if missing, ensures the LAN firewall allows :8080,
+# applies migrations + collectstatic, then serves via daphne (ASGI — required
+# for the live WebSocket board) on :8080.
 # For unattended boot use systemd instead (see RUNBOOK.md). Stop with Ctrl+C.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -26,13 +27,32 @@ if ss -ltn 2>/dev/null | grep -q ":$PORT " || netstat -ltn 2>/dev/null | grep -q
   exit 1
 fi
 
-# --- 3. Database + static files (idempotent) --------------------------------
+# --- 3. Firewall — make :$PORT reachable for judges on the LAN ----------------
+# Best-effort and never blocks startup. After the one-time
+#   sudo bash scripts/setup-firewall-access.sh
+# this runs passwordless via /usr/local/bin/tabulation-firewall; without it we
+# print the fix hint instead of prompting (prompts break unattended boots).
+if [[ -f scripts/firewall.sh ]]; then
+  FW_STATE="$(bash scripts/firewall.sh check 2>/dev/null || echo needs-root)"
+  if [[ $FW_STATE == "nofirewall" || $FW_STATE == "inactive" ]]; then
+    : # no active ufw firewall — nothing to manage, stay quiet
+  elif sudo -n tabulation-firewall setup; then
+    : # one-line confirmation already printed by the script
+  else
+    echo "NOTE: couldn't verify/adjust the firewall (needs root, one-time setup not done?)."
+    echo "      If judges can't reach this machine, run:"
+    echo "        sudo bash scripts/setup-firewall-access.sh   # one-time passwordless setup"
+    echo "      then re-run this launcher (or: sudo bash scripts/firewall.sh setup)."
+  fi
+fi
+
+# --- 4. Database + static files (idempotent) --------------------------------
 echo "== Applying migrations =="
 "$PY" manage.py migrate --noinput
 echo "== Collecting static files =="
 "$PY" manage.py collectstatic --noinput >/dev/null
 
-# --- 4. Launch ----------------------------------------------------------------
+# --- 5. Launch ----------------------------------------------------------------
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 if [[ -z "$LAN_IP" ]]; then
   # Fallback for hosts where `hostname -I` is unavailable (busybox etc.).

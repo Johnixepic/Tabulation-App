@@ -76,7 +76,8 @@ Tabulation App/
 ├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
-├── TabulationApp.sh        # One-shot launcher (Linux/macOS): venv → migrate → collectstatic → daphne
+├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers)
+├── TabulationApp.sh        # One-shot launcher (Linux/macOS): venv → firewall → migrate → collectstatic → daphne
 ├── TabulationApp.bat       # One-shot launcher (Windows): same flow
 ├── manage.py               # Django management script
 ├── db.sqlite3              # SQLite database (gitignored)
@@ -194,6 +195,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Admin-editable event name | P1 | Done — Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
+| Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP 8080, **detects stale-subnet rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap) and adds a covering rule; `close` deletes all :8080 allow rules after the event. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Coverage/CIDR logic unit-tested against stubbed ufw output; live root run pending. Windows: manual rule documented in RUNBOOK.md |
 
 ---
 
