@@ -12,15 +12,20 @@ git rev-parse --git-dir >nul 2>nul
 if errorlevel 1 goto :no_git
 
 echo == Checking for updates ==
+set "VER_BEFORE=unknown"
+if exist VERSION set /p VER_BEFORE=<VERSION
 for /f "delims=" %%a in ('git rev-parse HEAD') do set "BEFORE=%%a"
 git pull --ff-only
 if errorlevel 1 goto :pull_fail
 for /f "delims=" %%a in ('git rev-parse HEAD') do set "AFTER=%%a"
+set "VER_AFTER=unknown"
+if exist VERSION set /p VER_AFTER=<VERSION
 if "%BEFORE%"=="%AFTER%" (
-    echo == Already up to date ==
+    echo == Already up to date ^(v%VER_AFTER%^) ==
 ) else (
     echo == Pulled new commits: ==
     for /f "delims=" %%l in ('git log --oneline %BEFORE%..%AFTER%') do echo    %%l
+    if not "%VER_BEFORE%"=="%VER_AFTER%" echo    Version: v%VER_BEFORE% -^> v%VER_AFTER%
 )
 
 set "TABULATION_SETUP_QUIET=1"

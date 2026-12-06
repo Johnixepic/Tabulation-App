@@ -44,9 +44,14 @@ if not "%REQ_HASH%"=="%OLD_HASH%" goto :install_deps
 echo == Dependencies up to date ==
 goto :deps_done
 :install_deps
-echo == Installing dependencies ==
-"%PY%" -m pip install --upgrade pip >nul || goto :fail
-"%PY%" -m pip install -r requirements.txt >nul || goto :fail
+if exist vendor\ (
+    echo == Installing dependencies ^(offline bundle: vendor^) ==
+    "%PY%" -m pip install --no-index --find-links vendor -r requirements.txt >nul || goto :fail
+) else (
+    echo == Installing dependencies ==
+    "%PY%" -m pip install --upgrade pip >nul || goto :fail
+    "%PY%" -m pip install -r requirements.txt >nul || goto :fail
+)
 > "%STAMP%" echo %REQ_HASH%
 :deps_done
 

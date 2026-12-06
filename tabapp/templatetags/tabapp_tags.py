@@ -1,5 +1,7 @@
 """Template filters for the Local Tabulation app."""
+import functools
 import json
+from pathlib import Path
 
 from django import template
 from django.utils.safestring import mark_safe
@@ -7,6 +9,22 @@ from django.utils.safestring import mark_safe
 from tabapp.models import User
 
 register = template.Library()
+
+_VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
+
+
+@functools.lru_cache(maxsize=1)
+def _read_version() -> str:
+    try:
+        return _VERSION_FILE.read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
+@register.simple_tag
+def app_version() -> str:
+    """The release version from the repo-root VERSION file ('dev' if absent)."""
+    return _read_version()
 
 
 @register.filter

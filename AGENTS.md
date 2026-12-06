@@ -53,7 +53,7 @@ Tabulation App/
 │   ├── views.py            # All view functions + forms
 │   ├── templatetags/       # Custom template tags
 │   │   └── tabapp_tags.py
-│   ├── tests/              # Django test suite (271 tests: `python manage.py test tabapp`)
+│   ├── tests/              # Django test suite (272 tests: `python manage.py test tabapp`)
 │   ├── templates/          # base, board, login, score_home, score_round, user_settings, admin_*
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
@@ -76,7 +76,9 @@ Tabulation App/
 ├── CODEBASE_REVIEW.md      # Full audit log — bugs found and fixed this session
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
-├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers)
+├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers) + make-bundle.sh (offline install zips)
+├── .github/workflows/      # ci.yml (test suite on push/PR) + release.yml (tag-gated: tests → VERSION check → GitHub Release)
+├── VERSION                 # single source of truth for the release version; shown in admin dashboard footer
 ├── setup.sh / setup.bat    # Idempotent one-shot installer: venv → deps (stamp-skipped) → .env → migrate → collectstatic → admin account
 ├── update.sh / update.bat  # Updater: git pull --ff-only → setup → restart NSSM/systemd service (or launcher-restart hint)
 ├── TabulationApp.sh        # One-shot launcher (Linux/macOS): setup → firewall → daphne
@@ -179,7 +181,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | P0 | Two-stage competition (Prelims → Finals) | P0 | Done — opt-in via `Brand.two_stage_enabled` (default off: single stage, every round on one board); when on, `Round.stage` splits rounds; top N (`Brand.finalist_count`, default 3) advance via "Advance Finalists"; `Brand.carryover_percent` folds Stage 1 totals into finals ranking; Stage 2 scoring restricted to the announced cast; `/board/?mode=final` = Finalists board, `/results/` announces the winner; tested (`test_two_stage.py`) |
 | — | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | — | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
-| — | Django test suite | P1 | Done — 271 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
+| — | Django test suite | P1 | Done — 272 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | — | Responsive design (phone/tablet/desktop) | P2 | Done — ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
 | — | Empty-state board UI | P2 | Done — empty-state row in board.js render + results/activity empty states; tested |
 | — | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
@@ -199,6 +201,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
 | Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP 8080, **detects stale-subnet rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap) and adds a covering rule; `close` deletes all :8080 allow rules after the event. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Coverage/CIDR logic unit-tested against stubbed ufw output; live root run pending. Windows: manual rule documented in RUNBOOK.md |
 | One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
+| Release + offline bundle | P1 | Done — `VERSION` file (single source of truth) + `app_version` template tag shown in admin dashboard footer; `scripts/make-bundle.sh` builds zero-internet zips (`linux` / `win64 [pyver]` cross-target, wheels vendored; setup detects `vendor/` → `--no-index` install); CI runs the suite on push/PR; Release workflow gates `v*` tags: tests → tag==VERSION → GitHub Release (source zipball = git-less install). Both bundle targets live-built OK |
 
 ---
 

@@ -153,6 +153,16 @@ class AdminDashboardTests(TestCase):
         self.assertEqual(resp.context["candidate_count"], 1)
         self.assertEqual(resp.context["judge_count"], 1)
 
+    def test_footer_shows_release_version(self):
+        from pathlib import Path
+
+        from tabapp.templatetags.tabapp_tags import app_version
+
+        expected = (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
+        self.assertEqual(app_version(), expected)
+        resp = staff_client().get(reverse("tabapp:admin_dashboard"))
+        self.assertContains(resp, f"Tabulation App v{expected}")
+
 
 class AdminJudgesTests(TestCase):
     url = None
