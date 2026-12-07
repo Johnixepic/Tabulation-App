@@ -8,7 +8,9 @@ For server operations, see `RUNBOOK.md`.
 ## 1. Getting started
 
 1. Connect your phone/laptop to the **same network** as the event server (the LAN — no internet needed).
-2. Open `http://<SERVER-IP>:2105/` in any browser.
+2. Open `http://<SERVER-IP>:2105/` in any browser. Not sure of the server address? The operator can
+   point you to `http://<SERVER-IP>:2105/connect/` — it shows the login link big, with a
+   **Copy address** button and plain steps.
 3. Log in with the account you were given:
    - **Admins** land on the live **Scoreboard**.
    - **Judges** land on **Score Entry**.
@@ -133,7 +135,7 @@ overrides it per user. Changes take effect immediately after saving.
 
 | Symptom | Fix |
 |---------|-----|
-| Page won't load on a device | Check it's on the same Wi-Fi/LAN; ask the operator to confirm the server is up (`RUNBOOK.md` §Incident response). |
+| Page won't load on a device | Check it's on the same Wi-Fi/LAN (guest WiFi and mobile data don't count); use `http://` not `https://`; ask the operator to confirm the server is up and the firewall is open — Windows: double-click `scripts\windows\Firewall.bat`, Linux: `bash scripts/firewall.sh status` (`RUNBOOK.md` §Event Night). |
 | Login rejected | Confirm caps lock and exact username/password. Test accounts are case-sensitive lowercase. |
 | Score didn't appear on the board | Check the judge is assigned to that round (Judges page); refresh the board — it auto-updates over WebSocket but a manual reload clears odd states. |
 | Round won't accept scores | The round may be finalized, or your account isn't assigned to it. Ask an admin to check Rounds/Judges. |
@@ -144,6 +146,7 @@ overrides it per user. Changes take effect immediately after saving.
 
 | Page | URL | Who |
 |------|-----|-----|
+| Connection help (share with judges) | `/connect/` | everyone — shows the login link + copy button |
 | Login | `/login/` | everyone |
 | Score Entry | `/score/home/` | judges |
 | Round scoring | `/score/round/<id>/` | judges (assigned) |

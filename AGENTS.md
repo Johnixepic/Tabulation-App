@@ -81,7 +81,8 @@ Tabulation App/
 ├── docs/                   # ARCHITECTURE, API, DATABASE_SCHEMA, DEPLOYMENT, SETUP
 ├── requirements.txt        # Python dependencies
 ├── scripts/                # firewall.sh (LAN firewall helper) + setup-firewall-access.sh (one-time sudoers) + make-bundle.sh (offline install zips) + build-windows-binary.sh (PyInstaller one-dir zip; CI builds the real Windows artifact)
-│   └── tests/firewall_test.sh  # stubbed-ufw harness for firewall.sh (no root needed)
+│   ├── tests/firewall_test.sh  # stubbed-ufw harness for firewall.sh (no root needed)
+│   └── windows/            # Firewall.bat (self-elevating wrapper) + firewall.ps1 — LAN helper mirroring firewall.sh via LocalSubnet rules
 ├── .github/workflows/      # ci.yml (test suite + firewall harness on push/PR) + release.yml (tag-gated: tests → windows-binary build+smoke-run → VERSION check → GitHub Release with binary asset)
 ├── VERSION                 # single source of truth for the release version; shown in admin dashboard footer
 ├── setup.sh / setup.bat    # Idempotent one-shot installer: venv → deps (stamp-skipped) → .env → migrate → collectstatic → admin account
@@ -204,7 +205,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Admin-editable event name | P1 | Done — Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
-| Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap — self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows: manual rule documented in RUNBOOK.md |
+| Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap — self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows counterpart: `scripts/windows/{Firewall.bat,firewall.ps1}` (`setup`/`close`/`status`, LocalSubnet-scoped, self-elevating bat; real-hardware test pending) |
+| Device connection page + event-night docs | P1 | Done — `/connect/` (ungated: exposes only the server's own address, works even when `board_public` is off) shows the login URL as this request arrived + copy button (execCommand path for plain HTTP) + 3 steps + troubleshooting; RUNBOOK §Event Night checklist + Windows firewall table; MANUAL judge-connection blurbs; tested (`test_connect.py`) |
 | One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
 | Release + offline bundle | P1 | Done — `VERSION` file (single source of truth) + `app_version` template tag shown in admin dashboard footer; `scripts/make-bundle.sh` builds zero-internet zips (`linux` / `win64 [pyver]` cross-target, wheels vendored; setup detects `vendor/` → `--no-index` install); CI runs the suite on push/PR; Release workflow gates `v*` tags: tests → tag==VERSION → GitHub Release (source zipball = git-less install). Both bundle targets live-built OK |
 | Windows binary release | P1 | Done — PyInstaller one-dir build (`packaging/windows/{entry.py,TabulationApp.spec}`), built + **smoke-run on windows-latest** by the Release workflow and attached as `TabulationApp-<VERSION>-windows-x64.zip`; frozen-mode paths via `TABULATION_APP_DIR`/`TABULATION_BUNDLE_DIR`; first-run bootstrap mirrors setup.sh (random-password admin printed to console). v1.1.0 asset live; real-hardware Windows run still pending user test |
@@ -230,6 +232,13 @@ Key decisions:
   opens `/board/`, `/results/` and the WS feed to *anonymous* devices (event-night big screens);
   authenticated judges are always blocked (`_standings_open_to` in views.py, close code 4403 in
   consumers.py). Judge UI carries no board links at all.
+- **`/connect/` is deliberately ungated** — it exposes zero event data (only this server's own
+  address, taken from the arriving request's Host header), so any device can reach it even when
+  `board_public` is off; judges need the login URL regardless of the big-screen flag. QR codes
+  were considered and dropped: no outbound network in dev/CI to vet a library, and a hand-rolled
+  encoder can't be scanner-verified — a big tappable URL + copy button (execCommand path, since
+  LAN is plain HTTP) covers the same job. Windows firewall mirrors `firewall.sh` semantics via the
+  built-in `LocalSubnet` keyword (follows DHCP automatically; no stale-subnet trap to self-heal).
 - **Round descriptions** — optional admin-written guidance (`Round.description`) surfaced on both
   judge score-entry screens; edited through the Rounds modal (JSON round map avoids attribute escaping).
 - **Two-stage competition is opt-in** — `Brand.two_stage_enabled` (default **off**; most events run a

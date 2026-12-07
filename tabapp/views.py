@@ -227,6 +227,25 @@ def _board_mode(request):
     return "final" if request.GET.get("mode") == "final" else "prelim"
 
 
+def connect_page(request):
+    """Public "how do I connect?" page for judges and event screens.
+
+    Deliberately ungated: it reveals no standings or event data — only this
+    server's own address — so any device on the LAN can reach it, even when
+    ``board_public`` is off (judges need the login URL regardless of whether
+    the big screen is public). The address shown is the one this request
+    actually arrived on (Host header), which is exactly what a judge's
+    browser would use too.
+    """
+    brand = current_brand()
+    return render(
+        request, "connect.html",
+        {"brand": brand,
+         "login_url": request.build_absolute_uri(reverse("tabapp:login")),
+         "css_vars": serialize_palette(brand.palette)},
+    )
+
+
 def board_view(request):
     """Live board. Staff-only unless anonymous and the brand set it public.
 
