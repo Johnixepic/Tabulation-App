@@ -11,6 +11,7 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("settings/", views.user_settings, name="user_settings"),
     path("brand/", views.brand_json, name="brand_json"),
+    path("connect/", views.connect_page, name="connect"),
     path("board/", views.board_view, name="board"),
     path("board/data/", views.board_data, name="board_data"),
     path("board/advance-finalists/", views.advance_finalists, name="advance_finalists"),

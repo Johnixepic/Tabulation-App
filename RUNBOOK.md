@@ -88,8 +88,13 @@ From a tablet/phone on the same WiFi:
 4. Lock a round (admin dashboard) → judge gets "round is locked" on submit; unlock → scoring resumes.
 5. Test on **both** Chrome/Edge (Windows tablet) and Safari/Chrome (iPad).
 
-If devices can't connect at all, check the firewall first — see **Firewall — LAN Access** below
-(one command fixes stale/miscovering ufw rules; `scripts/firewall.sh status` explains what's wrong).
+6. Hand judges the connection page: open `http://<SERVER-LAN-IP>:2105/connect/` once on your own
+   phone — it shows the login URL big, a copy button, and 3 plain-language steps. Everyone else
+   can type that address themselves; the page works from any device even when the public board is off.
+
+If devices can't connect at all, check the firewall first — see **Firewall — LAN Access** below:
+Linux `scripts/firewall.sh status` explains what's wrong (one command fixes stale rules); Windows
+run `scripts\windows\Firewall.bat` (self-elevating; prints OPEN/CLOSED for :2105).
 
 ### 6. Known failure modes to watch for
 
@@ -105,7 +110,7 @@ If devices can't connect at all, check the firewall first — see **Firewall —
 
 ---
 
-## Firewall — LAN Access (one-time setup on Linux servers)
+## Firewall — LAN Access (one-time setup, per server OS)
 
 Judges' phones/tablets must reach the server on **:2105** (the app's fixed event port). With an
 active firewall (**ufw** on Arch/CachyOS, Debian/Ubuntu) inbound :2105 can be silently dropped —
@@ -143,10 +148,21 @@ Security notes:
   sticky: re-running plain `setup` afterwards keeps whatever rule already covers the host, so
   remove it first (`close`, then re-setup with the override) to change scope.
 - Logic is covered by a stubbed test harness — no root needed: `bash scripts/tests/firewall_test.sh`.
-- **Windows servers:** the launchers don't manage Windows Firewall. One-time, from an *elevated*
-  PowerShell (scoped to the local subnet — tight):
-  `New-NetFirewallRule -DisplayName "Tabulation App" -Direction Inbound -Protocol TCP -LocalPort 2105 -RemoteAddress LocalSubnet -Action Allow`
-  (post-event: `Remove-NetFirewallRule -DisplayName "Tabulation App"`).
+
+### Windows servers
+
+The launchers don't manage Windows Firewall; use the helper pair in `scripts\windows\`:
+
+| Action | How |
+|--------|-----|
+| Open :2105 to the LAN | Double-click `Firewall.bat`, or from an elevated PowerShell: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\firewall.ps1 setup` |
+| Check what's open | `Firewall.bat` (no args) — prints OPEN/CLOSED for :2105; works without elevation |
+| Post-event lockdown | `Firewall.bat close` — removes **every** inbound allow rule for the port |
+
+Semantics mirror `firewall.sh`: rules are scoped to Windows' built-in `LocalSubnet` keyword, so
+they follow DHCP changes automatically (no stale-subnet trap); `setup` is idempotent and rebuilds
+a rule that drifted; `close` is the post-event lockdown. `TABULATION_PORT` overrides the port in
+both scripts if you ever move off 2105.
 
 **Migrating an install from the old port 8080** (rules added while debugging): remove the legacy
 allows once, then let the new setup take over —
@@ -281,10 +297,36 @@ sudo systemctl start tabulation-app
 
 ---
 
+## Event Night — Getting Every Device On The LAN
+
+The single most common event-night failure is devices that simply can't reach the server.
+Work through this in order when a phone/tablet/laptop won't connect:
+
+1. **Same network?** The device must be on the *same WiFi/LAN* as the server machine — guest
+   networks, mobile data and phone hotspots are all different networks. On venue routers,
+   "AP/client isolation" silently blocks device-to-device traffic; ask the venue to disable it
+   (or use a dedicated travel router for the scoring LAN).
+2. **Server firewall open?** Linux: `bash scripts/firewall.sh status`. Windows: double-click
+   `scripts\windows\Firewall.bat` — it prints OPEN/CLOSED for :2105 and self-elevates for fixes.
+3. **Right address, right scheme?** `http://<server-ip>:2105/...` — plain `http`, never `https`.
+   The server's LAN IP can change between DHCP leases; re-check it on the server machine
+   (`ip addr` / `ipconfig`) or just open `/connect/` from a device that *can* reach it — the page
+   always shows the address as this request arrived.
+4. **Hand out `/connect/`.** Open it once on your own phone and let judges copy/type the URL —
+   no QR needed, works on any browser, and never exposes standings data.
+5. **Two-phone sanity check** (do this before doors open): one phone loads `/login/`, the other
+   loads `/board/` (with `board_public` on). If both work, the LAN is good.
+
+Sticky-IP tip: if the venue router supports it, reserve a fixed DHCP lease for the server's MAC —
+then the address you printed never changes mid-event.
+
+---
+
 ## Key URLs
 
 | Page | URL | Who |
 |------|-----|-----|
+| **Device connection help** | `/connect/` | anyone — login URL + copy button + steps; safe to share, exposes no data |
 | Login | `/login/` | judges + staff |
 | Score entry (judge home) | `/score/home/` | judges |
 | Live board | `/board/` | anyone if `board_public`, else staff/judges |
