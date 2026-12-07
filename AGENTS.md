@@ -205,6 +205,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | — | Admin-editable event name | P1 | Done — Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | — | Best-per-category highlight on board | P2 | Done — `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | — | Sticky sidebar | P3 | Done — `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
+| — | Self-service password change | P1 | Done — Password card on `/settings/` (every role): current-password check via `authenticate`, match check, then Django's `validate_password`; second form on the same route, dispatched by its own fields so theme POSTs never enter it; no admin force-reset (each account rotates its own); tested (`PasswordChangeTests`) |
 | Firewall auto-setup / post-event lockdown | P1 | Done — `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap — self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows counterpart: `scripts/windows/{Firewall.bat,firewall.ps1}` (`setup`/`close`/`status`, LocalSubnet-scoped, self-elevating bat; real-hardware test pending) |
 | Device connection page + event-night docs | P1 | Done — `/connect/` (ungated: exposes only the server's own address, works even when `board_public` is off) shows the login URL as this request arrived + copy button (execCommand path for plain HTTP) + 3 steps + troubleshooting; RUNBOOK §Event Night checklist + Windows firewall table; MANUAL judge-connection blurbs; tested (`test_connect.py`) |
 | One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
@@ -228,6 +229,13 @@ Key decisions:
 - **Per-user appearance settings** (`User.theme` + `User.text_size`) — applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
   validation in `user_settings`: one bad field changes nothing.
+- **Password change is self-service, no admin force-reset** — a second form on `/settings/` (every
+  role) rotates the caller's own password; the view dispatches on the presence of `current_password`
+  so the theme POST and password POST stay independent on one route. Current password verified via
+  `authenticate`, new one via Django's `validate_password` (min 6, not all-numeric, not common).
+  Deliberately *not* an admin "set someone else's password" tool: on a trusted LAN the only account
+  that needs rotation is your own, and a force-reset invites sharing temp creds over chat. Default
+  shipped creds (`admin`, `judge123`) are flagged for pre-event rotation in RUNBOOK §4.
 - **Standings are staff-only by account, public-by-flag for anonymous screens** — `Brand.board_public`
   opens `/board/`, `/results/` and the WS feed to *anonymous* devices (event-night big screens);
   authenticated judges are always blocked (`_standings_open_to` in views.py, close code 4403 in
