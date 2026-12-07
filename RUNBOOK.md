@@ -169,6 +169,16 @@ they follow DHCP changes automatically (no stale-subnet trap); `setup` is idempo
 a rule that drifted; `close` is the post-event lockdown. `TABULATION_PORT` overrides the port in
 both scripts if you ever move off 2105.
 
+**If the helper scripts themselves misbehave** (they ship untested on real hardware — dry-run them
+before event day), use plain `netsh` from an **elevated Command Prompt** as the fallback:
+
+```bat
+:: open :2105 to the local subnet
+netsh advfirewall firewall add rule name="Tabulation App (TCP 2105)" dir=in action=allow protocol=TCP localport=2105 remoteip=localsubnet
+:: remove it again (post-event lockdown)
+netsh advfirewall firewall delete rule name="Tabulation App (TCP 2105)"
+```
+
 **Migrating an install from the old port 8080** (rules added while debugging): remove the legacy
 allows once, then let the new setup take over —
 
