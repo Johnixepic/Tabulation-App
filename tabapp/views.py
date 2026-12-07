@@ -2,9 +2,11 @@
 import threading
 
 from django.contrib import messages as msgs
-from django.contrib.auth import logout
+from django.contrib.auth import authenticate, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max
 from django.db.utils import IntegrityError
@@ -114,8 +116,35 @@ def user_settings(request):
     Preferences live on the User row, so they follow the account to any
     device on the LAN. The brand palette (admin → Event Settings) drives the
     default look; a personal theme choice overrides it per user.
+
+    The page also carries a second form — password change — which this view
+    recognizes by its own fields, so a theme-only POST never enters that
+    branch and vice versa (each form stays atomic on its own).
     """
     if request.method == "POST":
+        if "current_password" in request.POST:
+            current = request.POST.get("current_password", "")
+            new1 = request.POST.get("new_password1", "")
+            new2 = request.POST.get("new_password2", "")
+            user = request.user
+            if not authenticate(request, username=user.username, password=current):
+                msgs.error(request, "Current password is incorrect.")
+            elif new1 != new2:
+                msgs.error(request, "The new passwords do not match.")
+            else:
+                try:
+                    validate_password(new1, user)
+                except ValidationError as exc:
+                    msgs.error(request, " ".join(exc.messages))
+                else:
+                    user.set_password(new1)
+                    user.save(update_fields=["password"])
+                    msgs.success(
+                        request,
+                        "Password updated. Use the new one the next time you log in.",
+                    )
+            return redirect("tabapp:user_settings")
+
         theme = request.POST.get("theme", "")
         text_size = request.POST.get("text_size", "")
         valid_themes = dict(User.THEME_CHOICES)

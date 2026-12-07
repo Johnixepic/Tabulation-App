@@ -70,6 +70,11 @@ python manage.py seed_event --candidates "1=Alice Santos;2=Bea Cruz" --judges "J
   default password **`judge123`** (or `--judge-password <pw>`). Tell judges their logins.
 - The command refuses to run if scores already exist — safe against accidents.
 
+> **Rotate the default passwords before event night.** Every account that still uses a shipped
+> default (`admin`, `judge123`, …) should be changed. Each user does it themselves: log in →
+> **🎨 My Settings** → Password card. There is no admin "force reset" — the owner of each account
+> rotates their own, so hand judges a moment to do this during setup.
+
 Then finish branding in the browser:
 
 1. Log in as admin → `/manage/settings/` → pageant name, slogan, palette, logo, board background.

@@ -1,9 +1,12 @@
-"""Per-user settings page: theme + text-size preferences.
+"""Per-user settings page: theme + text-size preferences, password change.
 
 Covers access control, defaults, saving (incl. atomic validation), the
 <body> preference classes rendered by the body_classes template tag, and
-brand css_vars now reaching the judge-facing score pages.
+brand css_vars now reaching the judge-facing score pages. The password form
+shares the route with the preference form — dispatch and validator wiring
+are covered by PasswordChangeTests below.
 """
+from django.contrib.auth import authenticate
 from django.test import TestCase
 from django.urls import reverse
 
@@ -197,3 +200,106 @@ class ScorePagesCarryBrandVarsTests(TestCase):
         resp = self.client.get(reverse("tabapp:score_round", args=[rnd.id]))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "--primary:")
+
+
+class PasswordChangeTests(TestCase):
+    """The password form on /settings/ — admins and judges can both rotate theirs.
+
+    The two forms share one route; the password branch is recognized by its
+    own fields, so these tests also pin that dispatch stays independent.
+    """
+
+    def setUp(self):
+        self.admin = make_user(username="admin1", password="admin123",
+                               role="admin", is_staff=True)
+        self.judge = make_user(username="judge1", password="judge123")
+        self.client.force_login(self.admin)
+
+    def _post_password(self, current, new1, new2):
+        return self.client.post(
+            reverse("tabapp:user_settings"),
+            {"current_password": current, "new_password1": new1,
+             "new_password2": new2},
+            follow=True,
+        )
+
+    def test_get_page_offers_the_form(self):
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        self.assertContains(resp, 'name="current_password"')
+        self.assertContains(resp, 'name="new_password1"')
+        self.assertContains(resp, 'name="new_password2"')
+
+    def test_admin_can_change_their_own_password(self):
+        resp = self._post_password("admin123", "brand-new-pass-9", "brand-new-pass-9")
+        self.assertContains(resp, "Password updated.")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("brand-new-pass-9"))
+
+    def test_judge_can_change_their_own_password(self):
+        self.client.force_login(self.judge)
+        resp = self._post_password("judge123", "judgelife-42", "judgelife-42")
+        self.assertContains(resp, "Password updated.")
+        self.judge.refresh_from_db()
+        self.assertTrue(self.judge.check_password("judgelife-42"))
+
+    def test_new_login_works_after_change(self):
+        resp = self._post_password("admin123", "rotated-pass-7", "rotated-pass-7")
+        self.assertContains(resp, "Password updated.")
+        self.client.logout()
+        ok = self.client.login(username="admin1", password="rotated-pass-7")
+        self.assertTrue(ok)
+
+    def test_wrong_current_password_rejected(self):
+        resp = self._post_password("wrong-one", "fresh-pass-3", "fresh-pass-3")
+        self.assertContains(resp, "Current password is incorrect.")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("admin123"))
+
+    def test_mismatched_confirmation_rejected(self):
+        resp = self._post_password("admin123", "fresh-pass-3", "different-pass")
+        self.assertContains(resp, "do not match")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("admin123"))
+
+    def test_weak_new_password_rejected_by_validators(self):
+        # Too short (< 6) → MinimumLengthValidator fires.
+        resp = self._post_password("admin123", "abc", "abc")
+        self.assertContains(resp, "6 characters")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("admin123"))
+
+    def test_all_numeric_new_password_rejected(self):
+        resp = self._post_password("admin123", "12345678", "12345678")
+        self.assertContains(resp, "entirely numeric")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("admin123"))
+
+    def test_theme_post_never_enters_password_branch(self):
+        # A preferences-only POST (no password fields) must not trip the
+        # password branch — and vice versa: a password POST leaves theme
+        # settings untouched.
+        resp = self.client.post(
+            reverse("tabapp:user_settings"),
+            {"theme": "dark", "text_size": "normal"},
+            follow=True,
+        )
+        self.assertContains(resp, "Preferences saved.")
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.theme, "dark")
+        self.assertTrue(self.admin.check_password("admin123"))
+
+    def test_password_post_leaves_preferences_untouched(self):
+        resp = self._post_password("admin123", "rotated-pass-8", "rotated-pass-8")
+        self.assertContains(resp, "Password updated.")
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.theme, User.THEME_GUILD)  # unchanged by password POST
+
+    def test_anonymous_cannot_change_password(self):
+        self.client.logout()
+        resp = self.client.post(
+            reverse("tabapp:user_settings"),
+            {"current_password": "admin123", "new_password1": "hijack-pass-1",
+             "new_password2": "hijack-pass-1"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp["Location"])

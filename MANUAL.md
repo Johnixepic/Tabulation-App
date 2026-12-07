@@ -127,6 +127,11 @@ Open **🎨 My Settings** in the sidebar:
   *Ruby* (red), *Royal* (purple), *Gold* (amber), *Rose* (pink), *Teal* (sea green) and *Monochrome*
   (grayscale slate). Your choice follows your account on every device.
 - **Text Size** — *Normal* or *Large* for reading from a distance in bright venues.
+- **Password** — change the password for your own account: enter your current password, then the
+  new one twice. Minimum 6 characters; common passwords (`admin123`, `password`…) and all-number
+  ones are rejected by the built-in checks. Do this before the event on every account that still
+  uses a default password — any device can rotate its own from **My Settings**. Other devices stay
+  logged in until they log out; only the *next* login uses the new password.
 
 The admin's event palette (Event Settings) colors the default theme; your personal theme choice
 overrides it per user. Changes take effect immediately after saving.
