@@ -18,7 +18,10 @@
     powershell -NoProfile -ExecutionPolicy Bypass -File firewall.ps1 setup
 
 .EXAMPLE
-    .\Firewall.bat            <- double-click wrapper: self-elevates, then status
+    ..\..\TabulationApp.bat         <- all-in-one launcher: opens the port at
+                                       startup (one UAC prompt) when needed
+    ..\..\TabulationApp.bat status  <- print OPEN/CLOSED for the port
+    ..\..\TabulationApp.bat close   <- post-event lockdown (self-elevates)
 #>
 param(
     [ValidateSet("setup", "close", "status")]
@@ -46,7 +49,7 @@ switch ($Mode) {
     "setup" {
         if (-not (Test-IsAdmin)) {
             Write-Host "ERROR: setup needs an elevated prompt." -ForegroundColor Red
-            Write-Host "Double-click Firewall.bat, or run PowerShell as Administrator."
+            Write-Host "Run PowerShell as Administrator, or use TabulationApp.bat (it self-elevates)."
             exit 1
         }
         $existing = Get-NetFirewallRule -DisplayName $RuleName -ErrorAction SilentlyContinue
@@ -89,7 +92,8 @@ switch ($Mode) {
         if (-not $rules) {
             Write-Host "CLOSED: no inbound allow rules for TCP $Port on this machine." -ForegroundColor Yellow
             Write-Host "Judges on other devices cannot connect until you run:"
-            Write-Host "  Firewall.bat setup   (or: firewall.ps1 setup, elevated)"
+            Write-Host "  TabulationApp.bat          <- re-launch; it offers to open the port"
+            Write-Host "  (or: firewall.ps1 setup, from an elevated PowerShell)"
             exit 0
         }
         foreach ($r in $rules) {
