@@ -99,7 +99,8 @@ From a tablet/phone on the same WiFi:
 
 If devices can't connect at all, check the firewall first — see **Firewall — LAN Access** below:
 Linux `scripts/firewall.sh status` explains what's wrong (one command fixes stale rules); Windows
-run `scripts\windows\Firewall.bat` (self-elevating; prints OPEN/CLOSED for :2105).
+`TabulationApp.bat status` prints OPEN/CLOSED for :2105 (the launcher itself opens the port at
+startup, raising one UAC prompt when the rule is missing).
 
 ### 6. Known failure modes to watch for
 
@@ -156,13 +157,14 @@ Security notes:
 
 ### Windows servers
 
-The launchers don't manage Windows Firewall; use the helper pair in `scripts\windows\`:
+`TabulationApp.bat` is all-in-one: at every startup it checks the firewall and, when TCP 2105 is
+closed, raises a single UAC prompt to open it. The engine lives in `scripts\windows\firewall.ps1`:
 
 | Action | How |
 |--------|-----|
-| Open :2105 to the LAN | Double-click `Firewall.bat`, or from an elevated PowerShell: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\firewall.ps1 setup` |
-| Check what's open | `Firewall.bat` (no args) — prints OPEN/CLOSED for :2105; works without elevation |
-| Post-event lockdown | `Firewall.bat close` — removes **every** inbound allow rule for the port |
+| Open :2105 to the LAN | Just run `TabulationApp.bat` and approve the UAC prompt. Or, from an elevated PowerShell: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\firewall.ps1 setup` |
+| Check what's open | `TabulationApp.bat status` — prints OPEN/CLOSED for :2105; works without elevation |
+| Post-event lockdown | `TabulationApp.bat close` (self-elevates) — removes **every** inbound allow rule for the port |
 
 Semantics mirror `firewall.sh`: rules are scoped to Windows' built-in `LocalSubnet` keyword, so
 they follow DHCP changes automatically (no stale-subnet trap); `setup` is idempotent and rebuilds
@@ -321,8 +323,9 @@ Work through this in order when a phone/tablet/laptop won't connect:
    networks, mobile data and phone hotspots are all different networks. On venue routers,
    "AP/client isolation" silently blocks device-to-device traffic; ask the venue to disable it
    (or use a dedicated travel router for the scoring LAN).
-2. **Server firewall open?** Linux: `bash scripts/firewall.sh status`. Windows: double-click
-   `scripts\windows\Firewall.bat` — it prints OPEN/CLOSED for :2105 and self-elevates for fixes.
+2. **Server firewall open?** Linux: `bash scripts/firewall.sh status`. Windows:
+   `TabulationApp.bat status` prints OPEN/CLOSED for :2105 (re-running the launcher opens the
+   port; `TabulationApp.bat close` is the post-event lockdown).
 3. **Right address, right scheme?** `http://<server-ip>:2105/...` — plain `http`, never `https`.
    The server's LAN IP can change between DHCP leases; re-check it on the server machine
    (`ip addr` / `ipconfig`) or just open `/connect/` from a device that *can* reach it — the page

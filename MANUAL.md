@@ -140,7 +140,7 @@ overrides it per user. Changes take effect immediately after saving.
 
 | Symptom | Fix |
 |---------|-----|
-| Page won't load on a device | Check it's on the same Wi-Fi/LAN (guest WiFi and mobile data don't count); use `http://` not `https://`; ask the operator to confirm the server is up and the firewall is open — Windows: double-click `scripts\windows\Firewall.bat`, Linux: `bash scripts/firewall.sh status` (`RUNBOOK.md` §Event Night). |
+| Page won't load on a device | Check it's on the same Wi-Fi/LAN (guest WiFi and mobile data don't count); use `http://` not `https://`; ask the operator to confirm the server is up and the firewall is open — Windows: run `TabulationApp.bat status` on the server (re-running `TabulationApp.bat` opens the port), Linux: `bash scripts/firewall.sh status` (`RUNBOOK.md` §Event Night). |
 | Login rejected | Confirm caps lock and exact username/password. Test accounts are case-sensitive lowercase. |
 | Score didn't appear on the board | Check the judge is assigned to that round (Judges page); refresh the board — it auto-updates over WebSocket but a manual reload clears odd states. |
 | Round won't accept scores | The round may be finalized, or your account isn't assigned to it. Ask an admin to check Rounds/Judges. |
