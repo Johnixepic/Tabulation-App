@@ -1,4 +1,4 @@
-# Project Structure — Module Map
+# Project Structure: Module Map
 
 A detailed map of every module, what it does, and how it connects to the rest of the app.
 For agents that need to understand or modify specific parts of the codebase.
@@ -18,7 +18,7 @@ For agents that need to understand or modify specific parts of the codebase.
 │  score_submit → board_view → finalize_round → brand_json   │
 ├─────────────────────────────────────────────────────────────┤
 │                        Services                           │
-│  compute_leaderboard() — pure function, no HTTP side-effects│
+│  compute_leaderboard(): pure function, no HTTP side-effects │
 │  current_brand() / serialize_palette()                     │
 ├─────────────────────────────────────────────────────────────┤
 │                        Models                             │
@@ -28,7 +28,7 @@ For agents that need to understand or modify specific parts of the codebase.
 │  BoardConsumer (WebSocket) ← broadcast_board()            │
 ├─────────────────────────────────────────────────────────────┤
 │                     MCP Server                            │
-│  branding_mcp.py — AI-facing tools for brand customization │
+│  branding_mcp.py: AI-facing tools for brand customization  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -47,7 +47,7 @@ For agents that need to understand or modify specific parts of the codebase.
 | `Candidate` | number (unique), name, email, active | Ordered by number; inactive candidates excluded from leaderboard |
 | `Round` | name, max_score, order, finalized | `finalized=True` locks scoring; ordered by `order` field |
 | `Judge` | name, email | Named identity; scores are attributable to this record |
-| `Score` | judge (FK), candidate (FK), round_field (FK), value (Decimal), edited_at, edited_by | Unique constraint: `(round_field, candidate, judge)` — idempotent writes |
+| `Score` | judge (FK), candidate (FK), round_field (FK), value (Decimal), edited_at, edited_by | Unique constraint: `(round_field, candidate, judge)`; writes are idempotent |
 
 **Note:** `GrandTotalLog` exists in the model but is dead code (no writer). Do not use it.
 
@@ -63,7 +63,7 @@ compute_leaderboard() -> list[dict]
     # Sorted desc by grand_total; tie-break asc by number
 
 _round_averages(candidate) -> dict[int, Decimal]
-    # Internal: {round_id: mean_of_scores} — used by compute_leaderboard
+    # Internal: {round_id: mean_of_scores}, used by compute_leaderboard
 
 current_brand() -> Brand
     # Returns Brand.objects.get(pk=1), creates default if missing
@@ -72,7 +72,7 @@ serialize_palette(palette: dict) -> str
     # Converts palette JSON to CSS variable string for template injection
 ```
 
-**Rule:** When modifying scoring logic, edit only this file. Views and templates consume the output — they do not compute rankings themselves.
+**Rule:** When modifying scoring logic, edit only this file. Views and templates consume the output; they do not compute rankings themselves.
 
 ---
 
@@ -95,7 +95,7 @@ serialize_palette(palette: dict) -> str
 **Key patterns:**
 - All score writes go through `update_or_create` for idempotency.
 - `broadcast_board()` is called after every successful score write or round lock toggle.
-- `round_scores` and `score_submit` both check `rnd.finalized` — UI and API are consistent.
+- `round_scores` and `score_submit` both check `rnd.finalized`; UI and API are consistent.
 
 ---
 
@@ -139,7 +139,7 @@ broadcast_board(leaderboard) -> None
 
 | Template | Extends | Purpose |
 |----------|---------|---------|
-| `base.html` | — | Shell: brand bar, CSS vars, logout link |
+| `base.html` | - | Shell: brand bar, CSS vars, logout link |
 | `board.html` | base.html | Live leaderboard table + WebSocket client |
 | `login.html` | base.html | Login form with branded colors |
 | `score_home.html` | base.html | Round selection for judges |
@@ -174,7 +174,7 @@ update_logo(file_path)   # Upload logo from local filesystem
 ```
 
 Run with: `python -m mcp_server.run`
-Security: full DB access — LAN only.
+Security: full DB access, LAN only.
 
 ---
 
@@ -218,10 +218,10 @@ Judge submits score (POST /score/submit/)
 
 ## Conventions
 
-1. **Never compute rankings in views or templates** — always use `compute_leaderboard()`.
-2. **Always check `rnd.finalized` before accepting scores** — both UI and API must agree.
-3. **Use `update_or_create` for score writes** — never raw `.create()` or `.save()` on Score.
+1. **Never compute rankings in views or templates**: always use `compute_leaderboard()`.
+2. **Always check `rnd.finalized` before accepting scores**; both UI and API must agree.
+3. **Use `update_or_create` for score writes**: never raw `.create()` or `.save()` on Score.
 4. **Call `broadcast_board()` after any state change that affects the leaderboard.**
-5. **Palette changes are live** — no restart needed; document this for staff.
-6. **SQLite on NFS/SMB will fail** — the file must live on local disk.
-7. **MCP server is optional** — document `fastmcp` dependency separately from core requirements.
+5. **Palette changes are live**: no restart needed; document this for staff.
+6. **SQLite on NFS/SMB will fail**: the file must live on local disk.
+7. **MCP server is optional**: document `fastmcp` dependency separately from core requirements.

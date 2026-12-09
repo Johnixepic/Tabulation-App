@@ -64,7 +64,7 @@ def _app_dir() -> Path:
 
 
 def _write_env_if_missing(app_dir: Path) -> None:
-    """First-run .env generation — same contract as setup.sh (never overwrite)."""
+    """First-run .env generation: same contract as setup.sh (never overwrite)."""
     env_file = app_dir / ".env"
     if env_file.exists():
         return

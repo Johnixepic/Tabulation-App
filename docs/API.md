@@ -1,11 +1,11 @@
-# Tabulation App — API Documentation
+# Tabulation App: API Documentation
 
 ## Overview
 
 The Tabulation App consists of two backend services:
 
-1. **Rust Actix-web Backend** (Port 2260) — Authentication and core data API
-2. **Python Django Backend** — Web interface, scoring, and admin functions
+1. **Rust Actix-web Backend** (Port 2260): Authentication and core data API
+2. **Python Django Backend**: Web interface, scoring, and admin functions
 
 ---
 
@@ -20,8 +20,8 @@ Base URL: `http://<server>:2260`
 Returns database connectivity status.
 
 **Response:**
-- `200 OK` — Body: `"Database connected successfully"`
-- `500 Internal Server Error` — Body: `"DB error: <message>"`
+- `200 OK` with body `"Database connected successfully"`
+- `500 Internal Server Error` with body `"DB error: <message>"`
 
 ### Login
 
@@ -38,9 +38,9 @@ Authenticate as admin. Uses hardcoded credentials.
 ```
 
 **Responses:**
-- `200 OK` — `{"status":"success","message":"Login successful"}`
-- `400 Bad Request` — `"Username and password are required"`
-- `401 Unauthorized` — `{"status":"error","message":"Invalid credentials"}`
+- `200 OK`: `{"status":"success","message":"Login successful"}`
+- `400 Bad Request`: `"Username and password are required"`
+- `401 Unauthorized`: `{"status":"error","message":"Invalid credentials"}`
 
 ---
 
@@ -99,7 +99,7 @@ Log out the current user.
 
 **POST** `/score/submit/`
 
-Submit a score for a candidate in a round. Idempotent — duplicate submissions (same judge/candidate/round) are rejected.
+Submit a score for a candidate in a round. Idempotent: duplicate submissions (same judge/candidate/round) are rejected.
 
 **Request Body (JSON):**
 ```json
@@ -112,8 +112,8 @@ Submit a score for a candidate in a round. Idempotent — duplicate submissions 
 ```
 
 **Responses:**
-- `200 OK` — Score accepted
-- `400 Bad Request` — Invalid data or round finalized
+- `200 OK`: Score accepted
+- `400 Bad Request`: Invalid data or round finalized
 
 #### Round Scoring Screen
 
@@ -125,7 +125,7 @@ Render the scoring interface for a specific round.
 
 **GET** `/score/home/`
 
-Judge landing page — select a round to score.
+Judge landing page: select a round to score.
 
 #### User Settings
 
@@ -142,7 +142,7 @@ On success the response is a redirect back to `/settings/` (PRG). Preferences ar
 `User` row and applied as `<body>` classes (`theme-dark`, `textsize-large`) on every page.
 
 **Response:**
-- `302 Found` — redirect to `/settings/` (both success and validation error)
+- `302 Found`: redirect to `/settings/` (both success and validation error)
 
 #### Live Board
 
@@ -150,22 +150,22 @@ On success the response is a redirect back to `/settings/` (PRG). Preferences ar
 
 Live rankings: rank, candidate number, candidate name, per-round averages and grand total.
 Access rule (`_standings_open_to` in `views.py`): staff always; anonymous viewers only when
-`Brand.board_public` is on (event-night big screens); authenticated judges are **never** allowed —
+`Brand.board_public` is on (event-night big screens); authenticated judges are **never** allowed;
 they redirect to `/score/home/`. The WebSocket feed enforces the same rule (close code 4403).
 
 #### Finalize Round
 
-**POST** `/round/<round_id>/finalize/` — staff only, form-encoded body with `action`:
+**POST** `/round/<round_id>/finalize/`: staff only, form-encoded body with `action`:
 
-- `action=lock` — lock the round (no further scores accepted)
-- `action=unlock` — unlock a previously locked round (judges can score again)
+- `action=lock`: lock the round (no further scores accepted)
+- `action=unlock`: unlock a previously locked round (judges can score again)
 
 GET never changes state (`405 Method Not Allowed`). An unknown or missing action
 changes nothing and returns an error message.
 
 **Response:**
-- `302` — redirect to `/board/` with a flash message (lock, unlock, or unknown action)
-- `405` — GET request
+- `302`: redirect to `/board/` with a flash message (lock, unlock, or unknown action)
+- `405`: GET request
 
 #### Board Data (Polling Fallback)
 
@@ -190,7 +190,7 @@ sheet.
 **GET** `/manage/progress/`
 
 Coverage matrix: per judge × round, how many active candidates are scored
-(`✓` full / `n / C` partial / `—` none), plus totals and last-activity time.
+(`✓` full / `n / C` partial / `-` none), plus totals and last-activity time.
 Staff only; non-staff bounce to `/board/`.
 
 #### Score Activity (Admin)
@@ -198,7 +198,7 @@ Staff only; non-staff bounce to `/board/`.
 **GET** `/manage/activity/`
 
 Audit trail of judge inputs, newest first by last touch (edits count), with
-new/edited badges — capped at 100 rows. Staff only.
+new/edited badges; capped at 100 rows. Staff only.
 
 ---
 

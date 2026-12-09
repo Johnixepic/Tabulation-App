@@ -21,7 +21,7 @@ vendor/
 # PyInstaller working dir (packaging/windows/)
 build/
 
-# Rust build artifacts (tabulation_rust track — not used for the 2026 event)
+# Rust build artifacts (tabulation_rust track, not used for the 2026 event)
 tabulation_rust/target/
 
 # OS / editor
@@ -29,7 +29,7 @@ tabulation_rust/target/
 .idea/
 .vscode/
 
-# Protected brand assets — copyrighted; used with school/club permission only.
+# Protected brand assets: copyrighted; used with school/club permission only.
 # Never commit these. The app serves the copies under media/brand/print/
 # (ignored by the `media/` rule above).
 /Cristal e-College Logo.png
