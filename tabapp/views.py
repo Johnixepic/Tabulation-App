@@ -32,7 +32,7 @@ from django.utils import timezone
 # broadcast `BROADCAST_DEBOUNCE_SECONDS` after the last one, so the board
 # refreshes with the final state and nothing is dropped. The submitting judge
 # still gets the fresh leaderboard in their HTTP response immediately.
-# Caveat (accepted): the timer lives in this process's memory — a restart
+# Caveat (accepted): the timer lives in this process's memory, so a restart
 # simply loses pending broadcasts, which the polling fallback covers.
 
 BROADCAST_DEBOUNCE_SECONDS = 0.2
@@ -117,7 +117,7 @@ def user_settings(request):
     device on the LAN. The brand palette (admin → Event Settings) drives the
     default look; a personal theme choice overrides it per user.
 
-    The page also carries a second form — password change — which this view
+    The page also carries a second form, password change, which this view
     recognizes by its own fields, so a theme-only POST never enters that
     branch and vice versa (each form stays atomic on its own).
     """
@@ -187,7 +187,7 @@ def score_home(request):
     brand = current_brand()
     rounds = list(Round.objects.all())
     # Two-stage mode: Stage 2 (finals) rounds only become visible once the cast
-    # is announced — before that they're not scorable by anyone and would just
+    # is announced; before that they're not scorable by anyone and would just
     # dead-end. Single-stage events show every round to everyone.
     if brand.two_stage_enabled and not Candidate.objects.filter(is_finalist=True).exists():
         rounds = [r for r in rounds if r.stage != Round.STAGE_FINAL]
@@ -236,7 +236,7 @@ def _standings_open_to(request, brand):
     """Who may see standings (live board / results / JSON feed).
 
     Staff always. Anonymous viewers only when the brand marks the board
-    public (event-night big screens). Authenticated judges never — even
+    public (event-night big screens). Authenticated judges never, even
     with the flag on; the flag exists for unauthenticated screens, and a
     judge device should not be able to sniff standings by URL.
     """
@@ -248,7 +248,7 @@ def _standings_open_to(request, brand):
 def _board_mode(request):
     """Which board to serve: "prelim" (Stage 1, default) or "final" (finalists).
 
-    Single-stage events have no finals board — ``?mode=final`` falls back to
+    Single-stage events have no finals board: ``?mode=final`` falls back to
     the one and only board.
     """
     if not current_brand().two_stage_enabled:
@@ -259,8 +259,8 @@ def _board_mode(request):
 def connect_page(request):
     """Public "how do I connect?" page for judges and event screens.
 
-    Deliberately ungated: it reveals no standings or event data — only this
-    server's own address — so any device on the LAN can reach it, even when
+    Deliberately ungated: it reveals no standings or event data, only this
+    server's own address, so any device on the LAN can reach it, even when
     ``board_public`` is off (judges need the login URL regardless of whether
     the big screen is public). The address shown is the one this request
     actually arrived on (Host header), which is exactly what a judge's
@@ -314,7 +314,7 @@ def board_view(request):
 
 
 def board_data(request):
-    """JSON leaderboard snapshot — polling fallback for the live board."""
+    """JSON leaderboard snapshot: polling fallback for the live board."""
     brand = current_brand()
     if not _standings_open_to(request, brand):
         return JsonResponse({"error": "not authorized"}, status=403)
@@ -324,7 +324,7 @@ def board_data(request):
 
 
 def final_results(request):
-    """Printable final results — the winners announcement page.
+    """Printable final results: the winners announcement page.
 
     Gated like the live board: staff always, anonymous viewers once the brand
     marks the board public; authenticated judges never. Print CSS (style.css
@@ -371,7 +371,7 @@ def score_submit(request):
     if authed_judge is None and request.user.is_authenticated:
         # Self-heal: a manually created account can end up without its Judge
         # link (seed_event always links them). If the account's email matches an
-        # unlinked Judge record, adopt it — otherwise scoring fails mid-event
+        # unlinked Judge record, adopt it; otherwise scoring fails mid-event
         # with a confusing "missing judge" error.
         email = (request.user.email or "").strip().lower()
         if email:
@@ -390,7 +390,7 @@ def score_submit(request):
             return JsonResponse({"error": "unknown judge"}, status=404)
     elif request.user.is_authenticated:
         return JsonResponse(
-            {"error": "no judge profile is linked to this account — ask an admin to link it in /manage/judges/"},
+            {"error": "no judge profile is linked to this account; ask an admin to link it in /manage/judges/"},
             status=400,
         )
     else:
@@ -420,7 +420,7 @@ def score_submit(request):
         and not cand.is_finalist
     ):
         return JsonResponse(
-            {"error": "candidate is not a finalist — finals scoring is restricted to the announced cast"},
+            {"error": "candidate is not a finalist; finals scoring is restricted to the announced cast"},
             status=403,
         )
 
@@ -493,7 +493,7 @@ def _to_decimal(value):
 @login_required
 @require_POST  # Round state must never change via GET (prefetch/link-preview safe).
 def finalize_round(request, round_id):
-    """Admin-only: lock or unlock a round's scores — explicit `action`, never a blind toggle.
+    """Admin-only: lock or unlock a round's scores via an explicit `action`; never a blind toggle.
 
     An accidental unlock reopens scoring on a round that may already be judged;
     the UI confirms first, and an unknown/missing action changes nothing.
@@ -510,13 +510,13 @@ def finalize_round(request, round_id):
         rnd.finalized = False
         verb = "unlocked"
     else:
-        msgs.error(request, "Unknown round action — nothing changed.")
+        msgs.error(request, "Unknown round action; nothing changed.")
         return redirect("tabapp:board")
     rnd.save(update_fields=["finalized"])
     if action == "lock":
-        msgs.success(request, f"Round “{rnd.name}” locked — no further scores can be submitted.")
+        msgs.success(request, f"Round “{rnd.name}” locked; no further scores can be submitted.")
     else:
-        msgs.warning(request, f"Round “{rnd.name}” unlocked — judges can score it again.")
+        msgs.warning(request, f"Round “{rnd.name}” unlocked; judges can score it again.")
     return redirect("tabapp:board")
 
 
@@ -525,7 +525,7 @@ def finalize_round(request, round_id):
 def advance_finalists(request):
     """Admin-only: announce the top N Stage 1 candidates as Stage 2 finalists.
 
-    Re-runnable until Stage 2 scoring starts — once any finalist has been
+    Re-runnable until Stage 2 scoring starts; once any finalist has been
     scored in a finals round the cast is frozen (changing it mid-competition
     would invalidate scores already entered).
     """
@@ -537,7 +537,7 @@ def advance_finalists(request):
     if not brand.two_stage_enabled:
         msgs.error(
             request,
-            "Two-stage mode is off — enable it in Event Settings to announce finalists.",
+            "Two-stage mode is off; enable it in Event Settings to announce finalists.",
         )
         return redirect("tabapp:board")
 
@@ -547,7 +547,7 @@ def advance_finalists(request):
     ).exists():
         msgs.error(
             request,
-            "Stage 2 scoring has already started — finalists are frozen. "
+            "Stage 2 scoring has already started; finalists are frozen. "
             "Reset Stage 2 scores before changing the cast.",
         )
         return redirect("tabapp:board")
@@ -590,7 +590,7 @@ def admin_rounds(request):
             msgs.error(request, "Round name is required.")
             return redirect("tabapp:admin_rounds")
 
-        # Parse numbers with friendly errors — a bad POST used to be assigned
+        # Parse numbers with friendly errors; a bad POST used to be assigned
         # raw and blow up (or silently store junk) on save. Blank min/order
         # fall back to 0; max_score is required.
         try:
@@ -628,7 +628,7 @@ def admin_rounds(request):
         str(r.id): (", ".join(j.name for j in r.judges.all()) or "All judges") for r in rounds
     }
     assigned_ids = {r.id: [j.pk for j in r.judges.all()] for r in rounds}
-    # Full round data for the edit modal — JSON so descriptions with quotes or
+    # Full round data for the edit modal, as JSON so descriptions with quotes or
     # newlines survive the trip to JS without attribute-escaping hazards.
     rounds_json = {
         str(r.id): {
@@ -679,7 +679,6 @@ def admin_candidates(request):
         candidate_id = request.POST.get("id")
         name = (request.POST.get("name") or "").strip()
         number_s = (request.POST.get("number") or "").strip()
-        email = request.POST.get("email", "")
         active = request.POST.get("active", "true") == "true"
         photo = request.FILES.get("photo")
         remove_photo = request.POST.get("photo_remove") == "on"
@@ -717,7 +716,6 @@ def admin_candidates(request):
                 old_photo = cand.photo   # handle kept so a replaced file can be dropped from disk
                 cand.name = name
                 cand.number = number
-                cand.email = email
                 cand.active = active
                 if photo:
                     cand.photo = photo
@@ -728,7 +726,7 @@ def admin_candidates(request):
                 if photo and old_photo and old_photo.name != cand.photo.name:
                     old_photo.delete(save=False)    # replace: previous portrait no longer referenced
             else:
-                cand = Candidate.objects.create(name=name, number=number, email=email, active=active)
+                cand = Candidate.objects.create(name=name, number=number, active=active)
                 if photo:
                     cand.photo = photo
                     cand.save()
@@ -810,7 +808,7 @@ def admin_dashboard(request):
 
 @login_required
 def admin_progress(request):
-    """Judge coverage matrix — who has scored how much in each round.
+    """Judge coverage matrix: who has scored how much in each round.
 
     The live-event control-room view: at a glance you can see which judges
     are done, which are behind, and how many candidates remain unscored.
@@ -850,7 +848,7 @@ def admin_progress(request):
         for rnd in rounds:
             n = scored.get((judge.id, rnd.id), 0)
             if n == 0:
-                level, label = "none", "—"
+                level, label = "none", "-"
             elif active_count and n >= active_count:
                 level, label = "full", f"✓ {n}"
             else:
@@ -875,7 +873,7 @@ ACTIVITY_FEED_LIMIT = 100
 
 @login_required
 def admin_activity(request):
-    """Recent score activity feed — the audit trail for dispute resolution.
+    """Recent score activity feed: the audit trail for dispute resolution.
 
     Every row is one judge input with its last-touch timestamp (edits count
     as activity), newest first, capped at ACTIVITY_FEED_LIMIT rows.
@@ -944,7 +942,7 @@ def admin_judges(request):
         if not judge_id and not password:
             msgs.error(
                 request,
-                "A password is required for a new judge — without one the account cannot log in.",
+                "A password is required for a new judge; without one the account cannot log in.",
             )
             return redirect("tabapp:admin_judges")
 
@@ -964,7 +962,7 @@ def admin_judges(request):
                         user.set_password(password)
                     user.save()
             else:
-                # Create new judge with linked user (tabapp.User — auth.User is swapped out)
+                # Create new judge with linked user (tabapp.User; auth.User is swapped out)
                 user = User.objects.create_user(
                     username=login_name,
                     email=email,
@@ -1003,7 +1001,7 @@ def admin_settings(request):
         # Handle event identity (name / slogan / board visibility)
         elif "pageant_name" in request.POST:
             name = (request.POST.get("pageant_name") or "").strip()
-            if name:  # never blank out the event name — keep the previous one
+            if name:  # never blank out the event name; keep the previous one
                 brand.pageant_name = name[:120]
             brand.slogan = (request.POST.get("slogan") or "").strip()[:200]
             brand.board_public = request.POST.get("board_public") == "on"

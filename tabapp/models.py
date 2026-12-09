@@ -108,7 +108,7 @@ class Brand(models.Model):
         default=False,
         help_text="On: rounds split into Prelims/Finals, top N advance via "
                   "'Advance Finalists', Stage 2 scored on the cast only. "
-                  "Off: one stage — every round is scorable by every candidate.",
+                  "Off: one stage; every round is scorable by every candidate.",
     )
     finalist_count = models.PositiveIntegerField(
         default=3,
@@ -131,15 +131,14 @@ class Brand(models.Model):
 class Candidate(models.Model):
     number = models.PositiveIntegerField(unique=True)
     name = models.CharField(max_length=150)
-    email = models.EmailField(blank=True)
     photo = models.ImageField(
         upload_to="candidates/", blank=True, null=True,
-        help_text="Optional portrait — shown on the live board and results sheet.",
+        help_text="Optional portrait, shown on the live board and results sheet.",
     )
     active = models.BooleanField(default=True)
     is_finalist = models.BooleanField(
         default=False,
-        help_text="Advanced to Stage 2 (finals) — set by the admin's Advance Finalists action.",
+        help_text="Advanced to Stage 2 (finals); set by the admin's Advance Finalists action.",
     )
 
     class Meta:
@@ -153,14 +152,14 @@ class Round(models.Model):
     STAGE_PRELIM = 1
     STAGE_FINAL = 2
     STAGE_CHOICES = [
-        (STAGE_PRELIM, "Stage 1 — Preliminaries"),
-        (STAGE_FINAL, "Stage 2 — Finals"),
+        (STAGE_PRELIM, "Stage 1: Preliminaries"),
+        (STAGE_FINAL, "Stage 2: Finals"),
     ]
 
     name = models.CharField(max_length=100)
     description = models.TextField(
         blank=True, default="",
-        help_text="Optional guidance for judges — shown on the score-entry screens.",
+        help_text="Optional guidance for judges, shown on the score-entry screens.",
     )
     max_score = models.PositiveIntegerField(default=100)
     min_score = models.PositiveIntegerField(

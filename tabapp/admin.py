@@ -37,7 +37,7 @@ class BrandAdmin(admin.ModelAdmin):
 
 @admin.register(Candidate)
 class CandidateAdmin(admin.ModelAdmin):
-    list_display = ("number", "name", "email", "active")
+    list_display = ("number", "name", "active")
     list_filter = ("active",)
 
 
