@@ -68,7 +68,7 @@ class ComputeLeaderboardTests(TestCase):
         active = make_candidate(number=1, name="Active")
         inactive = make_candidate(number=2, name="Inactive", active=False)
         judge = make_judge()
-        add_score(rnd, inactive, judge, 10)  # top score — must not appear
+        add_score(rnd, inactive, judge, 10)  # top score; must not appear
         board = compute_leaderboard()
         self.assertEqual([r["name"] for r in board], ["Active"])
 

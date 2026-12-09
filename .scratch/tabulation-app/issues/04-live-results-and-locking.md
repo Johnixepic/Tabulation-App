@@ -15,7 +15,7 @@ This shapes permissions, visibility rules, and the "finalized" state in the data
 
 Resolved interactively with the user.
 
-**Visibility**: staff-only board — only admin sees it (hidden from audience).
+**Visibility**: staff-only board; only admin sees it (hidden from audience).
 
 **Locking**: admin lock/unlock; reopen allowed specifically for tie-break rounds (ties are expected given the data). Unlock is admin-only, not staff.
 

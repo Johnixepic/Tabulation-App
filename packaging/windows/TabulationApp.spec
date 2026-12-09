@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec — one-dir console build of the Tabulation App binary.
+"""PyInstaller spec: one-dir console build of the Tabulation App binary.
 
 Built by scripts/build-windows-binary.sh (CI: windows-latest, Python 3.12).
 The same spec is smoke-built on Linux to validate entry.py before a release tag;
@@ -12,11 +12,11 @@ import os
 
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 
-# SPECPATH is packaging/windows/ — walk up to the repo root so the spec works
+# SPECPATH is packaging/windows/; walk up to the repo root so the spec works
 # no matter where it's invoked from.
 ROOT = os.path.dirname(os.path.dirname(SPECPATH))
 
-# Shipped read-only inside _internal/ — settings.py finds them via BUNDLE_DIR.
+# Shipped read-only inside _internal/; settings.py finds them via BUNDLE_DIR.
 app_datas = [
     (os.path.join(ROOT, "tabapp", "templates"), os.path.join("tabapp", "templates")),
     (os.path.join(ROOT, "tabapp", "static"), os.path.join("tabapp", "static")),  # css+js+Inter fonts
@@ -24,7 +24,7 @@ app_datas = [
 ]
 
 hiddenimports = collect_submodules("tabapp") + [
-    # Migrations + templatetags are imported dynamically by Django — covered by
+    # Migrations + templatetags are imported dynamically by Django, covered by
     # collect_submodules above; these are string-referenced modules the static
     # analyser cannot see:
     "config.settings",
@@ -35,7 +35,7 @@ hiddenimports = collect_submodules("tabapp") + [
 ]
 
 # django.contrib.admin (and friends) load their templates/static from package
-# data paths, not from our tree — collect them out of the installed Django.
+# data paths, not from our tree; collect them out of the installed Django.
 django_datas = collect_data_files("django", includes=["**/templates/**", "**/static/**"])
 
 a = Analysis(

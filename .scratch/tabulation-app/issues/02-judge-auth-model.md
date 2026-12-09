@@ -13,4 +13,4 @@ Which does this pageant need, and are there hybrid needs (e.g. staff login + gue
 
 ## Answer
 
-**Hybrid auth.** Two roles: `admin` (the user, full control) and `judge` (guest access). Each judge is a **unique, named identity** — scores are attributable per-judge so any mistake can be traced back to the exact judge. This means per-judge login accounts (with unique email/login), not anonymous score-only links.
+**Hybrid auth.** Two roles: `admin` (the user, full control) and `judge` (guest access). Each judge is a **unique, named identity**, so scores are attributable per-judge and any mistake can be traced back to the exact judge. This means per-judge login accounts (with unique email/login), not anonymous score-only links.

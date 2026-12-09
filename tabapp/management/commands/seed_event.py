@@ -14,7 +14,7 @@ roster.txt format (blank lines and #-comments ignored):
 
 Judges get a linked login account (username = derived email, default password
 `judge123`) so they can sign in and score. Change passwords before the event if
-you care — this is a LAN-only appliance.
+you care; this is a LAN-only appliance.
 """
 import re
 
@@ -116,7 +116,7 @@ class Command(BaseCommand):
         # Idempotency guard: refuse to wipe an existing event by accident.
         if Score.objects.exists():
             raise CommandError(
-                "Scores already exist — refusing to seed over a live event. "
+                "Scores already exist; refusing to seed over a live event. "
                 "Reset scores first (python manage.py reset_scores or the admin UI) "
                 "if you really mean to reseed."
             )

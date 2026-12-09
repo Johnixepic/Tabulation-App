@@ -12,11 +12,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PY="${PYTHON:-python3}"
-# Resolve a repo-relative PYTHON (e.g. .venv/bin/python) to absolute — the zip
+# Resolve a repo-relative PYTHON (e.g. .venv/bin/python) to absolute, because the zip
 # step runs from dist/ and would otherwise lose it.
 [[ $PY == */* ]] && PY="$PWD/$PY"
 "$PY" -m PyInstaller --version >/dev/null 2>&1 \
-  || { echo "ERROR: pyinstaller not found — pip install pyinstaller"; exit 1; }
+  || { echo "ERROR: pyinstaller not found; pip install pyinstaller"; exit 1; }
 
 TARGET="${1:-app}"
 case "$TARGET" in

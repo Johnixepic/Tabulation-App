@@ -1,4 +1,4 @@
-# Ticket #10 — Per-round judge assignment
+# Ticket #10: Per-round judge assignment
 
 ## Context
 Currently any authenticated judge can score any open round. The original design

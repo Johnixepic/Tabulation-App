@@ -1,11 +1,11 @@
-# Tabulation App — Database Schema
+# Tabulation App: Database Schema
 
 ## Overview
 
 The app uses two separate SQLite databases:
 
-1. **`tabulation.db`** — Rust backend authentication database
-2. **`db.sqlite3`** — Django backend main application database
+1. **`tabulation.db`**: Rust backend authentication database
+2. **`db.sqlite3`**: Django backend main application database
 
 ---
 
@@ -108,7 +108,7 @@ Individual score submissions.
 | `edited_at`  | DATETIME  | Blankable                | Last edit time        |
 | `edited_by`  | INTEGER   | FOREIGN KEY (auth_user)  | User who edited       |
 
-**Unique Constraint:** `(round_field, candidate, judge)` — ensures idempotent writes.
+**Unique Constraint:** `(round_field, candidate, judge)`, which ensures idempotent writes.
 
 #### `grandtotallog`
 
@@ -158,7 +158,7 @@ Cached leaderboard snapshots.
 
 ## Indexes
 
-- `candidate.number` — UNIQUE
-- `judge.email` — UNIQUE
-- `score.round_field, score.candidate, score.judge` — UNIQUE (composite)
-- `grandtotallog.computed_at` — UNIQUE
+- `candidate.number`: UNIQUE
+- `judge.email`: UNIQUE
+- `score.round_field, score.candidate, score.judge`: UNIQUE (composite)
+- `grandtotallog.computed_at`: UNIQUE

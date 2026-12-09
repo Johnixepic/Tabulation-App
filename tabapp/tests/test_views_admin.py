@@ -18,7 +18,7 @@ from .helpers import (
     seed_five_rounds,
 )
 
-# 1x1 transparent PNG — enough for ImageField uploads in tests.
+# 1x1 transparent PNG: enough for ImageField uploads in tests.
 TINY_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
@@ -253,7 +253,7 @@ class AdminJudgesTests(TestCase):
         self.assertEqual(Judge.objects.count(), 0)
 
     def test_create_without_password_is_rejected(self):
-        """A judge account without a password could never log in — refuse it up front."""
+        """A judge account without a password could never log in; refuse it up front."""
         client = staff_client()
         resp = client.post(
             self.url, {"name": "No Pass", "email": "np@event.local"}, follow=True

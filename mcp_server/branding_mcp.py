@@ -1,10 +1,10 @@
-"""MCP server (Option A) — lets an AI agent customize the app's branding/theme.
+"""MCP server (Option A): lets an AI agent customize the app's branding/theme.
 
 Runs alongside Django on the same machine and drives the ORM directly (shared
 SQLite file). Exposes tools: get_settings, set_pageant, set_palette, update_logo.
 
 Run:  python -m mcp_server.run   (or: fastmcp run mcp_server.branding_mcp:server)
-Security: this process has full DB access — keep it on a trusted LAN and restrict
+Security: this process has full DB access; keep it on a trusted LAN and restrict
 who can launch it / see its tools. Do NOT expose it to the public internet.
 """
 import os

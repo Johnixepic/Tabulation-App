@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# TabulationApp.sh — one-shot launcher for Linux (and macOS dev).
+# TabulationApp.sh: one-shot launcher for Linux (and macOS dev).
 # Runs setup.sh (idempotent install: venv, deps, .env, migrations, static files,
 # admin account), ensures the LAN firewall allows :2105 (scoped to this machine's
-# subnet), then serves via daphne (ASGI — required for the live WebSocket board)
+# subnet), then serves via daphne (ASGI, required for the live WebSocket board)
 # on :2105. Override with TABULATION_PORT=<port> if ever needed.
 # To update an existing install: git pull + bash update.sh (see RUNBOOK.md).
 # For unattended boot use systemd instead (RUNBOOK.md). Stop with Ctrl+C.
@@ -19,12 +19,12 @@ TABULATION_SETUP_QUIET=1 bash setup.sh
 # --- 2. Port guard ----------------------------------------------------------
 if ss -ltn 2>/dev/null | grep -q ":$PORT " || netstat -ltn 2>/dev/null | grep -q ":$PORT "; then
   echo "ERROR: something is already listening on port $PORT."
-  echo "The app may already be running — or a stale process owns the port."
+  echo "The app may already be running, or a stale process owns the port."
   echo "Check with:  ss -ltnp | grep :$PORT"
   exit 1
 fi
 
-# --- 3. Firewall — make :$PORT reachable for judges on the LAN ----------------
+# --- 3. Firewall: make :$PORT reachable for judges on the LAN -----------------
 # Best-effort and never blocks startup. After the one-time
 #   sudo bash scripts/setup-firewall-access.sh
 # this runs passwordless via /usr/local/bin/tabulation-firewall; without it we
@@ -32,7 +32,7 @@ fi
 if [[ -f scripts/firewall.sh ]]; then
   FW_STATE="$(bash scripts/firewall.sh check 2>/dev/null || echo needs-root)"
   if [[ $FW_STATE == "nofirewall" || $FW_STATE == "inactive" ]]; then
-    : # no active ufw firewall — nothing to manage, stay quiet
+    : # no active ufw firewall; nothing to manage, stay quiet
   elif sudo -n tabulation-firewall setup; then
     : # one-line confirmation already printed by the script
   else

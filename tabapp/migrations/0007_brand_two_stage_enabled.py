@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='brand',
             name='two_stage_enabled',
-            field=models.BooleanField(default=False, help_text="On: rounds split into Prelims/Finals, top N advance via 'Advance Finalists', Stage 2 scored on the cast only. Off: one stage — every round is scorable by every candidate."),
+            field=models.BooleanField(default=False, help_text="On: rounds split into Prelims/Finals, top N advance via 'Advance Finalists', Stage 2 scored on the cast only. Off: one stage; every round is scorable by every candidate."),
         ),
     ]

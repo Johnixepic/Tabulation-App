@@ -1,9 +1,9 @@
-"""Tests for launcher.py — the all-in-one entry point.
+"""Tests for launcher.py: the all-in-one entry point.
 
 Pure stdlib module; these tests drive it through its two documented seams:
-  * `launcher.run`  — the single subprocess seam (monkeypatched here, same
+  * `launcher.run`  : the single subprocess seam (monkeypatched here, same
     spirit as scripts/tests/firewall_test.sh but without PATH shims)
-  * env hooks       — TABULATION_UFW_CONF (hermetic ufw.conf), 
+  * env hooks       : TABULATION_UFW_CONF (hermetic ufw.conf), 
     TABULATION_FIREWALL_TEST_ROOT=1 (skip the root check),
     TABULATION_FIREWALL_CIDR (explicit scope override)
 

@@ -1,4 +1,4 @@
-# Tabulation App — Architecture Overview
+# Tabulation App: Architecture Overview
 
 ## System Diagram
 
@@ -94,8 +94,8 @@
 
 Two separate SQLite databases:
 
-1. **`tabulation.db`** — Used by the Rust backend for authentication
-2. **`db.sqlite3`** — Used by Django for all pageant data (candidates, rounds, scores, judges)
+1. **`tabulation.db`**: used by the Rust backend for authentication
+2. **`db.sqlite3`**: used by Django for all pageant data (candidates, rounds, scores, judges)
 
 ## Data Flow
 
@@ -123,8 +123,8 @@ Client → Rust Login API → Hardcoded Credentials Check → Success/Failure
 
 ## Key Design Decisions
 
-1. **Hybrid Architecture:** Rust for auth API, Django for web interface — allows leveraging each framework's strengths
+1. **Hybrid Architecture:** Rust for auth API, Django for web interface; this lets us leverage each framework's strengths
 2. **Append-only Scoring:** Scores are immutable once submitted (idempotent writes prevent duplicates)
 3. **Recomputed Aggregates:** Leaderboard is recomputed from raw scores on each write, not incrementally updated
-4. **LAN-First:** Designed for offline, local network operation — no internet required at runtime
+4. **LAN-First:** Designed for offline, local network operation; no internet required at runtime
 5. **Role-Based Access:** Admin (full control) vs. Judge (scoring only)

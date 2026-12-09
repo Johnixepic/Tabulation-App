@@ -1,4 +1,4 @@
-"""archive_event management command — read-only JSON + CSV snapshot."""
+"""archive_event management command: read-only JSON + CSV snapshot."""
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory

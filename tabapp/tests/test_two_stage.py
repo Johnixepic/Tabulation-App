@@ -1,12 +1,12 @@
 """Two-stage competition: Stage 1 selects the cast, Stage 2 decides the winner.
 
-The mode is opt-in via ``Brand.two_stage_enabled`` (off by default — most
+The mode is opt-in via ``Brand.two_stage_enabled`` (off by default, since most
 events run a single stage), so every two-stage test class enables it in setUp.
 
 Covers the split scoring engine (compute_leaderboard is prelims-only;
 compute_finalist_board applies carryover), the admin's Advance Finalists
 action, finals-scoring restrictions on both HTTP surfaces, the reset parity
-that clears the cast along with the scores — and ``SingleStageModeTests``,
+that clears the cast along with the scores, plus ``SingleStageModeTests",
 which pins the single-stage behavior when the toggle is off.
 """
 import json
@@ -157,7 +157,7 @@ class AdvanceFinalistsViewTests(TestCase):
         self.brand.finalist_count = 1
         self.brand.save()
         self._advance()
-        # Raise the cast size and advance again — still allowed pre-finals.
+        # Raise the cast size and advance again; still allowed pre-finals.
         self.brand.finalist_count = 2
         self.brand.save()
         self._advance()
@@ -393,7 +393,7 @@ class FinalResultsTwoStageTests(TestCase):
 
 
 class SingleStageModeTests(TestCase):
-    """Toggle OFF (the default): one stage — every round, every candidate."""
+    """Toggle OFF (the default): one stage, every round, every candidate."""
 
     def setUp(self):
         # Brand ships with two_stage_enabled=False; nothing to enable here.
@@ -447,7 +447,7 @@ class SingleStageModeTests(TestCase):
         resp = self.client.get(
             reverse("tabapp:score_round", args=[self.final_rnd.id])
         )
-        # No cast announced — the page must NOT bounce to score_home.
+        # No cast announced; the page must NOT bounce to score_home.
         self.assertEqual(resp.status_code, 200)
         self.assertIn("Alice", resp.content.decode())
 

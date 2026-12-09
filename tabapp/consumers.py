@@ -2,7 +2,7 @@
 
 Judges write via plain HTTP (idempotent). Whenever a score changes, views broadcast
 the recomputed leaderboard to every device on the `board` channel group here.
-Uses the default InMemoryChannelLayer (one ASGI process — fine for LAN).
+Uses the default InMemoryChannelLayer (one ASGI process, fine for LAN).
 """
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.layers import get_channel_layer
@@ -19,7 +19,7 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         authenticated = bool(user and user.is_authenticated)
         if authenticated and not user.is_staff:
             # Judge accounts must not be able to sniff the leaderboard over
-            # WS even when the brand marks the board public — the flag is for
+            # WS even when the brand marks the board public; the flag is for
             # anonymous big-screen clients, matching the HTTP view gating.
             await self.close(code=4403)
             return

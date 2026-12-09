@@ -36,7 +36,7 @@
 <div class="main-content">
   <div class="dashboard-header">
     <h1>Judge Progress</h1>
-    <p class="muted">Score coverage per judge and round — how many of the {{ active_count }} active candidates each judge has scored.</p>
+    <p class="muted">Score coverage per judge and round: how many of the {{ active_count }} active candidates each judge has scored.</p>
   </div>
 
   {% if rows %}
@@ -62,7 +62,7 @@
           {% endfor %}
           <td>{{ row.total }}</td>
           <td>
-            {% if row.last %}{{ row.last|date:"M d, H:i" }}{% else %}<span class="muted">—</span>{% endif %}
+            {% if row.last %}{{ row.last|date:"M d, H:i" }}{% else %}<span class="muted">-</span>{% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -71,7 +71,7 @@
   </div>
 
   <p class="muted">
-    ✓ = every active candidate scored &nbsp;·&nbsp; <span class="cov-part">n / C</span> = partially scored &nbsp;·&nbsp; — = nothing yet.
+    ✓ = every active candidate scored &nbsp;·&nbsp; <span class="cov-part">n / C</span> = partially scored &nbsp;·&nbsp; - = nothing yet.
   </p>
   {% elif rounds %}
   <div class="card muted">No judges configured yet. Add judges under <a href="{% url 'tabapp:admin_judges' %}">Judges</a>.</div>

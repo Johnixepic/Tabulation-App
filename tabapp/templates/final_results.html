@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Final Results — {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
+{% block title %}Final Results: {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
 
 {% block navbar_actions %}
   <a class="btn btn-ghost no-print" href="{% url 'tabapp:board' %}">Live Board</a>
@@ -21,12 +21,12 @@
   <header class="results-header">
     <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
     {% if is_final_stage %}
-    <h2>👑 Final Results — Stage 2 (Top {{ leaderboard|length }})</h2>
+    <h2>👑 Final Results: Stage 2 (Top {{ leaderboard|length }})</h2>
     <p class="muted">Winner = highest combined total: {{ carryover_percent }}% of each finalist's Stage 1 score carried over, plus Stage 2 round averages.</p>
     {% else %}
     <h2>Final Results</h2>
     {% endif %}
-    <p class="muted">Generated {{ generated_at|date:"F j, Y — g:i A" }}</p>
+    <p class="muted">Generated {{ generated_at|date:"F j, Y, g:i A" }}</p>
   </header>
 
   {% if leaderboard %}
@@ -73,7 +73,7 @@
 
   <p class="muted results-foot">Scores are the per-round judge averages; the total is their sum. Ties are broken by candidate number.</p>
   {% else %}
-  <div class="card muted">No scores recorded yet — nothing to announce.</div>
+  <div class="card muted">No scores recorded yet; nothing to announce.</div>
   {% endif %}
 </div>
 {% endblock %}

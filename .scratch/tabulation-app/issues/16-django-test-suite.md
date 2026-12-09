@@ -1,4 +1,4 @@
-# Ticket #16 — Django test suite
+# Ticket #16: Django test suite
 
 ## Context
 No automated tests exist. The only verification is a manual e2e script. Before

@@ -7,7 +7,7 @@
   const liveEl = document.getElementById("live");
 
   // Two boards share this script. The Stage 1 board rides the WebSocket feed;
-  // the Finalists board (mode=final) polls instead — the server only pushes
+  // the Finalists board (mode=final) polls instead, because the server only pushes
   // Stage 1 snapshots over WS, and finals data changes rarely.
   const modeEl = document.querySelector("[data-board-mode]");
   const MODE = modeEl ? modeEl.dataset.boardMode : "prelim";
@@ -116,7 +116,7 @@
     if (isFinal) { fetchSnapshot(); return; }   // finals board: polling only
     reconnectMs = 500;
     fetchSnapshot();
-    if (ws && ws.readyState === WebSocket.OPEN) return;   // healthy — snapshot already refreshed
+    if (ws && ws.readyState === WebSocket.OPEN) return;   // healthy; snapshot already refreshed
     if (!ws || ws.readyState === WebSocket.CLOSED) { connect(); return; }
     // Stale CONNECTING/CLOSING socket (hung half-open connection): drop it and
     // let onclose schedule a fresh one at the reset backoff.

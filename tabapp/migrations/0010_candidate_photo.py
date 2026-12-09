@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='candidate',
             name='photo',
-            field=models.ImageField(blank=True, help_text='Optional portrait — shown on the live board and results sheet.', null=True, upload_to='candidates/'),
+            field=models.ImageField(blank=True, help_text='Optional portrait, shown on the live board and results sheet.', null=True, upload_to='candidates/'),
         ),
     ]
