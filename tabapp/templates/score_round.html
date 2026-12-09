@@ -38,7 +38,7 @@
         {% for c in candidates %}
         <tr>
           <td>{{ c.number }}</td>
-          <td>{{ c.name }}</td>
+          <td>{% if c.photo %}<img src="{{ c.photo.url }}" alt="" class="cand-photo" loading="lazy">{% endif %}{{ c.name }}</td>
           <td>
             <input type="number" 
                    class="score-input" 

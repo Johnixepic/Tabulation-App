@@ -3,7 +3,8 @@
 Covers: upload on create, replace-on-edit disk cleanup, remove checkbox,
 atomic rejection of bad uploads (non-image / oversized), photo file removal
 when a candidate is deleted, the ``photo`` key on both board payloads, and
-portrait rendering on the admin page + printable results sheet.
+portrait rendering on the admin page, judge score-entry screens, and printable
+results sheet.
 """
 import base64
 import io
@@ -15,7 +16,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from tabapp.models import Brand, Candidate
+from tabapp.models import Brand, Candidate, Round
 from tabapp.services import compute_finalist_board, compute_leaderboard
 
 from .helpers import add_score, make_candidate, make_judge, make_round, make_user
@@ -224,4 +225,42 @@ class PhotoResultsRenderTests(TestCase):
         resp = client.get(reverse("tabapp:final_results"))
         self.assertContains(resp, "podium-photo")
         self.assertContains(resp, "results-thumb")
+        self.assertContains(resp, cand.photo.url)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_photos_"))
+class PhotoJudgeScreenTests(TestCase):
+    """The judge score-entry screen shows portraits next to candidate names."""
+
+    def setUp(self):
+        self.judge_client = Client()
+        self.judge_client.force_login(make_user(username="j1", role="judge"))
+
+    def _candidate_with_photo(self, number=1, name="Alice"):
+        cand = make_candidate(number=number, name=name)
+        cand.photo = png_upload()
+        cand.save()
+        return Candidate.objects.get(pk=cand.pk)
+
+    def test_round_page_renders_portrait_for_candidates_with_photos(self):
+        rnd = make_round(max_score=10)
+        cand = self._candidate_with_photo()
+        make_candidate(number=2, name="Bob")  # no photo; row must stay clean
+
+        resp = self.judge_client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertContains(resp, "cand-photo")
+        self.assertContains(resp, cand.photo.url)
+        # Only the photographed candidate gets an img tag.
+        self.assertEqual(resp.content.count(b"cand-photo"), 1)
+
+    def test_finals_round_page_renders_portrait(self):
+        brand = Brand.objects.get_or_create(pk=1)[0]
+        brand.two_stage_enabled = True
+        brand.save()
+        rnd = make_round(name="Evening Gown", max_score=25, stage=Round.STAGE_FINAL)
+        cand = self._candidate_with_photo(number=3, name="Cid")
+        Candidate.objects.filter(pk=cand.pk).update(is_finalist=True)
+
+        resp = self.judge_client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertContains(resp, "cand-photo")
         self.assertContains(resp, cand.photo.url)
