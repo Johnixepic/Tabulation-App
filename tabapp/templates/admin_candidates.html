@@ -44,7 +44,6 @@
           <th>Number</th>
           <th>Photo</th>
           <th>Name</th>
-          <th>Email</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -55,23 +54,22 @@
           <td>{{ c.id }}</td>
           <td><strong>{{ c.number }}</strong></td>
           <td>
-            {% if c.photo %}<img src="{{ c.photo.url }}" alt="" class="admin-thumb">{% else %}<span class="muted">—</span>{% endif %}
+            {% if c.photo %}<img src="{{ c.photo.url }}" alt="" class="admin-thumb">{% else %}<span class="muted">-</span>{% endif %}
           </td>
           <td>{{ c.name }}</td>
-          <td>{{ c.email|default:"—" }}</td>
           <td>
             <span class="pill {% if c.active %}on{% else %}off{% endif %}">
               {% if c.active %}Active{% else %}Inactive{% endif %}
             </span>
           </td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editCandidate({{ c.id }}, '{{ c.name|escapejs }}', {{ c.number }}, {% if c.email %}'{{ c.email|escapejs }}'{% else %}''{% endif %}, {% if c.active %}true{% else %}false{% endif %}, {% if c.photo %}'{{ c.photo.url|escapejs }}'{% else %}''{% endif %})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editCandidate({{ c.id }}, '{{ c.name|escapejs }}', {{ c.number }}, {% if c.active %}true{% else %}false{% endif %}, {% if c.photo %}'{{ c.photo.url|escapejs }}'{% else %}''{% endif %})">Edit</button>
             <button class="btn btn-danger btn-sm" onclick="deleteCandidate({{ c.id }})">Delete</button>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="muted">No candidates found. Add your first candidate!</td>
+          <td colspan="6" class="muted">No candidates found. Add your first candidate!</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -93,10 +91,8 @@
       <label>Candidate Number</label>
       <input type="number" name="number" id="candidate-number" min="1" required>
       
-      <label>Email (optional)</label>
-      <input type="email" name="email" id="candidate-email">
       
-      <label>Photo (optional — shown on the live board &amp; results sheet)</label>
+      <label>Photo (optional, shown on the live board &amp; results sheet)</label>
       <input type="file" name="photo" id="candidate-photo" accept="image/*" onchange="previewPhoto(this)">
       <div id="candidate-photo-current" style="display:none;margin-top:8px;">
         <img id="candidate-photo-preview" alt="" class="photo-preview">
@@ -132,18 +128,16 @@ function showAddModal() {
   document.getElementById('candidate-id').value = '';
   document.getElementById('candidate-name').value = '';
   document.getElementById('candidate-number').value = '{{ next_number }}';
-  document.getElementById('candidate-email').value = '';
   document.getElementById('candidate-active').value = 'true';
   resetPhotoState();
 }
 
-function editCandidate(id, name, number, email, active, photoUrl) {
+function editCandidate(id, name, number, active, photoUrl) {
   document.getElementById('candidate-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Edit Candidate';
   document.getElementById('candidate-id').value = id;
   document.getElementById('candidate-name').value = name;
   document.getElementById('candidate-number').value = number;
-  document.getElementById('candidate-email').value = email;
   document.getElementById('candidate-active').value = active ? 'true' : 'false';
   resetPhotoState();
   if (photoUrl) {

@@ -1,8 +1,8 @@
 """Snapshot the whole event to timestamped JSON + CSV files (read-only).
 
 The app is deliberately single-event: one pageant at a time, archived when
-finalized. This command writes the permanent record — brand settings, roster,
-rounds, judges and every score row with its audit timestamps — plus a flat
+finalized. This command writes the permanent record: brand settings, roster,
+rounds, judges and every score row with its audit timestamps, plus a flat
 CSV of scores for spreadsheets. It never mutates the database; pair it with
 `reset_scores --yes` when starting a fresh event on the same server.
 
@@ -62,7 +62,7 @@ class Command(BaseCommand):
                 "carryover_percent": brand.carryover_percent,
             },
             "candidates": [
-                {"number": c.number, "name": c.name, "email": c.email, "active": c.active,
+                {"number": c.number, "name": c.name, "active": c.active,
                  "is_finalist": c.is_finalist}
                 for c in candidates
             ],
@@ -72,7 +72,7 @@ class Command(BaseCommand):
                 for r in rounds
             ],
             "judges": [{"name": j.name, "email": j.email} for j in judges],
-            # Final standings as of archive time — computed with the same engine
+            # Final standings as of archive time, computed with the same engine
             # the live board uses, so the snapshot matches what was on screen.
             "leaderboard": compute_leaderboard(),
             "finalist_board": compute_finalist_board(),

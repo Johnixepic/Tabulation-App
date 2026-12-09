@@ -363,6 +363,19 @@ input:focus, select:focus { outline: 2px solid var(--primary); border-color: var
 table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 2vw, 18px); }
 th, td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 600; }
+
+/* Sortable table headers (tablesort.js): click or Enter/Space toggles the
+   sort; the arrow marks the active column and direction. Hover/focus tint
+   follows the sidebar-link treatment (surface tint, never an underline). */
+.sortable-table th { cursor: pointer; user-select: none; }
+.sortable-table th:hover, .sortable-table th:focus-visible { color: var(--text); background: var(--surface-2); }
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  .sortable-table th:hover, .sortable-table th:focus-visible {
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  }
+}
+th[aria-sort] { color: var(--text); }
+.sort-arrow { margin-left: 0.35em; font-size: 0.72em; vertical-align: 0.08em; }
 td.rank { font-weight: 700; color: var(--accent); }
 td.cand-num { color: var(--muted); font-weight: 600; white-space: nowrap; }
 td.cand-name { text-align: left; font-weight: 600; }
