@@ -78,6 +78,28 @@ class LoginTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)  # re-renders form
         self.assertFalse("_auth_user_id" in self.client.session)
+        # Regression: the failure must be VISIBLE — invalid credentials used to
+        # re-render the card silently with no feedback at all.
+        self.assertTrue(resp.context["form"].errors)
+        html = resp.content.decode()
+        self.assertIn("login-error", html)
+        self.assertIn("Please enter a correct", html)  # Django's generic invalid-login text
+
+    def test_unknown_username_shows_same_generic_error(self):
+        make_user(username="judgey")
+        resp = self.client.post(
+            reverse("tabapp:login"), {"username": "nobody", "password": "x"}
+        )
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+        self.assertIn("login-error", html)
+        # Never reveal whether the account exists.
+        self.assertNotIn("judgey", html)
+
+    def test_missing_fields_show_errors(self):
+        resp = self.client.post(reverse("tabapp:login"), {})
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("login-error", resp.content.decode())
 
     def test_logout_view_works(self):
         # Regression: /logout/ used to 500 with NameError (logout not imported).
