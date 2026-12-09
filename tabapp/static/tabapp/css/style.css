@@ -1,14 +1,14 @@
-/* Local Tabulation — self-contained theme (zero external CDNs; LAN-safe).
+/* Local Tabulation: self-contained theme (zero external CDNs; LAN-safe).
    Colors are CSS custom properties from the brand palette, so editing the
    palette in admin (or via MCP) live-recolors every screen.
 
-   Default theme: "Programmers Guild" — white background, black structure,
+   Default theme: "Programmers Guild": white background, black structure,
    orange emblem accent (matches the Programmers Guild logo). Nine more
    curated palettes ship as body.theme-<slug> blocks (Midnight dark, plus
    Sapphire, Emerald, Ruby, Royal, Gold, Rose, Teal and Monochrome); users
    pick theirs under Settings. */
 
-/* Bundled Inter (variable weight 100–900, latin subset) — no CDN needed. */
+/* Bundled Inter (variable weight 100–900, latin subset); no CDN needed. */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -30,7 +30,7 @@
   --bad: #dc2626;
   --sidebar-width: 260px;
   --navbar-height: 64px;
-  /* Navbar chrome — guild-orange header on the default theme; the dark theme
+  /* Navbar chrome: guild-orange header on the default theme; the dark theme
      keeps its surface-colored header (overridden in body.theme-dark below). */
   --navbar-bg: var(--accent);
   --navbar-fg: #ffffff;
@@ -38,7 +38,7 @@
   --navbar-border: rgba(0, 0, 0, .18);
 }
 
-/* Midnight (dark) theme — opt-in per user via Settings. Declared on <body>
+/* Midnight (dark) theme: opt-in per user via Settings. Declared on <body>
    so it wins over the :root values injected by the brand palette. */
 body.theme-dark {
   --primary: #1f6feb;
@@ -57,7 +57,7 @@ body.theme-dark {
   --navbar-border: var(--border);
 }
 
-/* Curated color themes (Settings → Theme) — 10 total. Each block overrides
+/* Curated color themes (Settings → Theme): 10 total. Each block overrides
    the brand palette on <body> for that user's screens, so the same mechanism
    as body.theme-dark applies. Light themes keep the accent-colored navbar
    from :root (--navbar-bg: var(--accent) resolves to the theme's accent);
@@ -121,7 +121,9 @@ body.theme-mono {
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; }
+/* No height:100% on html/body: it caps the sticky navbar's travel to one
+   viewport (the header scrolls away past ~100vh) and nothing needs it. */
+html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -133,7 +135,7 @@ body {
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-/* Large text mode — per-user usability preference (Settings). */
+/* Large text mode: per-user usability preference (Settings). */
 body.textsize-large { font-size: 18px; }
 body.textsize-large .navbar-title { font-size: 22px; }
 body.textsize-large .sidebar-link { font-size: 16.5px; }
@@ -144,7 +146,7 @@ body.textsize-large input[type=text], body.textsize-large input[type=email],
 body.textsize-large input[type=password], body.textsize-large input[type=number],
 body.textsize-large select { font-size: clamp(17px, 2.6vw, 22px); }
 
-/* Navbar — three-slot grid so the title stays centered on every page,
+/* Navbar: three-slot grid so the title stays centered on every page,
    regardless of how wide the left/right slots are. */
 .navbar {
   height: var(--navbar-height);
@@ -185,7 +187,7 @@ body.textsize-large select { font-size: clamp(17px, 2.6vw, 22px); }
   justify-content: flex-end;
   gap: 16px;
 }
-/* Ghost buttons sit on the navbar chrome — tint them for contrast on the
+/* Ghost buttons sit on the navbar chrome; tint them for contrast on the
    orange header (default) and restore the neutral look on dark surfaces. */
 .navbar .btn-ghost {
   background: rgba(255, 255, 255, .14);
@@ -220,13 +222,24 @@ body.theme-dark .navbar .btn-ghost {
   flex-shrink: 0;
   overflow-y: auto;
   /* Stick under the navbar while the page scrolls. align-self:flex-start keeps
-     the flex child at content height (stretch would fill the container and
-     make sticky a no-op); max-height + the existing overflow-y keep long nav
-     lists scrollable within the viewport. */
+     the flex child from stretching (stretch would make sticky a no-op);
+     min-height fills the whole visible column so the rail's surface and border
+     span the full y-axis, and max-height + overflow-y keep long nav lists
+     scrollable within the viewport. */
   position: sticky;
   top: var(--navbar-height);
   align-self: flex-start;
+  min-height: calc(100vh - var(--navbar-height));
   max-height: calc(100vh - var(--navbar-height));
+}
+/* Complementary color: a faint wash of the theme's primary tints the rail so
+   its domain reads as one surface, with the border edge strengthened to match.
+   Browsers without color-mix keep the plain white rail + gray border. */
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  .sidebar {
+    background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+    border-right-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  }
 }
 .sidebar-nav {
   display: flex;
@@ -243,8 +256,14 @@ body.theme-dark .navbar .btn-ghost {
   border-radius: 8px;
   transition: background 0.2s;
 }
+/* Nav hover is a surface tint only (no underline): matches the ghost-button
+   and card hover language elsewhere in the app. */
 .sidebar-link:hover {
   background: var(--surface-2);
+  text-decoration: none;
+}
+@supports (background: color-mix(in srgb, red 10%, white)) {
+  .sidebar-link:hover { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 }
 .sidebar-link.active {
   background: var(--primary);
@@ -267,7 +286,7 @@ body.theme-dark .navbar .btn-ghost {
 /* Pages nest a second .main-content div inside <main>; don't double the padding. */
 .main-content .main-content { padding: 0; }
 
-/* Horizontal scroller for wide tables (admin matrices, live board) — keeps
+/* Horizontal scroller for wide tables (admin matrices, live board): keeps
    columns readable on phones instead of crushing them. */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media print { .table-wrap { overflow: visible; } }
@@ -277,13 +296,13 @@ body.theme-dark .navbar .btn-ghost {
 
 /* ── Responsive layout ───────────────────────────────────────────────────
    ≤900px (tablet portrait + phones): the sidebar becomes a thumb-friendly
-   bottom bar — icon over label, horizontally scrollable when it has many
+   bottom bar: icon over label, horizontally scrollable when it has many
    links. ≥901px keeps the classic sticky left rail. */
 @media (max-width: 900px) {
   .app-container { display: block; }
   .sidebar {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0;
-    width: auto; max-height: none; z-index: 100;
+    width: auto; min-height: 0; max-height: none; z-index: 100;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
     border-right: none; border-top: 1px solid var(--border);
     box-shadow: 0 -2px 14px rgba(0, 0, 0, .18);
@@ -348,7 +367,7 @@ td.rank { font-weight: 700; color: var(--accent); }
 td.cand-num { color: var(--muted); font-weight: 600; white-space: nowrap; }
 td.cand-name { text-align: left; font-weight: 600; }
 /* Candidate portrait on the live board (optional upload; row keeps its shape
-   without one — no fixed cell width reserved). */
+   without one; no fixed cell width reserved). */
 .cand-photo {
   width: 40px; height: 40px; object-fit: cover; border-radius: 50%;
   border: 2px solid var(--border); vertical-align: middle; margin-right: 10px;
@@ -395,7 +414,7 @@ td.best { font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); border-ra
 
 footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px; }
 
-/* Flash messages — base.html renders django.contrib.messages here. */
+/* Flash messages: base.html renders django.contrib.messages here. */
 .messages { margin-bottom: 20px; display: grid; gap: 10px; }
 .message {
   padding: 12px 16px; border-radius: 10px;
@@ -407,14 +426,14 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .message-warning { border-color: var(--accent); }
 
 /* Login failure banner inside the login card (invalid credentials / missing
-   fields) — same error palette as flash messages, scoped to the form. */
+   fields): same error palette as flash messages, scoped to the form. */
 .login-error {
   background: rgba(248, 81, 73, .15); border: 1px solid var(--bad); color: var(--bad);
   border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
   font-size: .95rem; display: grid; gap: 4px;
 }
 
-/* Settings page — theme / text-size picker cards */
+/* Settings page: theme / text-size picker cards */
 .theme-grid {
   display: grid;
   gap: 12px;
@@ -482,7 +501,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .theme-card .theme-meta strong { display: block; font-size: 15px; }
 .theme-card .theme-meta span { color: var(--muted); font-size: 13px; }
 
-/* Judge coverage matrix (admin Progress page) — cell states per round. */
+/* Judge coverage matrix (admin Progress page): cell states per round. */
 .cov { text-align: center; font-weight: 600; white-space: nowrap; }
 .cov-full { color: var(--good); }
 .cov-part { color: var(--accent); }
@@ -508,7 +527,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 tr.results-top td { background: rgba(249, 115, 22, .07); }
 .results-foot { text-align: center; font-size: 13px; }
 
-/* Print-only header — club + school logos above the event name on the
+/* Print-only header: club + school logos above the event name on the
    printed sheet. Hidden on screen; centered pair at the top of the paper. */
 .print-header { display: none; }
 @media print {
