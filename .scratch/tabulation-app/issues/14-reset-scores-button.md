@@ -1,4 +1,4 @@
-# Ticket #14 — Reset all scores button (staff-only)
+# Ticket #14: Reset all scores button (staff-only)
 
 ## Context
 If scoring goes wrong mid-event, staff have no quick way to clear all scores
@@ -10,7 +10,7 @@ saves time and reduces panic.
 - [ ] Clicking the button shows a `confirm()` dialog: "Clear ALL scores? This cannot be undone."
 - [ ] Confirming clears all Score records and redirects back to board with a success message
 - [ ] Non-staff users never see the button
-- [ ] Rounds and candidates are NOT deleted — only scores
+- [ ] Rounds and candidates are NOT deleted; only scores
 
 ## Implementation notes
 1. Add view to `tabapp/views.py`:

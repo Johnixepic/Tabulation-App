@@ -1,4 +1,4 @@
-"""ASGI entrypoint — serves HTTP + the live-board WebSocket."""
+"""ASGI entrypoint: serves HTTP + the live-board WebSocket."""
 import os
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")

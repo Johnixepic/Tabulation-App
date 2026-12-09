@@ -22,7 +22,7 @@ class UserModelTests(TestCase):
 
 class BrandTests(TestCase):
     def test_default_palette_is_not_shared_between_instances(self):
-        # The default must be a callable, not a module-level dict literal —
+        # The default must be a callable, not a module-level dict literal:
         # otherwise every Brand would mutate the same object.
         b1 = Brand(pageant_name="A")
         b2 = Brand(pageant_name="B")

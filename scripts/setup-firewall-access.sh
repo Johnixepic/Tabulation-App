@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup-firewall-access.sh — ONE-TIME root setup so TabulationApp.sh can manage
+# setup-firewall-access.sh: ONE-TIME root setup so TabulationApp.sh can manage
 # the firewall without prompting for a password at event time.
 #
 # Run once per server:   sudo bash scripts/setup-firewall-access.sh
@@ -28,7 +28,7 @@ fi
 WRAPPER=/usr/local/bin/tabulation-firewall
 cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
-# Installed by scripts/setup-firewall-access.sh — do not edit; the logic lives
+# Installed by scripts/setup-firewall-access.sh; do not edit; the logic lives
 # in the repo so updates flow through: $REPO_FIREWALL
 exec /bin/bash "$REPO_FIREWALL" "\$@"
 EOF
@@ -38,7 +38,7 @@ echo "installed: $WRAPPER -> $REPO_FIREWALL"
 # --- 2. scoped sudoers drop-in ------------------------------------------------
 SUDOERS=/etc/sudoers.d/90-tabulation-firewall
 cat > "$SUDOERS" <<EOF
-# Tabulation App firewall helper — one-time setup via scripts/setup-firewall-access.sh
+# Tabulation App firewall helper: one-time setup via scripts/setup-firewall-access.sh
 $TARGET_USER ALL=(root) NOPASSWD: \\
     $WRAPPER setup, $WRAPPER setup --dry-run, \\
     $WRAPPER close, $WRAPPER close --dry-run, \\
@@ -51,7 +51,7 @@ if visudo -cf "$SUDOERS" >/dev/null 2>&1; then
   echo "ok: sudoers validated ($TARGET_USER may run '$WRAPPER {setup,close,status}' without password)"
 else
   rm -f "$SUDOERS"
-  echo "ERROR: sudoers validation FAILED — removed the drop-in; nothing changed." >&2
+  echo "ERROR: sudoers validation FAILED; removed the drop-in; nothing changed." >&2
   exit 1
 fi
 

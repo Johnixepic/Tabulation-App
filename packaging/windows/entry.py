@@ -1,11 +1,11 @@
 """Entry point for the packaged binary (PyInstaller one-dir build).
 
 Mirrors what setup.sh + TabulationApp.sh do on a source checkout, so the exe is
-a true one-shot appliance — double-click it and the server is up:
+a true one-shot appliance: double-click it and the server is up:
 
   1. Work out where writable user data lives (next to the exe; falls back to
      %LOCALAPPDATA%\\TabulationApp when that directory is read-only).
-  2. Generate .env on first run (random secret key, DEBUG=0) — never overwrite.
+  2. Generate .env on first run (random secret key, DEBUG=0); never overwrite.
   3. django.setup(), then migrate + collectstatic.
   4. Create the initial `admin` account if no superuser exists (random password,
      printed once and also appended to .env as ADMIN_INITIAL_PASSWORD).
@@ -24,14 +24,14 @@ import sys
 from pathlib import Path
 
 # autobahn's optional C accelerator (_nvx_*.so, bundled by PyInstaller from the
-# build machine) reads .c sources at import time — those don't exist in a frozen
+# build machine) reads .c sources at import time, and those don't exist in a frozen
 # bundle and end-user machines must not compile anything at runtime. Force the
 # pure-Python WebSocket codecs (plenty fast for LAN board traffic). Must be set
 # before daphne/channels import autobahn.
 os.environ.setdefault("AUTOBAHN_USE_NVX", "0")
 
 APP_NAME = "Tabulation App"
-DEFAULT_PORT = "2105"  # fixed event port — see AGENTS.md / RUNBOOK.md
+DEFAULT_PORT = "2105"  # fixed event port; see AGENTS.md / RUNBOOK.md
 
 
 def _bundle_dir() -> Path:
@@ -59,7 +59,7 @@ def _app_dir() -> Path:
         # in the per-user app-data folder instead so migrations/uploads still work.
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "TabulationApp"
         base.mkdir(parents=True, exist_ok=True)
-        print(f"[warn] {exe_dir} is not writable — user data goes to {base}")
+        print(f"[warn] {exe_dir} is not writable; user data goes to {base}")
         return base
 
 
@@ -169,7 +169,7 @@ def _serve() -> int:
 
 def main() -> int:
     # Live console output even when stdout is redirected (block-buffered by
-    # default) — staff must see the admin password and banner as they happen.
+    # default); staff must see the admin password and banner as they happen.
     sys.stdout.reconfigure(line_buffering=True)
 
     app_dir = _app_dir()

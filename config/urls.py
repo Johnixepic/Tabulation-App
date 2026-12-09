@@ -11,7 +11,7 @@ urlpatterns = [
 
 # Serve uploaded media (brand logo/background) straight from disk. Deliberate for a
 # LAN-only appliance: daphne/runserver don't serve files themselves, and
-# django.conf.urls.static.static() turns itself off when DEBUG=False — which would
+# django.conf.urls.static.static() turns itself off when DEBUG=False, which would
 # silently 404 every background image on event night. Read-only view; path traversal
 # is guarded by the view itself.
 urlpatterns += [

@@ -1,4 +1,4 @@
-# Ticket #18 — Debounce WebSocket broadcasts
+# Ticket #18: Debounce WebSocket broadcasts
 
 ## Context
 Every score write triggers a full `compute_leaderboard()` + broadcast to all
@@ -31,7 +31,7 @@ def _debounced_broadcast(leaderboard):
 Add `import threading` at the top of views.py.
 
 **Caveat:** In-memory timer won't survive a process restart. Acceptable for
-a single-event LAN app. If Django reloads (debug mode), timer resets — fine.
+a single-event LAN app. If Django reloads (debug mode), the timer resets; fine.
 
 ## Files to touch
 - `tabapp/views.py`

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make-bundle.sh — build a zero-internet install bundle zip.
+# make-bundle.sh: build a zero-internet install bundle zip.
 #
 #   bash scripts/make-bundle.sh                # Linux bundle (this machine's Python)
 #   bash scripts/make-bundle.sh win64          # Windows x64 bundle (Python 3.12 wheels)
@@ -7,7 +7,7 @@
 #
 # A bundle = a snapshot of the committed code (git HEAD, via git archive) plus
 # pre-downloaded wheels in vendor/. Unzip on the target machine and run
-# setup.bat / setup.sh — they detect vendor/ and install with --no-index, so
+# setup.bat / setup.sh; they detect vendor/ and install with --no-index, so
 # the venue machine needs no internet at all.
 #
 # Output: dist/TabulationApp-<VERSION>-<target>.zip
@@ -28,7 +28,7 @@ trap 'rm -rf "$STAGE"' EXIT
 
 # --- 1. Code snapshot from HEAD (release state, not uncommitted edits) ----------
 if [[ -n "$(git status --porcelain | grep -v '^??' || true)" ]]; then
-  echo "WARNING: uncommitted tracked changes exist — bundling HEAD ($(git rev-parse --short HEAD)) only."
+  echo "WARNING: uncommitted tracked changes exist; bundling HEAD ($(git rev-parse --short HEAD)) only."
 fi
 echo "== Snapshotting code from HEAD =="
 git archive HEAD | tar -x -C "$STAGE"
@@ -43,7 +43,7 @@ if [[ "$TARGET" == "win64" ]]; then
     --platform win_amd64 --only-binary=:all: --python-version "$PYVER" >/dev/null
 else
   # Native target: wheels must match the interpreter setup.sh will build the
-  # venv from ON THE TARGET (system python3) — not this repo's .venv, whose
+  # venv from ON THE TARGET (system python3), not this repo's .venv, whose
   # version may differ. Override with an explicit minor version if needed:
   #   bash scripts/make-bundle.sh linux 3.12
   PYVER="${PYVER:-$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')}"
@@ -54,15 +54,15 @@ echo "   $(ls "$STAGE/vendor" | wc -l) wheels vendored (Python $PYVER)."
 
 # --- 3. Install note shipped inside the bundle --------------------------------------
 cat > "$STAGE/INSTALL-BUNDLE.txt" <<EOF
-Tabulation App v$VERSION — offline install bundle ($TARGET)
+Tabulation App v$VERSION: offline install bundle ($TARGET)
 ================================================================
 
 1. Unzip this folder anywhere (e.g. C:\\TabulationApp or ~/tabulation-app).
-2. Run the installer — it installs everything from vendor/ with NO internet:
+2. Run the installer; it installs everything from vendor/ with NO internet:
      Windows:    double-click setup.bat
      Linux/macOS: bash setup.sh
    If setup reports a wheel/platform mismatch, the bundle was built for a
-   different Python version than the target's — rebuild matching it:
+   different Python version than the target's; rebuild matching it:
      bash scripts/make-bundle.sh            (Linux, uses local python3)
      bash scripts/make-bundle.sh linux 3.12 (Linux, targeted Python)
      bash scripts/make-bundle.sh win64 3.12 (Windows x64, targeted Python)

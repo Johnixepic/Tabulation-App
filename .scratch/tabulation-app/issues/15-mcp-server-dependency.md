@@ -1,4 +1,4 @@
-# Ticket #15 — Document MCP server dependency
+# Ticket #15: Document MCP server dependency
 
 ## Context
 The `mcp_server/` module exposes branding tools to AI agents but requires the

@@ -54,7 +54,7 @@ class LoginTests(TestCase):
 
     def test_login_form_posts_username_field(self):
         # Regression: the form must POST "username" (what AuthenticationForm
-        # reads), not "email" — a mismatched field name silently breaks login.
+        # reads), not "email"; a mismatched field name silently breaks login.
         html = self.client.get(reverse("tabapp:login")).content.decode()
         self.assertIn('name="username"', html)
         self.assertNotIn('name="email"', html)
@@ -78,7 +78,7 @@ class LoginTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)  # re-renders form
         self.assertFalse("_auth_user_id" in self.client.session)
-        # Regression: the failure must be VISIBLE — invalid credentials used to
+        # Regression: the failure must be VISIBLE; invalid credentials used to
         # re-render the card silently with no feedback at all.
         self.assertTrue(resp.context["form"].errors)
         html = resp.content.decode()

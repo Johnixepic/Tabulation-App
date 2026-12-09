@@ -1,4 +1,4 @@
-# Ticket #11 — Production hardening (SECRET_KEY + DEBUG)
+# Ticket #11: Production hardening (SECRET_KEY + DEBUG)
 
 ## Context
 The app currently ships with a known placeholder `DJANGO_SECRET_KEY` and

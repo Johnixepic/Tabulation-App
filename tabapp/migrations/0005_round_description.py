@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='round',
             name='description',
-            field=models.TextField(blank=True, default='', help_text='Optional guidance for judges — shown on the score-entry screens.'),
+            field=models.TextField(blank=True, default='', help_text='Optional guidance for judges, shown on the score-entry screens.'),
         ),
     ]

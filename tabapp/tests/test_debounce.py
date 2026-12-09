@@ -53,7 +53,7 @@ class DebouncedBroadcastTests(TestCase):
         self.assertEqual(broadcast.call_count, 1)
         sent = broadcast.call_args.args[0]
         totals = {row["name"]: row["grand_total"] for row in sent}
-        # Bea's final score (9) must be reflected — no stale batch won.
+        # Bea's final score (9) must be reflected; no stale batch won.
         self.assertEqual(float(totals["Bea"]), 9.0)
 
     def test_submitting_judge_gets_fresh_leaderboard_in_response(self):

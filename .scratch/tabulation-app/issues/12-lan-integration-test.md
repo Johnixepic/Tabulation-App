@@ -1,4 +1,4 @@
-# Ticket #12 — LAN integration test with real hardware
+# Ticket #12: LAN integration test with real hardware
 
 ## Context
 The core logic was verified in a Linux sandbox. Before pageant day, the app
@@ -25,7 +25,7 @@ WebSocket across network).
 5. From second device: open `http://<server-ip>:2026/board/`, verify live updates
 6. Admin: lock a round, verify judge blocked
 7. Admin: unlock, verify judge unblocked
-8. Check SQLite version: `python -c "import sqlite3; print(sqlite3.sqlite_version)"` — must be >= 3.7.0 for WAL
+8. Check SQLite version: `python -c "import sqlite3; print(sqlite3.sqlite_version)"`; it must be >= 3.7.0 for WAL
 
 ## Files to touch
 - None (test procedure only)

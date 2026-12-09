@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# firewall.sh — Tabulation App LAN firewall helper (Linux; ufw backend).
+# firewall.sh: Tabulation App LAN firewall helper (Linux; ufw backend).
 #
 # Manages exactly one thing: inbound TCP 2105 for the tabulation app.
 #
@@ -8,11 +8,11 @@
 #           Otherwise: deletes stale rules for the port that don't cover this
 #           machine (e.g. allowed from 192.168.0.0/24 while you're on
 #           192.168.1.x) and allows the port from THIS host's LAN subnet(s)
-#           only — computed from the live interfaces, so moving networks
+#           only, computed from the live interfaces, so moving networks
 #           self-heals at every launcher start. Override with
 #           TABULATION_FIREWALL_CIDR=<net/bits> (e.g. 10.0.0.0/8 for
 #           multi-subnet venues or Tailscale/VPN reach).
-#   close   Remove every allow rule for port 2105 — post-event lockdown.
+#   close   Remove every allow rule for port 2105: post-event lockdown.
 #   status  Firewall state, rules for the port, and whether anything listens.
 #   check   Unprivileged probe: nofirewall | inactive | needs-root (for launchers).
 #
@@ -31,7 +31,7 @@ for a in "$@"; do [[ "$a" == "--dry-run" ]] && DRY=1; done
 
 err() { echo "ERROR: $*" >&2; }
 
-# Test hooks (used ONLY by scripts/tests/firewall_test.sh — never set in production):
+# Test hooks (used ONLY by scripts/tests/firewall_test.sh; never set in production):
 #   TABULATION_FIREWALL_TEST_ROOT=1  skip the EUID check (the harness stubs ufw, so no
 #                                    real firewall operation can happen without root anyway)
 #   TABULATION_UFW_CONF=<path>       alternate ufw.conf location for hermetic tests
@@ -94,7 +94,7 @@ setup_cidrs() {
 # cidr_has CIDR IP -> exit 0 when IP is inside CIDR
 cidr_has() {
   local cidr=$1 ip=$2 net bits n m i
-  # NOTE: derive after the `local` line — all expansions in one statement
+  # NOTE: derive after the `local` line, since all expansions happen in one statement
   # happen before any assignment, so ${cidr%%/*} there would see an empty cidr.
   net=${cidr%%/*}; bits=${cidr##*/}
   [[ $bits =~ ^[0-9]+$ ]] || return 1
@@ -144,15 +144,15 @@ port_rule_nums() {
 
 cmd_setup() {
   if ! have_ufw; then
-    echo "OK: no ufw firewall installed — port $PORT is reachable; nothing to do."
+    echo "OK: no ufw firewall installed; port $PORT is reachable; nothing to do."
     return 0
   fi
   case "$(ufw_conf_state)" in
-    no) echo "OK: ufw is INACTIVE — nothing is blocked; port $PORT is reachable."; return 0 ;;
+    no) echo "OK: ufw is INACTIVE; nothing is blocked; port $PORT is reachable."; return 0 ;;
   esac
   need_root
   local head1; head1=$(ufw status 2>/dev/null | head -1 || true)
-  [[ $head1 == *inactive* ]] && { echo "OK: ufw is INACTIVE — nothing is blocked; port $PORT is reachable."; return 0; }
+  [[ $head1 == *inactive* ]] && { echo "OK: ufw is INACTIVE; nothing is blocked; port $PORT is reachable."; return 0; }
 
   local cov; cov=$(port_coverage)
   case "$cov" in
@@ -166,7 +166,7 @@ cmd_setup() {
     echo "WARNING: could not determine this host's LAN subnet(s)."
     if (( DRY )); then echo "DRY-RUN: would run: ufw allow $PORT/tcp"; return 0; fi
     ufw allow "$PORT/tcp" >/dev/null
-    echo "OK: allowed inbound TCP $PORT from ANY source (fallback — no local IP found)."
+    echo "OK: allowed inbound TCP $PORT from ANY source (fallback: no local IP found)."
     echo "    Tighten later with: TABULATION_FIREWALL_CIDR=<net/bits> bash scripts/firewall.sh setup"
     return 0
   fi
@@ -175,13 +175,13 @@ cmd_setup() {
   local nums n
   nums=$(port_rule_nums)
   if [[ -n $nums ]]; then
-    echo "NOTE: ufw has rule(s) for port $PORT that don't cover this machine — replacing:"
+    echo "NOTE: ufw has rule(s) for port $PORT that don't cover this machine; replacing:"
     port_lines | sed 's/[[:space:]]*$//' | sed 's/^/        stale: /'
     host_ips | sed 's/^/      this host: /'
     for n in $nums; do
       if (( DRY )); then echo "DRY-RUN: would run: ufw delete $n"; continue; fi
       if ufw --force delete "$n" >/dev/null 2>&1; then echo "        deleted stale rule #$n"
-      else err "could not delete stale rule #$n — aborting setup to avoid double coverage"; exit 1; fi
+      else err "could not delete stale rule #$n; aborting setup to avoid double coverage"; exit 1; fi
     done
   fi
 
@@ -192,23 +192,23 @@ cmd_setup() {
     echo "OK: allowed inbound TCP $PORT from $n (this host's LAN subnet)."
   done
   if (( ${#cidrs[@]} > 1 )); then
-    echo "    (multi-homed host — allowed from ${#cidrs[@]} subnets)"
+    echo "    (multi-homed host; allowed from ${#cidrs[@]} subnets)"
   fi
   echo "    Judges on those subnets can reach the app. Wider scope if needed:"
   echo "      TABULATION_FIREWALL_CIDR=<net/bits> sudo -E bash scripts/firewall.sh setup"
 }
 
 cmd_close() {
-  if ! have_ufw; then echo "OK: no ufw installed — nothing to close."; return 0; fi
+  if ! have_ufw; then echo "OK: no ufw installed; nothing to close."; return 0; fi
   case "$(ufw_conf_state)" in
-    no) echo "OK: ufw is INACTIVE — nothing is blocked; port $PORT was never exposed via ufw."; return 0 ;;
+    no) echo "OK: ufw is INACTIVE; nothing is blocked; port $PORT was never exposed via ufw."; return 0 ;;
   esac
   need_root
   # numbered rules for our port, highest number first (deleting shifts numbers down)
   local nums n found=0
   nums=$(port_rule_nums)
   if [[ -z $nums ]]; then
-    echo "OK: no ufw rules for port $PORT — nothing to close."
+    echo "OK: no ufw rules for port $PORT; nothing to close."
     return 0
   fi
   for n in $nums; do
@@ -219,7 +219,7 @@ cmd_close() {
   if (( found )); then
     echo "OK: port $PORT is now closed by the firewall. Reopen with: bash scripts/firewall.sh setup"
   else
-    err "found rules but deleted none — check 'sudo ufw status numbered'."
+    err "found rules but deleted none; check 'sudo ufw status numbered'."
     exit 1
   fi
 }
@@ -232,22 +232,22 @@ cmd_status() {
     echo "listener : nothing listening on :$PORT (is daphne running?)"
   fi
   if ! have_ufw; then
-    echo "firewall : ufw NOT installed — no OS-level blocking; port $PORT should be reachable."
+    echo "firewall : ufw NOT installed; no OS-level blocking; port $PORT should be reachable."
     return 0
   fi
   case "$(ufw_conf_state)" in
-    no) echo "firewall : ufw INSTALLED but INACTIVE — nothing is blocked; port $PORT should be reachable."; return 0 ;;
+    no) echo "firewall : ufw INSTALLED but INACTIVE; nothing is blocked; port $PORT should be reachable."; return 0 ;;
   esac
   need_root
   local head1; head1=$(ufw status 2>/dev/null | head -1 || true)
   if [[ $head1 == *inactive* ]]; then
-    echo "firewall : ufw INACTIVE — nothing is blocked; port $PORT should be reachable."
+    echo "firewall : ufw INACTIVE; nothing is blocked; port $PORT should be reachable."
     return 0
   fi
   echo "firewall : ufw ACTIVE. Rules mentioning port $PORT:"
   local out; out=$(ufw status numbered 2>/dev/null | grep -E "(^|[^0-9])${PORT}([^0-9]|$)" || true)
   if [[ -z $out ]]; then
-    echo "        (none — inbound $PORT is BLOCKED by the firewall!)"
+    echo "        (none: inbound $PORT is BLOCKED by the firewall!)"
     echo "        fix: sudo bash scripts/firewall.sh setup"
     return 0
   fi

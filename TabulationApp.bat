@@ -1,14 +1,14 @@
 @echo off
-rem TabulationApp.bat — all-in-one launcher for Windows: setup + LAN firewall + serve.
+rem TabulationApp.bat: all-in-one launcher for Windows: setup + LAN firewall + serve.
 rem Runs setup.bat (idempotent install: venv, deps, .env, migrations, static
 rem files, admin account), makes TCP 2105 reachable for judges on the LAN
 rem (best-effort: one UAC prompt only when the rule is missing), then serves
-rem via daphne (ASGI — required for the live WebSocket board) on :2105.
+rem via daphne (ASGI, required for the live WebSocket board) on :2105.
 rem Override with TABULATION_PORT if needed.
 rem
 rem Modes:  TabulationApp.bat           launch everything, firewall included
 rem         TabulationApp.bat status    print whether TCP %PORT% is open to the LAN
-rem         TabulationApp.bat close     post-event lockdown — remove every
+rem         TabulationApp.bat close     post-event lockdown: remove every
 rem                                      inbound allow rule for the port
 rem
 rem To update an existing install run update.bat (see RUNBOOK.md).
@@ -44,17 +44,17 @@ rem --- 2. Port guard ----------------------------------------------------------
 netstat -ano -p tcp | findstr ":%PORT% " | findstr /i "LISTENING" >nul
 if not errorlevel 1 (
     echo ERROR: something is already listening on port %PORT%.
-    echo The app may already be running — or a stale process owns the port.
+    echo The app may already be running, or a stale process owns the port.
     echo Check with:  netstat -ano ^| findstr :%PORT%
     pause
     exit /b 1
 )
 
-rem --- 3. Firewall — best-effort, mirrors TabulationApp.sh ---------------------
+rem --- 3. Firewall: best-effort, mirrors TabulationApp.sh ----------------------
 rem Judges' phones must reach :2105. "status" is a read-only query (no elevation
 rem needed); only when the rule is missing do we ask for admin rights once via
 rem UAC. Never blocks startup: if it can't be opened we print the fix hint and
-rem carry on — http://127.0.0.1:%PORT%/ keeps working either way.
+rem carry on; http://127.0.0.1:%PORT%/ keeps working either way.
 if not exist "%FW_PS%" goto :fw_done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%FW_PS%" status 2>nul | findstr /c:"OPEN:" >nul
 if not errorlevel 1 (
@@ -64,12 +64,12 @@ if not errorlevel 1 (
 
 fltmc >nul 2>&1
 if errorlevel 1 goto :fw_uac
-echo Firewall: TCP %PORT% is CLOSED — opening it for judges on the LAN ^(already elevated^)...
+echo Firewall: TCP %PORT% is CLOSED; opening it for judges on the LAN ^(already elevated^)...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%FW_PS%" setup
 goto :fw_recheck
 
 :fw_uac
-echo Firewall: TCP %PORT% is CLOSED — opening it for judges on the LAN.
+echo Firewall: TCP %PORT% is CLOSED; opening it for judges on the LAN.
 echo Approve the Windows security prompt ^(UAC^) that appears...
 powershell -NoProfile -Command "try { Start-Process powershell -Verb RunAs -Wait -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File','%FW_PS%','setup') } catch { exit 1 }" >nul 2>&1
 
@@ -78,7 +78,7 @@ rem Re-check in THIS window so the operator sees the result without hunting
 rem for a transient elevated console.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%FW_PS%" status 2>nul | findstr /c:"OPEN:" >nul
 if not errorlevel 1 (
-    echo Firewall: TCP %PORT% is now OPEN to the local subnet — judges can connect.
+    echo Firewall: TCP %PORT% is now OPEN to the local subnet; judges can connect.
     goto :fw_done
 )
 echo.
@@ -86,7 +86,7 @@ echo NOTE: couldn't open the firewall automatically ^(declined, or it failed^).
 echo       If judges on other devices cannot reach this machine, open it from an
 echo       elevated PowerShell:
 echo         powershell -NoProfile -ExecutionPolicy Bypass -File "%FW_PS%" setup
-echo       Launching anyway — http://127.0.0.1:%PORT%/ still works.
+echo       Launching anyway; http://127.0.0.1:%PORT%/ still works.
 echo.
 
 :fw_done
@@ -111,7 +111,7 @@ exit /b 0
 
 :fail
 echo.
-echo == Startup failed — see the message above. ==
+echo == Startup failed; see the message above. ==
 pause
 exit /b 1
 
@@ -127,7 +127,7 @@ pause
 exit /b 0
 
 :fw_close
-rem Post-event lockdown — remove EVERY inbound allow rule for the port.
+rem Post-event lockdown: remove EVERY inbound allow rule for the port.
 fltmc >nul 2>&1
 if errorlevel 1 goto :close_uac
 powershell -NoProfile -ExecutionPolicy Bypass -File "%FW_PS%" close
@@ -141,7 +141,7 @@ powershell -NoProfile -Command "try { Start-Process -FilePath '%~f0' -ArgumentLi
 if errorlevel 1 (
     echo ERROR: could not start the elevated helper ^(UAC declined?^).
 ) else (
-    echo A new ^(elevated^) window just opened — it will show the result.
+    echo A new ^(elevated^) window just opened; it will show the result.
 )
 pause
 exit /b 0

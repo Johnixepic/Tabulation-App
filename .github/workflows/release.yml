@@ -2,7 +2,7 @@ name: Release
 
 # Tag-driven release gate: the full test suite must pass and the Windows binary
 # must build AND smoke-run on real Windows, the tag must match the VERSION file,
-# then a GitHub Release is created (GitHub auto-attaches a source zip/tarball —
+# then a GitHub Release is created (GitHub auto-attaches a source zip/tarball,
 # the install path for machines without git) with the Windows binary zip added.
 #
 #   # cut a release
@@ -27,7 +27,7 @@ jobs:
       - name: Run test suite
         run: python manage.py test tabapp
 
-  # A Windows exe cannot be cross-built from Linux — build it on real Windows,
+  # A Windows exe cannot be cross-built from Linux, so we build it on real Windows,
   # smoke-run the frozen binary there (first-run bootstrap + HTTP check), then
   # hand the zip to the release job.
   windows-binary:

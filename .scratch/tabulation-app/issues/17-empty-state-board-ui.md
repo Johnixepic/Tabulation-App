@@ -1,4 +1,4 @@
-# Ticket #17 — Empty-state UI on live board
+# Ticket #17: Empty-state UI on live board
 
 ## Context
 When no scores exist yet, `board.js` renders an empty `<tbody>` which looks

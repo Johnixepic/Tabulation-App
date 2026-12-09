@@ -23,11 +23,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='candidate',
             name='is_finalist',
-            field=models.BooleanField(default=False, help_text="Advanced to Stage 2 (finals) — set by the admin's Advance Finalists action."),
+            field=models.BooleanField(default=False, help_text="Advanced to Stage 2 (finals); set by the admin's Advance Finalists action."),
         ),
         migrations.AddField(
             model_name='round',
             name='stage',
-            field=models.IntegerField(choices=[(1, 'Stage 1 — Preliminaries'), (2, 'Stage 2 — Finals')], default=1, help_text='Stage 1 rounds select the finalists; Stage 2 rounds decide the winner.'),
+            field=models.IntegerField(choices=[(1, 'Stage 1: Preliminaries'), (2, 'Stage 2: Finals')], default=1, help_text='Stage 1 rounds select the finalists; Stage 2 rounds decide the winner.'),
         ),
     ]

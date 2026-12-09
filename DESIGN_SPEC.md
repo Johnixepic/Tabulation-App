@@ -1,4 +1,4 @@
-# Tabulation App — Design Spec & Bug Register
+# Tabulation App: Design Spec & Bug Register
 
 ## Status: Core stack verified end-to-end (2026-09-02)
 
@@ -17,7 +17,7 @@ integration testing with real judges and a live LAN remains before pageant day.
 - **Port**: 2026
 - **Deployment**: `python manage.py runserver 0.0.0.0:2026` + NSSM (Windows service) or systemd
 - **NO Docker** (user-decided; reconsider only if Python can't be installed on server)
-- **Auth**: hybrid — admin (staff, full control) + judge (guest, per-judge login account)
+- **Auth**: hybrid; admin (staff, full control) plus judge (guest, per-judge login account)
 - **Scoring model**: round avg = mean of valid judge inputs; grand total = sum of five round averages; rank descending with deterministic tie-break by candidate number
 - **Locking**: admin lock/unlock per round; locked rounds block judge scoring (both UI redirect and API 400)
 - **Edit audit**: score modifications logged via `edited_at`/`edited_by` on Score
@@ -46,7 +46,7 @@ integration testing with real judges and a live LAN remains before pageant day.
 
 ## Known gaps / TODO (non-blocking)
 
-- `round_active()` in `services.py` is defined but never called — dead code, cosmetic
+- `round_active()` in `services.py` is defined but never called: dead code, cosmetic only
 - No Django test suite exists yet (recommend adding before pageant day)
 - MCP server requires `fastmcp` package; must be installed on Windows server separately
 - Score range validation is present but no input sanitization beyond decimal parse

@@ -1,4 +1,4 @@
-# Tabulation App — Wayfinding Map
+# Tabulation App: Wayfinding Map
 
 ## Destination
 
@@ -20,7 +20,7 @@ A local, LAN-hosted Django application that replaces the `Miss Totolan.xlsx` pag
 
 - [live-scoring-architecture](../issues/05-live-scoring-architecture.md): **WebSocket/Django Channels recommended** (bidirectional, channel-layer broadcasts once to all LAN viewers; ~13-14 judges trivial). Judge-write path stays plain idempotent HTTP. SQLite: enable WAL + busy_timeout; never store the .sqlite3 file over NFS/SMB. Findings: [research/live-scoring-architecture.md](../research/live-scoring-architecture.md)
 
-- [single-vs-multi-event](../issues/01-single-vs-multi-event.md): **Single-event.** One active pageant; when finalized it's archived (not reopened). No `Event` multi-tenant model needed — candidates/rounds are top-level. 
+- [single-vs-multi-event](../issues/01-single-vs-multi-event.md): **Single-event.** One active pageant; when finalized it's archived (not reopened). No `Event` multi-tenant model needed; candidates/rounds are top-level. 
 
 - [judge-auth-model](../issues/02-judge-auth-model.md): **Hybrid.** Roles: `admin` (you, full control) + `judge` (guest access). Every judge is a **unique, named identity** so scores are attributable for auditing. Resolves to per-judge login accounts, not anonymous score links. 
 
@@ -40,7 +40,7 @@ A local, LAN-hosted Django application that replaces the `Miss Totolan.xlsx` pag
 
 - Anything internet/cloud-based (multi-region hosting, cloud rendering). LAN-local only.
 - Candidate video/photo management, ticketing, or public voting beyond the leaderboard.
-- Native mobile apps — a responsive web UI on mobile browsers covers judges.
+- Native mobile apps: a responsive web UI on mobile browsers covers judges.
 
 ## Frontier (post-locked decisions)
 

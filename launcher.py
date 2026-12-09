@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""launcher.py — the one and only entry point for the Tabulation App.
+"""launcher.py: the one and only entry point for the Tabulation App.
 
 Replaces every platform-specific script (setup.sh/.bat, update.sh/.bat,
 TabulationApp.sh/.bat, scripts/firewall.sh, scripts/windows/firewall.ps1,
@@ -54,7 +54,7 @@ IS_LINUX = sys.platform.startswith("linux")
 # --- PyInstaller bundle support ------------------------------------------------
 # When compiled (packaging/windows/TabulationLauncher.spec) the code tree lives
 # read-only inside sys._MEIPASS while user data (.env, db.sqlite3, staticfiles/,
-# media/) must stay writable next to the exe — the same contract as
+# media/) must stay writable next to the exe, the same contract as
 # packaging/windows/entry.py. settings.py honours TABULATION_APP_DIR /
 # TABULATION_BUNDLE_DIR; a source checkout leaves both unset and everything
 # resolves under ROOT as before. Frozen mode also forces autobahn's pure-Python
@@ -74,7 +74,7 @@ def _frozen_app_dir() -> Path:
     except OSError:
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "TabulationApp"
         base.mkdir(parents=True, exist_ok=True)
-        print(f"[warn] {exe_dir} is not writable — user data goes to {base}")
+        print(f"[warn] {exe_dir} is not writable; user data goes to {base}")
         return base
 
 
@@ -105,7 +105,7 @@ def fail(msg: str, code: int = 1) -> None:
 
 
 def run(args, capture: bool = False, env=None):
-    """The single subprocess seam — tests monkeypatch this."""
+    """The single subprocess seam: tests monkeypatch this."""
     kw = {}
     if capture:
         kw["capture_output"] = True
@@ -131,7 +131,7 @@ def is_admin() -> bool:
 
 def lan_ip() -> str:
     """This host's primary LAN IPv4. UDP-route trick: connect() sends nothing,
-    the kernel just picks the source address for the route — no subprocess,
+    the kernel just picks the source address for the route; no subprocess,
     works on headless/offline boxes (empty string when there is no route)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -144,7 +144,7 @@ def lan_ip() -> str:
 
 
 def port_in_use(port: int) -> bool:
-    """True when something already holds the port — mirrors what daphne's
+    """True when something already holds the port, mirroring what daphne's
     bind(0.0.0.0) would hit as EADDRINUSE."""
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -170,16 +170,16 @@ def open_browser_later(port: int, delay: float = 2.0) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Firewall engine — Linux (ufw backend), port of scripts/firewall.sh
+# Firewall engine: Linux (ufw backend), port of scripts/firewall.sh
 # ---------------------------------------------------------------------------
 # Manages exactly one thing: inbound TCP $PORT for the tabulation app.
 #   setup  idempotent + tight: no-op without an active firewall or when an
 #          existing rule already covers this machine's IP; otherwise deletes
 #          stale rules for the port (e.g. allowed from 192.168.0.x while you're
 #          on 192.168.1.y) and allows the port from THIS host's LAN subnet(s),
-#          computed from the live interfaces — moving networks self-heal at
+#          computed from the live interfaces, so moving networks self-heal at
 #          every launch. Override with TABULATION_FIREWALL_CIDR=<net/bits>.
-#   close  remove every allow rule for the port — post-event lockdown.
+#   close  remove every allow rule for the port: post-event lockdown.
 
 def _need_root(cmd: str) -> None:
     if os.environ.get("TABULATION_FIREWALL_TEST_ROOT") == "1":
@@ -197,7 +197,7 @@ def _have_ufw() -> bool:
 
 
 def ufw_conf_state() -> str:
-    """yes | no | unknown — unprivileged probe of ufw.conf (world-readable)."""
+    """yes | no | unknown: unprivileged probe of ufw.conf (world-readable)."""
     f = Path(os.environ.get("TABULATION_UFW_CONF", "/etc/ufw/ufw.conf"))
     try:
         text = f.read_text(errors="replace")
@@ -238,7 +238,7 @@ def _global_ipv4_lines():
 
 
 def lan_cidrs():
-    """One 'NET/BITS' per global IPv4 address, deduplicated — uses each
+    """One 'NET/BITS' per global IPv4 address, deduplicated, using each
     interface's ACTUAL prefix length (not a hardcoded /24)."""
     out = []
     for line in _global_ipv4_lines():
@@ -320,15 +320,15 @@ def port_rule_nums():
 
 def fw_setup(dry: bool = False) -> int:
     if not _have_ufw():
-        print(f"OK: no ufw firewall installed — port {PORT} is reachable; nothing to do.")
+        print(f"OK: no ufw firewall installed; port {PORT} is reachable; nothing to do.")
         return 0
     if ufw_conf_state() == "no":
-        print(f"OK: ufw is INACTIVE — nothing is blocked; port {PORT} is reachable.")
+        print(f"OK: ufw is INACTIVE; nothing is blocked; port {PORT} is reachable.")
         return 0
     _need_root("setup")
     head1 = _ufw_status().splitlines()[:1]
     if head1 and "inactive" in head1[0]:
-        print(f"OK: ufw is INACTIVE — nothing is blocked; port {PORT} is reachable.")
+        print(f"OK: ufw is INACTIVE; nothing is blocked; port {PORT} is reachable.")
         return 0
 
     cov = port_coverage()
@@ -349,14 +349,14 @@ def fw_setup(dry: bool = False) -> int:
         if run(["ufw", "allow", f"{PORT}/tcp"]).returncode != 0:
             err("ufw allow failed (fallback any-source)")
             return 1
-        print(f"OK: allowed inbound TCP {PORT} from ANY source (fallback — no local IP found).")
+        print(f"OK: allowed inbound TCP {PORT} from ANY source (fallback: no local IP found).")
         print("    Tighten later with: TABULATION_FIREWALL_CIDR=<net/bits> python3 launcher.py firewall setup")
         return 0
 
     # Not covered: existing rules for the port are stale (wrong subnet). Replace them.
     nums = port_rule_nums()
     if nums:
-        print(f"NOTE: ufw has rule(s) for port {PORT} that don't cover this machine — replacing:")
+        print(f"NOTE: ufw has rule(s) for port {PORT} that don't cover this machine; replacing:")
         for ln in port_lines():
             print(f"        stale: {ln.rstrip()}")
         for hip in host_ips():
@@ -368,7 +368,7 @@ def fw_setup(dry: bool = False) -> int:
             if run(["ufw", "--force", "delete", str(n)]).returncode == 0:
                 print(f"        deleted stale rule #{n}")
             else:
-                err(f"could not delete stale rule #{n} — aborting setup to avoid double coverage")
+                err(f"could not delete stale rule #{n}; aborting setup to avoid double coverage")
                 return 1
 
     for cidr in cidrs:
@@ -380,7 +380,7 @@ def fw_setup(dry: bool = False) -> int:
             return 1
         print(f"OK: allowed inbound TCP {PORT} from {cidr} (this host's LAN subnet).")
     if len(cidrs) > 1:
-        print(f"    (multi-homed host — allowed from {len(cidrs)} subnets)")
+        print(f"    (multi-homed host; allowed from {len(cidrs)} subnets)")
     print("    Judges on those subnets can reach the app. Wider scope if needed:")
     print("      TABULATION_FIREWALL_CIDR=<net/bits> sudo -E python3 launcher.py firewall setup")
     return 0
@@ -388,15 +388,15 @@ def fw_setup(dry: bool = False) -> int:
 
 def fw_close(dry: bool = False) -> int:
     if not _have_ufw():
-        print("OK: no ufw installed — nothing to close.")
+        print("OK: no ufw installed; nothing to close.")
         return 0
     if ufw_conf_state() == "no":
-        print(f"OK: ufw is INACTIVE — nothing is blocked; port {PORT} was never exposed via ufw.")
+        print(f"OK: ufw is INACTIVE; nothing is blocked; port {PORT} was never exposed via ufw.")
         return 0
     _need_root("close")
     nums = port_rule_nums()
     if not nums:
-        print(f"OK: no ufw rules for port {PORT} — nothing to close.")
+        print(f"OK: no ufw rules for port {PORT}; nothing to close.")
         return 0
     found = False
     for n in nums:
@@ -412,7 +412,7 @@ def fw_close(dry: bool = False) -> int:
     if found:
         print(f"OK: port {PORT} is now closed by the firewall. Reopen with: python3 launcher.py firewall setup")
         return 0
-    err("found rules but deleted none — check 'sudo ufw status numbered'.")
+    err("found rules but deleted none; check 'sudo ufw status numbered'.")
     return 1
 
 
@@ -423,21 +423,21 @@ def fw_status() -> int:
     else:
         print(f"listener : nothing listening on :{PORT} (is daphne running?)")
     if not _have_ufw():
-        print(f"firewall : ufw NOT installed — no OS-level blocking; port {PORT} should be reachable.")
+        print(f"firewall : ufw NOT installed; no OS-level blocking; port {PORT} should be reachable.")
         return 0
     if ufw_conf_state() == "no":
-        print(f"firewall : ufw INSTALLED but INACTIVE — nothing is blocked; port {PORT} should be reachable.")
+        print(f"firewall : ufw INSTALLED but INACTIVE; nothing is blocked; port {PORT} should be reachable.")
         return 0
     _need_root("status")
     head1 = _ufw_status().splitlines()[:1]
     if head1 and "inactive" in head1[0]:
-        print(f"firewall : ufw INACTIVE — nothing is blocked; port {PORT} should be reachable.")
+        print(f"firewall : ufw INACTIVE; nothing is blocked; port {PORT} should be reachable.")
         return 0
     print(f"firewall : ufw ACTIVE. Rules mentioning port {PORT}:")
     out = [ln for ln in run(["ufw", "status", "numbered"], capture=True).stdout.splitlines()
            if re.search(rf"(^|[^0-9]){PORT}([^0-9]|$)", ln)]
     if not out:
-        print(f"        (none — inbound {PORT} is BLOCKED by the firewall!)")
+        print(f"        (none: inbound {PORT} is BLOCKED by the firewall!)")
         print("        fix: python3 launcher.py firewall setup   (or: sudo -n tabulation-firewall setup)")
         return 0
     for ln in out:
@@ -476,14 +476,14 @@ def fw_check() -> int:
 
 
 # ---------------------------------------------------------------------------
-# Firewall engine — Windows (Windows Defender Firewall)
+# Firewall engine: Windows (Windows Defender Firewall)
 # Port of scripts/windows/firewall.ps1. The rule logic runs as embedded
 # PowerShell object queries (Get-/New-/Remove-NetFirewallRule): locale-proof,
 # unlike parsing `netsh show rule` text output, whose field labels are
 # localized. Invoked exactly the way TabulationApp.bat always has:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File <script>
 # Rules use the built-in "LocalSubnet" address keyword, so they follow DHCP
-# changes automatically — no stale-subnet trap. Idempotent setup; `close`
+# changes automatically, so there is no stale-subnet trap. Idempotent setup; `close`
 # removes EVERY inbound allow rule for the port (post-event lockdown).
 # ---------------------------------------------------------------------------
 
@@ -571,7 +571,7 @@ def _win_powershell(mode: str, capture: bool = False):
 
 def win_elevate(mode: str) -> bool:
     """Trigger one UAC prompt that re-runs the firewall helper elevated and
-    waits — the exact pattern TabulationApp.bat used. Returns True when the
+    waits, the exact pattern TabulationApp.bat used. Returns True when the
     elevated helper was started (caller re-checks the result).
 
     Source checkout: `python.exe launcher.py firewall <mode>`.
@@ -588,7 +588,7 @@ def win_elevate(mode: str) -> bool:
 
 
 def win_open_port() -> bool:
-    """Make TCP $PORT reachable for judges on the LAN — best-effort, never
+    """Make TCP $PORT reachable for judges on the LAN: best-effort, never
     blocks startup (mirrors TabulationApp.bat): already-open → done; elevated
     → run setup directly; otherwise one UAC prompt, then re-check in THIS
     window so the operator sees the result. Returns True when open."""
@@ -597,29 +597,29 @@ def win_open_port() -> bool:
         print(f"Firewall: TCP {PORT} is already open to the local subnet.")
         return True
     if not have("powershell"):
-        err("PowerShell not found — cannot manage the Windows firewall.")
+        err("PowerShell not found; cannot manage the Windows firewall.")
         return False
     if is_admin():
-        print(f"Firewall: TCP {PORT} is CLOSED — opening it for judges on the LAN...")
+        print(f"Firewall: TCP {PORT} is CLOSED; opening it for judges on the LAN...")
         _win_powershell("setup")
     else:
-        print(f"Firewall: TCP {PORT} is CLOSED — opening it (approve the UAC prompt)...")
+        print(f"Firewall: TCP {PORT} is CLOSED; opening it (approve the UAC prompt)...")
         win_elevate("setup")
     r = _win_powershell("status", capture=True)
     if "OPEN:" in (r.stdout or ""):
-        print(f"Firewall: TCP {PORT} is now OPEN to the local subnet — judges can connect.")
+        print(f"Firewall: TCP {PORT} is now OPEN to the local subnet; judges can connect.")
         return True
     print()
     print("NOTE: couldn't open the firewall automatically (declined, or it failed).")
     print("      If judges on other devices cannot reach this machine, run from an")
     print(f"      elevated prompt:  python launcher.py firewall setup")
-    print("      Launching anyway — http://127.0.0.1:%d/ still works." % PORT)
+    print("      Launching anyway; http://127.0.0.1:%d/ still works." % PORT)
     print()
     return False
 
 
 # ---------------------------------------------------------------------------
-# Install — idempotent; mirrors setup.sh / setup.bat step for step
+# Install: idempotent; mirrors setup.sh / setup.bat step for step
 # ---------------------------------------------------------------------------
 
 def read_version() -> str:
@@ -639,7 +639,7 @@ def _req_hash() -> str:
 
 
 def _ensure_pip(py) -> bool:
-    """Some venvs (uv-built, distro-stripped) ship without pip — bootstrap it."""
+    """Some venvs (uv-built, distro-stripped) ship without pip; bootstrap it."""
     if run([py, "-m", "pip", "--version"], capture=True).returncode == 0:
         return True
     print("== Bootstrapping pip into virtualenv ==")
@@ -658,10 +658,10 @@ def install(quiet: bool = False) -> int:
     """Idempotent install. Returns 0 on success.
 
     Source checkout: venv + deps (stamp-checked), .env, migrations, static files,
-    admin account — exactly setup.sh/setup.bat.
+    admin account, exactly like setup.sh/setup.bat.
     Frozen exe: everything Django needs is in the bundle, so this becomes the
     first-run bootstrap only (.env, migrate, collectstatic, admin) run
-    in-process — the same contract as packaging/windows/entry.py."""
+    in-process, the same contract as packaging/windows/entry.py."""
     if FROZEN:
         return _frozen_install()
 
@@ -670,12 +670,12 @@ def install(quiet: bool = False) -> int:
     if not py.exists():
         print("== Creating virtualenv ==")
         if not _check_python310():
-            fail(f"need Python 3.10+ — found {run([sys.executable, '--version'], capture=True).stdout.strip() or 'unknown'}")
+            fail(f"need Python 3.10+; found {run([sys.executable, '--version'], capture=True).stdout.strip() or 'unknown'}")
         run([sys.executable, "-m", "venv", ROOT / ".venv"])
     else:
         print("== Virtualenv already present ==")
     if not _ensure_pip(py):
-        fail(f"no pip in venv and ensurepip failed — fix with:  {py} -m ensurepip --upgrade")
+        fail(f"no pip in venv and ensurepip failed; fix with:  {py} -m ensurepip --upgrade")
 
     stamp = DEPS_STAMP.read_text().strip() if DEPS_STAMP.exists() else ""
     req_hash = _req_hash()
@@ -693,18 +693,18 @@ def install(quiet: bool = False) -> int:
             run([py, "-m", "pip", "install", "--upgrade", "pip"], capture=True)
             rc = run([py, "-m", "pip", "install", "-r", REQ_TXT]).returncode
         if rc != 0:
-            fail("dependency install failed — see messages above.")
+            fail("dependency install failed; see messages above.")
         DEPS_STAMP.write_text(req_hash + "\n")
     else:
         print("== Dependencies up to date ==")
 
-    # --- 2. .env (generated once — never overwritten) -------------------------
+    # --- 2. .env (generated once, never overwritten) --------------------------
     _write_env_if_missing()
 
     # --- 3. migrations + static files ------------------------------------------
     print("== Applying migrations ==")
     if run([py, "manage.py", "migrate", "--noinput"]).returncode != 0:
-        fail("migrations failed — see messages above.")
+        fail("migrations failed; see messages above.")
     print("== Collecting static files ==")
     run([py, "manage.py", "collectstatic", "--noinput"], capture=True)
 
@@ -714,15 +714,15 @@ def install(quiet: bool = False) -> int:
     if not quiet and os.environ.get("TABULATION_SETUP_QUIET") != "1":
         print()
         print("Setup complete. Start the server with:  python3 launcher.py serve")
-        print("(For auto-start on boot see RUNBOOK.md — systemd/NSSM service install.)")
+        print("(For auto-start on boot see RUNBOOK.md: systemd/NSSM service install.)")
     return 0
 
 
 def _write_env_if_missing() -> None:
-    """First-run .env generation — same contract as setup.sh (never overwrite)."""
+    """First-run .env generation, same contract as setup.sh (never overwrite)."""
     env_file = APP_DIR / ".env"
     if env_file.exists():
-        print("== .env already present — left untouched ==")
+        print("== .env already present; left untouched ==")
         return
     print("== Generating .env ==")
     env_file.write_text(
@@ -754,13 +754,13 @@ def _ensure_admin_source(py) -> None:
               "--username", "admin", "--email", "admin@localhost"],
              capture=True, env=env).returncode
     if rc != 0:
-        err("could not create the admin account — see messages above.")
+        err("could not create the admin account; see messages above.")
         return
     with open(APP_DIR / ".env", "a", encoding="utf-8") as fh:
         fh.write(f"ADMIN_INITIAL_PASSWORD={admin_pass}\n")
     print("   Username: admin")
     print(f"   Password: {admin_pass}")
-    print("   (also saved in .env as ADMIN_INITIAL_PASSWORD — change it at /admin/)")
+    print("   (also saved in .env as ADMIN_INITIAL_PASSWORD; change it at /admin/)")
 
 
 def _frozen_install() -> int:
@@ -815,10 +815,10 @@ def _banner() -> None:
 def serve() -> int:
     """Port guard + banner + daphne. Source checkout serves via the venv's
     daphne (subprocess, same as TabulationApp.sh/.bat); a frozen exe serves
-    in-process from the bundle — no interpreter or venv needed at runtime."""
+    in-process from the bundle; no interpreter or venv needed at runtime."""
     if port_in_use(PORT):
         err(f"something is already listening on port {PORT}.")
-        print("The app may already be running — or a stale process owns the port.")
+        print("The app may already be running, or a stale process owns the port.")
         hint = "netstat -ano | findstr :%d" % PORT if IS_WIN else "sudo ss -ltnp | grep :%d" % PORT
         print(f"Check with:  {hint}")
         return 1
@@ -854,7 +854,7 @@ def serve() -> int:
     if rc != 0 and IS_WIN:
         # Double-clicked console: keep the window open so staff can read the crash.
         try:
-            input("\n== Startup failed — press Enter to close this window... ==")
+            input("\n== Startup failed; press Enter to close this window... ==")
         except EOFError:
             pass
     return rc
@@ -865,13 +865,13 @@ def launch() -> int:
     if install(quiet=True) != 0:
         return 1
 
-    # Firewall — best-effort, never blocks startup (mirrors TabulationApp.sh/.bat).
+    # Firewall: best-effort, never blocks startup (mirrors TabulationApp.sh/.bat).
     if IS_WIN:
         win_open_port()
     elif IS_LINUX:
         state = _fw_check_state()
         if state in ("nofirewall", "inactive"):
-            pass  # no active firewall — nothing to manage, stay quiet
+            pass  # no active firewall; nothing to manage, stay quiet
         elif run(["sudo", "-n", "tabulation-firewall", "setup"], capture=True).returncode == 0:
             pass  # passwordless helper already printed its confirmation
         else:
@@ -884,7 +884,7 @@ def launch() -> int:
 
 
 # ---------------------------------------------------------------------------
-# Update — git pull -> install -> service restart (update.sh / update.bat)
+# Update: git pull -> install -> service restart (update.sh / update.bat)
 # ---------------------------------------------------------------------------
 
 def _git(args, capture: bool = False):
@@ -893,15 +893,15 @@ def _git(args, capture: bool = False):
 
 def update() -> int:
     if FROZEN:
-        print("This is a compiled binary install — there is nothing to git-pull.")
+        print("This is a compiled binary install; there is nothing to git-pull.")
         print("Update by downloading the new release zip and replacing the app folder")
         print("(your .env, db.sqlite3, staticfiles/ and media/ live next to the exe).")
         return 0
 
     if not have("git"):
-        fail("git not found — update only works on a clone of the project.")
+        fail("git not found; update only works on a clone of the project.")
     if _git(["rev-parse", "--git-dir"], capture=True).returncode != 0:
-        fail("this folder is not a git repository — update only works on a clone.\n"
+        fail("this folder is not a git repository; update only works on a clone.\n"
              "       (Fresh install? Just run: python3 launcher.py)")
 
     print("== Checking for updates ==")
@@ -948,7 +948,7 @@ def _restart_service() -> None:
                 print("NOTE: tabulation-app.service is installed but needs root to restart.")
                 print("      Run:  sudo systemctl restart tabulation-app")
                 return
-        print("NOTE: no systemd service found — if the app is running via launcher.py,")
+        print("NOTE: no systemd service found; if the app is running via launcher.py,")
         print("      stop it (Ctrl+C) and start it again to pick up the update.")
     elif IS_WIN:
         svc = run(["sc", "query", "TabulationApp"], capture=True)
@@ -960,7 +960,7 @@ def _restart_service() -> None:
                 return
             print("   Restart it from an administrator prompt:  nssm restart TabulationApp")
             return
-        print("NOTE: no Windows service found — if the app is running via launcher.py,")
+        print("NOTE: no Windows service found; if the app is running via launcher.py,")
         print("      close that window and start it again to pick up the update.")
 
 
@@ -993,7 +993,7 @@ def cmd_close() -> int:
             return _win_powershell("close").returncode
         print("Requesting administrator rights...")
         if win_elevate("close"):
-            print("A new (elevated) window just opened — it will show the result.")
+            print("A new (elevated) window just opened; it will show the result.")
             return 0
         err("could not start the elevated helper (UAC declined?).")
         return 1
@@ -1025,7 +1025,7 @@ def cmd_firewall(args: list) -> int:
         err("the Windows firewall helper needs powershell.exe.")
         return 1
     if dry:
-        err("--dry-run is Linux/ufw only — the Windows engine has no dry-run mode.")
+        err("--dry-run is Linux/ufw only; the Windows engine has no dry-run mode.")
         return 2
     if mode == "status":
         return _win_powershell("status").returncode
@@ -1043,7 +1043,7 @@ def cmd_firewall(args: list) -> int:
 
 
 # ---------------------------------------------------------------------------
-# setup-firewall-access — ONE-TIME root setup (Linux), port of
+# setup-firewall-access: ONE-TIME root setup (Linux), port of
 # scripts/setup-firewall-access.sh: a passwordless helper so launch() can
 # manage ufw without prompting at event time.
 # ---------------------------------------------------------------------------
@@ -1051,7 +1051,7 @@ def cmd_firewall(args: list) -> int:
 def cmd_setup_firewall_access() -> int:
     if not IS_LINUX:
         err("setup-firewall-access is Linux-only (ufw). Windows manages its own")
-        print("firewall via UAC — nothing to set up there.")
+        print("firewall via UAC; nothing to set up there.")
         return 1
     if not hasattr(os, "geteuid") or os.geteuid() != 0:
         fail("run with sudo so the grant targets your normal user:\n"
@@ -1066,7 +1066,7 @@ def cmd_setup_firewall_access() -> int:
     py = sys.executable or "/usr/bin/python3"
     wrapper.write_text(
         "#!/bin/sh\n"
-        "# Installed by 'launcher.py setup-firewall-access' — do not edit; the logic\n"
+        "# Installed by 'launcher.py setup-firewall-access'; do not edit; the logic\n"
         f"# lives in the repo so updates flow through: {launcher_path}\n"
         f'exec "{py}" "{launcher_path}" firewall "$@"\n',
         encoding="utf-8",
@@ -1076,7 +1076,7 @@ def cmd_setup_firewall_access() -> int:
 
     sudoers = Path("/etc/sudoers.d/90-tabulation-firewall")
     sudoers.write_text(
-        "# Tabulation App firewall helper — one-time setup via 'launcher.py setup-firewall-access'\n"
+        "# Tabulation App firewall helper: one-time setup via 'launcher.py setup-firewall-access'\n"
         f"{target_user} ALL=(root) NOPASSWD: \\\n"
         f"    {wrapper} setup, {wrapper} setup --dry-run, \\\n"
         f"    {wrapper} close, {wrapper} close --dry-run, \\\n"
@@ -1088,7 +1088,7 @@ def cmd_setup_firewall_access() -> int:
     # Validate before trusting it (same contract as the shell script).
     if have("visudo") and run(["visudo", "-cf", str(sudoers)], capture=True).returncode != 0:
         sudoers.unlink()
-        err("sudoers validation FAILED — removed the drop-in; nothing changed.")
+        err("sudoers validation FAILED; removed the drop-in; nothing changed.")
         return 1
     print(f"ok: sudoers validated ({target_user} may run '{wrapper}' without password)")
 

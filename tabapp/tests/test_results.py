@@ -90,7 +90,7 @@ class FinalResultsTests(TestCase):
 class TemplateCommentHygieneTests(TestCase):
     """Django's inline-comment regex has no DOTALL: {# ... #} must stay on one line.
 
-    A multi-line comment is NOT parsed — it renders verbatim into the HTML.
+    A multi-line comment is NOT parsed; it renders verbatim into the HTML.
     """
 
     def test_no_multiline_inline_comments_in_templates(self):

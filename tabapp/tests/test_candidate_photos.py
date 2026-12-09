@@ -20,7 +20,7 @@ from tabapp.services import compute_finalist_board, compute_leaderboard
 
 from .helpers import add_score, make_candidate, make_judge, make_round, make_user
 
-# 1x1 transparent PNG — a valid image for ImageField uploads in tests.
+# 1x1 transparent PNG: a valid image for ImageField uploads in tests.
 TINY_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
@@ -118,7 +118,7 @@ class CandidatePhotoUploadTests(TestCase):
         cand = Candidate.objects.get(number=1)
         old_name = cand.photo.name
 
-        # A text file masquerading as a photo: NOTHING may change — name, number,
+        # A text file masquerading as a photo: NOTHING may change (name, number,
         # and the existing portrait all stay untouched (atomic form rule).
         resp = client.post(
             self.url,

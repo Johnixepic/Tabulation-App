@@ -1,4 +1,4 @@
-# Local Tabulation — Pageant Scoring App
+# Local Tabulation: Pageant Scoring App
 
 A **LAN-hosted Django app** for real-time pageant scoring. Judges on the same network
 enter scores from their phones/laptops; a live leaderboard ranks candidates instantly.
@@ -11,10 +11,10 @@ No internet is required at runtime.
 * Hybrid roles: admin (full control) + judge (score entry), identified by authenticated account.
 * Live leaderboard pushed to every device over WebSockets (staff + anonymous public screens; judge accounts never see standings; polling fallback).
 * Free-score edits with submit confirmation and an audit trail (who changed what, when).
-* Brandable UI — name, slogan, logo, and a live-recoloring color palette (**Event Settings**, admin).
+* Brandable UI: name, slogan, logo, and a live-recoloring color palette (**Event Settings**, admin).
 * **Personal settings** for every account (`/settings/`): Programmers Guild light theme (default)
   or Midnight dark theme, plus Normal/Large text size. Saved per account, applied on every device.
-* Self-contained frontend — bundled Inter font, zero external CDNs, LAN-safe offline.
+* Self-contained frontend: bundled Inter font, zero external CDNs, LAN-safe offline.
 * CSV score export and a confirmed score-reset action (admin).
 * Judge progress matrix (`/manage/progress/`): per judge × round coverage of active candidates.
 * Score activity feed (`/manage/activity/`): newest-first audit trail with new/edited badges.
@@ -66,22 +66,22 @@ Easiest way to start everything (venv bootstrap if missing → migrate → colle
 * Linux / macOS: `./TabulationApp.sh`
 
 Both refuse to start if port 2105 is already taken. Stop the app with Ctrl+C (or close the window).
-For unattended boot use NSSM (Windows) or systemd (Linux) — see `RUNBOOK.md`.
+For unattended boot use NSSM (Windows) or systemd (Linux); see `RUNBOOK.md`.
 
 ## Windows binary (no Python install needed)
 
-Every GitHub Release also ships **`TabulationApp-<VERSION>-windows-x64.zip`** — a self-contained
+Every GitHub Release also ships **`TabulationApp-<VERSION>-windows-x64.zip`**, a self-contained
 appliance build (PyInstaller, one-dir). Unzip anywhere on a Windows 10/11 x64 machine and
 double-click `TabulationApp.exe`:
 
 * First run creates `.env` (random secret key), migrates the database, collects static files and
-  creates the `admin` account — **the random password is printed in the console window** (also
+  creates the `admin` account; **the random password is printed in the console window** (also
   saved as `ADMIN_INITIAL_PASSWORD` in `.env`). Change it at `/admin/` before show day.
 * User data (`.env`, `db.sqlite3`, `staticfiles/`, `media/`) lives next to the exe; if that folder
   is read-only it falls back to `%LOCALAPPDATA%\TabulationApp`.
 * Serves HTTP + WebSocket on port **2105**; stop with Ctrl+C or by closing the window.
 * Firewall: allow TCP 2105 for your LAN subnet once (Windows Defender Firewall → inbound rule),
-  see `RUNBOOK.md` — the binary does not touch firewall rules itself.
+  see `RUNBOOK.md`; the binary does not touch firewall rules itself.
 
 The zip is built and smoke-run on a real Windows runner during every release (see
 `.github/workflows/release.yml`); local rebuilds: `bash scripts/build-windows-binary.sh`.
@@ -93,15 +93,15 @@ Change these passwords before show day via Django admin → Users.
 ## Auto-start on boot
 * Windows: wrap `daphne -b 0.0.0.0 -p 2105 config.asgi:application` in an NSSM service
   pointing at your venv Python.
-* Linux (Arch): a small systemd unit running the same command — see `RUNBOOK.md`.
+* Linux (Arch): a small systemd unit running the same command; see `RUNBOOK.md`.
 
 ## Data storage note
 SQLite uses WAL mode (concurrent readers + writer). Keep `db.sqlite3` on the server's local
-disk — never over NFS/SMB / network share, or writes can be silently lost or corrupted.
+disk, never over NFS/SMB / network share, or writes can be silently lost or corrupted.
 
 ## Live board visibility
 By default only logged-in staff see the live board. An admin can toggle public access in
-Event Settings (or via the MCP tool `set_board_public`), e.g. for an auditorium display — but that
+Event Settings (or via the MCP tool `set_board_public`), e.g. for an auditorium display, but that
 flag only opens the board to **anonymous** devices; judge accounts are always blocked from
 standings (`/board/`, `/results/`, the JSON feed, and the WebSocket group).
 
@@ -112,7 +112,7 @@ Run alongside Django to let an AI agent customize branding/theme:
 python -m mcp_server.run
 ```
 Tools exposed: `get_settings`, `set_pageant`, `set_palette`, `update_logo`, `set_board_public`.
-(Requires the `fastmcp` package.) Security note: this process has full DB access — keep it on a
+(Requires the `fastmcp` package.) Security note: this process has full DB access; keep it on a
 trusted LAN and restrict who can launch it.
 
 ## Project layout

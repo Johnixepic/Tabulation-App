@@ -1,7 +1,7 @@
 """Standings access rules + admin-editable round descriptions.
 
 Two policies locked down here:
-1. Judges never see standings — no links in the judge UI, and the URLs
+1. Judges never see standings: no links in the judge UI, and the URLs
    (/board/, /results/, /board/data/) are blocked server-side even when
    `Brand.board_public` is on (that flag is for anonymous big screens).
 2. Admins can attach a description to each round; judges see it on both
@@ -24,7 +24,7 @@ def logged_in(user):
 class JudgeStandingsAccessTests(TestCase):
     def setUp(self):
         self.brand = Brand.objects.get_or_create(pk=1)[0]
-        # Public flag ON — the strictest case: judges must still be walled off.
+        # Public flag ON, the strictest case: judges must still be walled off.
         self.brand.board_public = True
         self.brand.save()
         self.judge = make_user(username="judgey", role="judge")
@@ -83,7 +83,7 @@ class JudgeStandingsAccessTests(TestCase):
         self.assertContains(resp, reverse("tabapp:admin_dashboard"))
 
     def test_staff_gets_full_admin_nav_on_every_page(self):
-        # Every staff page carries the complete admin menu — missing links were
+        # Every staff page carries the complete admin menu; missing links were
         # reported twice ("missing sidebar menus" on /board/ + My Settings, then
         # Activity missing on Progress). Guard all staff pages.
         urls = (

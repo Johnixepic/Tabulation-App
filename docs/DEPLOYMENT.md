@@ -1,4 +1,4 @@
-# Tabulation App — Deployment Guide
+# Tabulation App: Deployment Guide
 
 ## Deployment Overview
 
@@ -123,8 +123,8 @@ Use [NSSM](https://nssm.cc/) or Windows Service Manager to run:
 ### Step 5: Configure Firewall
 
 Open ports:
-- **8000** — Django web interface
-- **2260** — Rust authentication API
+- **8000**: Django web interface
+- **2260**: Rust authentication API
 
 ```bash
 # Linux (ufw)
@@ -203,7 +203,7 @@ Run these steps on the actual server **before** pageant day:
 # Check Python version
 python --version   # must be 3.10+
 
-# Check SQLite version (must support WAL — 3.7.x+)
+# Check SQLite version (must support WAL; 3.7.x+)
 python -c "import sqlite3; print(sqlite3.sqlite_version)"
 
 # Check Rust binary

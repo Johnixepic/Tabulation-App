@@ -1,8 +1,8 @@
-"""The public /connect/ page — LAN connection help for judges and screens.
+"""The public /connect/ page: LAN connection help for judges and screens.
 
 Policy locked down here: the page is reachable by ANY device (anonymous or
 logged in) regardless of `Brand.board_public`, because it exposes no
-standings or event data — only the server's own address. It must never leak
+standings or event data, only the server's own address. It must never leak
 board/results links, though; those stay behind _standings_open_to().
 """
 from django.test import Client, TestCase
@@ -39,7 +39,7 @@ class ConnectPageTests(TestCase):
         self.assertContains(resp, "http://192.168.50.99:2105/login/")
 
     def test_never_leaks_standings_links(self):
-        # Public by design — but standings links must stay gated elsewhere.
+        # Public by design, but standings links must stay gated elsewhere.
         resp = Client().get(reverse("tabapp:connect"))
         self.assertNotContains(resp, 'href="/board/"')
         self.assertNotContains(resp, 'href="/results/"')

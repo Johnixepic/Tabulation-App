@@ -48,9 +48,9 @@
 <div class="main-content" data-board-mode="{{ mode }}">
   {% if brand.two_stage_enabled %}
   <div class="board-tabs">
-    <a class="board-tab {% if mode == "prelim" %}active{% endif %}" href="{% url 'tabapp:board' %}">📊 Stage 1 — Preliminaries</a>
+    <a class="board-tab {% if mode == "prelim" %}active{% endif %}" href="{% url 'tabapp:board' %}">📊 Stage 1: Preliminaries</a>
     {% if has_final_rounds %}
-    <a class="board-tab {% if mode == "final" %}active{% endif %}" href="{% url 'tabapp:board' %}?mode=final">👑 Stage 2 — Finalists</a>
+    <a class="board-tab {% if mode == "final" %}active{% endif %}" href="{% url 'tabapp:board' %}?mode=final">👑 Stage 2: Finalists</a>
     {% endif %}
   </div>
   {% endif %}
@@ -59,7 +59,7 @@
     {% if leaderboard %}
       Finalist ranking: {{ carryover_percent }}% of each candidate's Stage 1 total carries over, plus Stage 2 round averages.
     {% else %}
-      No finalists announced yet — an admin must press “Advance Finalists” on the Stage 1 board first.
+      No finalists announced yet; an admin must press “Advance Finalists” on the Stage 1 board first.
     {% endif %}
   </p>
   {% endif %}

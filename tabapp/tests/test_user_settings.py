@@ -3,7 +3,7 @@
 Covers access control, defaults, saving (incl. atomic validation), the
 <body> preference classes rendered by the body_classes template tag, and
 brand css_vars now reaching the judge-facing score pages. The password form
-shares the route with the preference form — dispatch and validator wiring
+shares the route with the preference form; dispatch and validator wiring
 are covered by PasswordChangeTests below.
 """
 from django.contrib.auth import authenticate
@@ -169,7 +169,7 @@ class ThemeCatalogTests(TestCase):
         self.assertContains(resp, '<body class="theme-sapphire">')
 
     def test_guild_theme_stays_classless(self):
-        """The default theme matches the :root defaults — no body class."""
+        """The default theme matches the :root defaults: no body class."""
         resp = self.client.get(reverse("tabapp:user_settings"))
         self.assertContains(resp, '<body class="">')
 
@@ -203,7 +203,7 @@ class ScorePagesCarryBrandVarsTests(TestCase):
 
 
 class PasswordChangeTests(TestCase):
-    """The password form on /settings/ — admins and judges can both rotate theirs.
+    """The password form on /settings/: admins and judges can both rotate theirs.
 
     The two forms share one route; the password branch is recognized by its
     own fields, so these tests also pin that dispatch stays independent.
@@ -276,7 +276,7 @@ class PasswordChangeTests(TestCase):
 
     def test_theme_post_never_enters_password_branch(self):
         # A preferences-only POST (no password fields) must not trip the
-        # password branch — and vice versa: a password POST leaves theme
+        # password branch, and vice versa: a password POST leaves theme
         # settings untouched.
         resp = self.client.post(
             reverse("tabapp:user_settings"),

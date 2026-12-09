@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# firewall_test.sh — stubbed tests for scripts/firewall.sh. No root required.
+# firewall_test.sh: stubbed tests for scripts/firewall.sh. No root required.
 #
 # Runs the real firewall.sh against fake `ufw`, `ip`, and `ss` shims (a temp dir
 # prepended to PATH) plus two test-only hooks in firewall.sh
@@ -61,7 +61,7 @@ case "${1:-}" in
     ;;
   --force)
     case ${2:-} in
-      # NB: `grep -v` exits 1 when it selects no lines (deleting the LAST rule) —
+      # NB: `grep -v` exits 1 when it selects no lines (deleting the LAST rule), so
       # that's success here, so don't let it fail the delete.
       delete) grep -v "^$3|" "$state" > "$state.new" || true; mv "$state.new" "$state" ;;
     esac
@@ -89,7 +89,7 @@ check() { # check DESC EXPECTED_SUBSTRING OUTPUT
   else FAIL=$((FAIL+1)); echo "FAIL - $desc"; echo "       wanted: $want"; echo "       got:    $out"; fi
 }
 
-# run_fw [ENV=val ...] — run firewall.sh with stubs + test hooks; extra ENV= overrides.
+# run_fw [ENV=val ...]: run firewall.sh with stubs + test hooks; extra ENV= overrides.
 run_fw() {
   local envs=() cmd=("$@")
   # split leading KEY=val pairs from the command (command = setup|close|status|check [--dry-run])

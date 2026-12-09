@@ -25,7 +25,7 @@ def _round_averages(candidate):
 def compute_leaderboard():
     """Main leaderboard: per-candidate round averages + grand total + rank.
 
-    Two-stage mode on: Stage 1 (preliminary) rounds only — they are what
+    Two-stage mode on: Stage 1 (preliminary) rounds only, and they are what
     selects the finalists, and each row carries ``is_finalist`` so the board
     can badge advancing candidates. Mode off (the common case): every round
     counts and there is no cast concept, so ``is_finalist`` is always False.
@@ -78,7 +78,7 @@ def compute_finalist_board():
 
     A finalist's final total = carried-over Stage 1 points + sum of Stage 2 round
     averages, where carryover = ``carryover_percent``% of their Stage 1 total
-    (0 by default — finals scored from scratch). Empty list until finalists exist.
+    (0 by default; finals scored from scratch). Empty list until finalists exist.
     """
     brand = current_brand()
     if not brand.two_stage_enabled:
@@ -137,7 +137,7 @@ def _mark_best_per_category(board):
     """Flag the top scorer of every category on each leaderboard row.
 
     Adds two keys per row, consumed by the live board renderer:
-      - ``best_rounds``: bool per round column — True when that candidate's
+      - ``best_rounds``: bool per round column, True when that candidate's
         average ties (or beats) the column maximum;
       - ``best_total``:  True when the grand total ties the overall maximum.
 

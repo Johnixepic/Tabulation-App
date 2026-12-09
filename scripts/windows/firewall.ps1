@@ -8,7 +8,7 @@
     TABULATION_PORT) from the LOCAL SUBNET only, closes it again after the
     event, and reports what is currently open. Rules use Windows Firewall's
     built-in "LocalSubnet" address keyword, so they follow DHCP changes
-    automatically — no stale-subnet trap like the ufw script guards against.
+    automatically, so there is no stale-subnet trap like the one the ufw script guards against.
 
     Idempotent: re-running `setup` when a correct rule exists is a no-op.
     `close` removes EVERY inbound allow rule for the port (post-event
@@ -79,7 +79,7 @@ switch ($Mode) {
         }
         $rules = Get-InboundAllowRules $Port
         if (-not $rules) {
-            Write-Host "OK: no inbound allow rules for TCP $Port — already closed." -ForegroundColor Green
+            Write-Host "OK: no inbound allow rules for TCP $Port; already closed." -ForegroundColor Green
             exit 0
         }
         $rules | Remove-NetFirewallRule
@@ -99,7 +99,7 @@ switch ($Mode) {
         foreach ($r in $rules) {
             $pf = $r | Get-NetFirewallPortFilter
             $af = $r | Get-NetFirewallAddressFilter
-            Write-Host "OPEN: '$($r.DisplayName)' — $($pf.Protocol)/$($pf.LocalPort)" -ForegroundColor Green
+            Write-Host "OPEN: '$($r.DisplayName)': $($pf.Protocol)/$($pf.LocalPort)" -ForegroundColor Green
             Write-Host "      remote addresses: $($af.RemoteAddress -join ', ')"
         }
     }

@@ -1,4 +1,4 @@
-# Ticket #13 — Score export (CSV) + backup procedure
+# Ticket #13: Score export (CSV) + backup procedure
 
 ## Context
 There is no way to export scores or back up the database. If SQLite corrupts,

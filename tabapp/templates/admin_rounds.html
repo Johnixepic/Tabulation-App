@@ -106,14 +106,14 @@
       <label>Name</label>
       <input type="text" name="name" id="round-name" required>
 
-      <label>Description <span class="muted">(optional — shown to judges on the scoring screens)</span></label>
+      <label>Description <span class="muted">(optional, shown to judges on the scoring screens)</span></label>
       <textarea name="description" id="round-desc" rows="3" class="modal-textarea"
                 placeholder="e.g. Judge wit, poise and stage presence. 10 = flawless."></textarea>
 
       <label>Max Score</label>
       <input type="number" name="max_score" id="round-max" step="1" min="0" required>
 
-      <label>Min Score <span class="muted">(optional floor judges must meet — 0 = no minimum)</span></label>
+      <label>Min Score <span class="muted">(optional floor judges must meet; 0 = no minimum)</span></label>
       <input type="number" name="min_score" id="round-min" step="1" min="0" value="0">
       
       <label>Order</label>
@@ -121,8 +121,8 @@
 
       <label>Stage</label>
       <select name="stage" id="round-stage">
-        <option value="1">Stage 1 — Preliminaries (selects the finalists)</option>
-        <option value="2">Stage 2 — Finals (decides the winner)</option>
+        <option value="1">Stage 1: Preliminaries (selects the finalists)</option>
+        <option value="2">Stage 2: Finals (decides the winner)</option>
       </select>
 
       <label style="margin-top:12px;">Assigned Judges <span class="muted">(none checked = all judges may score)</span></label>
@@ -132,7 +132,7 @@
           <input type="checkbox" name="judge_ids" value="{{ j.id }}" class="judge-cb"> {{ j.name }}
         </label>
         {% empty %}
-        <span class="muted">No judges yet — add them on the Judges page.</span>
+        <span class="muted">No judges yet; add them on the Judges page.</span>
         {% endfor %}
       </div>
       

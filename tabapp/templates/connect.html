@@ -10,7 +10,7 @@
     <h1 style="text-align:center;margin:8px 0;">Connect your device</h1>
     <p class="muted" style="text-align:center;">Use this address on any phone, tablet or laptop at the event.</p>
 
-    {# The URL as this request arrived — what a judge's browser would use too. #}
+    {# The URL as this request arrived: what a judge's browser would use too. #}
     <div style="margin:20px 0;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2,rgba(0,0,0,.03));text-align:center;">
       <code id="connect-url" style="font-size:1.15rem;word-break:break-all;-webkit-user-select:all;user-select:all;">{{ login_url }}</code>
     </div>
@@ -21,18 +21,18 @@
 
     <ol style="margin:0 0 8px;padding-left:22px;line-height:1.9;">
       <li><strong>Join the same WiFi network</strong> as the scoring computer (the event LAN).</li>
-      <li><strong>Type or copy the address above</strong> into your browser — then tap “Open judge login”.</li>
+      <li><strong>Type or copy the address above</strong> into your browser, then tap “Open judge login”.</li>
       <li><strong>Log in</strong> with your judge account and start scoring.</li>
     </ol>
 
     <details style="margin-top:16px;color:var(--muted);">
       <summary style="cursor:pointer;font-weight:600;">Can’t connect?</summary>
       <ul style="line-height:1.8;margin:8px 0 0;padding-left:20px;">
-        <li>Make sure you’re on the <em>same network</em> as the server — guest WiFi, mobile data and “AP/client isolation” on venue routers all block device-to-device traffic.</li>
+        <li>Make sure you’re on the <em>same network</em> as the server: guest WiFi, mobile data and “AP/client isolation” on venue routers all block device-to-device traffic.</li>
         <li>Use <code>http://</code> exactly as shown (not <code>https://</code>).</li>
         <li>Ask the organizer to check the host computer’s firewall:
-          Windows — re-run <code>TabulationApp.bat</code> on the server (it opens the port, or prints why it can’t);
-          Linux — <code>bash scripts/firewall.sh status</code>.</li>
+          Windows: re-run <code>TabulationApp.bat</code> on the server (it opens the port, or prints why it can’t);
+          Linux: <code>bash scripts/firewall.sh status</code>.</li>
       </ul>
     </details>
   </div>
@@ -40,7 +40,7 @@
 
 <script>
   // Copy on plain HTTP: navigator.clipboard requires a secure context, and the
-  // LAN serves http:// — so use the universal execCommand path inside the tap.
+  // LAN serves http://, so use the universal execCommand path inside the tap.
   (function () {
     var btn = document.getElementById("copy-url");
     if (!btn) return;

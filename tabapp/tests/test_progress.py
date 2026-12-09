@@ -55,7 +55,7 @@ class AdminProgressTests(TestCase):
         resp = staff_client().get(reverse("tabapp:admin_progress"))
         row = resp.context["rows"][0]
         self.assertEqual(row["cells"][0]["level"], "none")
-        self.assertEqual(row["cells"][0]["label"], "—")
+        self.assertEqual(row["cells"][0]["label"], "-")
         self.assertEqual(row["total"], 0)
         self.assertIsNone(row["last"])
 

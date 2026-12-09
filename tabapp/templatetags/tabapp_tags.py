@@ -38,7 +38,7 @@ def safejson(value):
     """Render a value as a JSON literal safe inside an HTML <script>.
 
     Two hazards when embedding JSON in inline JS:
-      1. Autoescape would turn every `"` into `&#34;` — entities are NOT
+      1. Autoescape would turn every `"` into `&#34;`, and entities are NOT
          decoded inside <script>, so that is a JS syntax error which kills
          every handler on the page. mark_safe keeps the quotes raw.
       2. A string value containing `</script>` could close the block early.

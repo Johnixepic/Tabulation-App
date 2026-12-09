@@ -1,4 +1,4 @@
-# Missing Features & Gaps — Implementation Spec
+# Missing Features & Gaps: Implementation Spec
 
 ## Priority: Before pageant day (P0)
 
@@ -8,14 +8,14 @@
 
 **Problem:** Any authenticated judge can score any open round. The original design called for "per-round judge pools" so only assigned judges can score each round.
 
-**Current model gap:** `Judge` has no link to `Round`. The `Score` model's unique constraint is `(round_field, candidate, judge)` — it prevents duplicate scores but doesn't prevent an unassigned judge from scoring a round.
+**Current model gap:** `Judge` has no link to `Round`. The `Score` model's unique constraint is `(round_field, candidate, judge)`; it prevents duplicate scores but doesn't prevent an unassigned judge from scoring a round.
 
 **Implementation:**
 
 Add a ManyToManyField on `Round`:
 
 ```python
-# tabapp/models.py — inside Round class
+# tabapp/models.py: inside Round class
 judges = models.ManyToManyField(
     "Judge", blank=True,
     help_text="Judges allowed to score this round. Empty = all judges.",
@@ -41,7 +41,7 @@ And in `round_scores` (views.py), filter candidates by assigned judges if needed
 
 **Problem:** Default settings use a known placeholder secret key and debug mode on.
 
-**Fix — server-side, not code change:**
+**Fix: server-side, not code change:**
 
 On the Windows server, before first run:
 
@@ -65,7 +65,7 @@ The `.env` file is gitignored so it won't leak to GitHub.
 
 ### P0-3: LAN integration test with real hardware
 
-**Checklist — run before event day:**
+**Checklist: run before event day:**
 
 1. Start the server on Windows: `python manage.py runserver 0.0.0.0:2026`
 2. From a tablet on the same LAN, open `http://<server-ip>:2026/login/`
@@ -79,7 +79,7 @@ The `.env` file is gitignored so it won't leak to GitHub.
 
 **Expected failures to watch for:**
 - WebSocket fails behind a corporate proxy/firewall (rare on LAN but possible)
-- SQLite WAL mode not supported by older sqlite3 versions (< 3.7.x) — check with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`
+- SQLite WAL mode not supported by older sqlite3 versions (< 3.7.x); check with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`
 - Static files not served correctly if `STATIC_ROOT` isn't collected (`python manage.py collectstatic --noinput`)
 
 ---
@@ -92,7 +92,7 @@ The `.env` file is gitignored so it won't leak to GitHub.
 
 **Problem:** No way to export scores or back up the database. A corrupted SQLite file means total data loss.
 
-**Implementation — export view:**
+**Implementation: export view:**
 
 ```python
 # tabapp/views.py
@@ -141,10 +141,10 @@ cp db.sqlite3 db.sqlite3.bak.$(date +%Y%m%d)
 
 **Problem:** If scoring goes wrong mid-event, there's no easy way to clear scores without using Django admin (which requires logging in and navigating multiple screens).
 
-**Implementation — admin action:**
+**Implementation: admin action:**
 
 ```python
-# tabapp/admin.py — inside ScoreAdmin class
+# tabapp/admin.py: inside ScoreAdmin class
 actions = ["clear_all_scores"]
 
 @admin.action(description="Clear all scores (keeps rounds and candidates)")
@@ -156,7 +156,7 @@ def clear_all_scores(modeladmin, request, queryset):
 
 Add a button on the board page for admins:
 ```html
-<!-- board.html — inside the wrap div, before the table -->
+<!-- board.html: inside the wrap div, before the table -->
 {% if user.is_staff %}
 <div class="card">
   <form method="post" action="{% url 'tabapp:reset-scores' %}"
@@ -186,7 +186,7 @@ def reset_scores(request):
 
 **Problem:** `mcp_server/` requires the `fastmcp` package which is not in the default Python environment.
 
-**Fix — document in README:**
+**Fix: document in README:**
 ```markdown
 ## MCP Branding Server (optional)
 

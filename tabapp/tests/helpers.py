@@ -1,6 +1,6 @@
 """Shared factory helpers for the test suite.
 
-Keep these tiny and side-effect free — every test builds its own fixtures so
+Keep these tiny and side-effect free: every test builds its own fixtures so
 tests stay independent and readable.
 """
 from tabapp.models import Candidate, Judge, Round, Score, User

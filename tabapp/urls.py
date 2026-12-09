@@ -20,7 +20,7 @@ urlpatterns = [
     path("score/round/<int:round_id>/", views.round_scores, name="score_round"),
     path("score/submit/", views.score_submit, name="score_submit"),
     path("round/<int:round_id>/finalize/", views.finalize_round, name="finalize_round"),
-    # Admin routes (under manage/ — Django's own admin owns /admin/)
+    # Admin routes (under manage/; Django's own admin owns /admin/)
     path("manage/dashboard/", views.admin_dashboard, name="admin_dashboard"),
     path("manage/judges/", views.admin_judges, name="admin_judges"),
     path("manage/rounds/", views.admin_rounds, name="admin_rounds"),

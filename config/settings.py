@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Frozen-app path overrides — set by packaging/windows/entry.py before django.setup().
+# Frozen-app path overrides, set by packaging/windows/entry.py before django.setup().
 # In a PyInstaller build the code tree lives read-only in sys._MEIPASS while user data
 # (.env, db.sqlite3, staticfiles/, media/) must stay writable next to the exe. Plain dev
 # runs leave both vars unset and everything resolves under BASE_DIR as before.
@@ -79,7 +79,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 
-# Database — SQLite with WAL + concurrency pragmas (see research #05).
+# Database: SQLite with WAL + concurrency pragmas (see research #05).
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -99,7 +99,7 @@ DATABASES = {
 }
 
 
-# Passwords — Django's standard validator set (min length lowered to 6 for LAN judges).
+# Passwords: Django's standard validator set (min length lowered to 6 for LAN judges).
 # NOTE: the setting key is AUTH_PASSWORD_VALIDATORS; a bare PASSWORD_VALIDATORS is ignored.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -142,7 +142,7 @@ LIVE_BOARD_PUBLIC_DEFAULT = False
 SESSION_COOKIE_AGE = 60 * 60 * 8  # 8h sessions for judges/admin.
 
 
-# Channels / live board — single ASGI process on the LAN (InMemoryChannelLayer).
+# Channels / live board: single ASGI process on the LAN (InMemoryChannelLayer).
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels.layers.InMemoryChannelLayer",
