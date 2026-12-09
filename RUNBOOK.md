@@ -250,6 +250,49 @@ random key, migrations, collectstatic, `admin` account with a random password pr
 console (also in `.env` as `ADMIN_INITIAL_PASSWORD`). Data lives next to the exe (or
 `%LOCALAPPDATA%\TabulationApp` if that's read-only). See README.md → "Windows binary".
 
+**All-in-one launcher (`launcher.py`) — one file replaces setup/update/launch/firewall:**
+
+Pure stdlib, cross-platform. One command does everything the batch/shell scripts did:
+
+```
+python3 launcher.py                 # (= launch:) install -> firewall -> serve daphne
+python3 launcher.py install         # idempotent install only
+python3 launcher.py update          # git pull --ff-only -> install -> restart service
+python3 launcher.py serve           # port guard + banner + daphne
+python3 launcher.py status          # listener + firewall picture for the port
+python3 launcher.py close           # post-event lockdown (remove every allow rule)
+python3 launcher.py firewall <setup|close|status|check> [--dry-run]
+python3 launcher.py setup-firewall-access   # one-time (Linux, sudo): passwordless root helper
+```
+
+It is compiled to a Windows exe with the same PyInstaller flow:
+
+```bash
+bash scripts/build-windows-binary.sh launcher   # -> dist/TabulationLauncher[-VERSION-tag].zip
+```
+
+The Release workflow builds **and smoke-runs both exes** on windows-latest (`TabulationApp.exe`
+from `entry.py`, `TabulationLauncher.exe` from `launcher.py`) and attaches both zips. Frozen-mode
+contract is identical to the app binary: user data (`.env`, `db.sqlite3`, `staticfiles/`, `media/`)
+lives next to the exe; code/templates/static come from the bundle (`TABULATION_BUNDLE_DIR`).
+
+**WinBoat / real-Windows verification checklist** (the local Linux smoke build cannot catch
+Windows-only breakage — run this in WinBoat or on a Windows box before an event):
+
+1. Unzip `TabulationLauncher-<VERSION>-windows-x64.zip` anywhere writable; double-click
+   `TabulationLauncher.exe`. Expect: `Generating .env`, migrations, collectstatic, a printed
+   random `admin` password, then the banner and `Listening on TCP address 0.0.0.0:2105`.
+2. Open `http://127.0.0.1:2105/login/` in the VM's browser; log in as `admin`.
+3. Firewall: a second device on the same LAN (or the WinBoat host via port-forward) hits
+   `http://<vm-ip>:2105/connect/`. If judges can't reach it, run from an elevated prompt:
+   `TabulationLauncher.exe firewall setup`, then re-check with `... firewall status`.
+4. Re-run the exe (idempotency): it must skip bootstrap and just serve — no duplicate admin,
+   `.env` untouched.
+5. Post-event lockdown: `TabulationLauncher.exe close` (one UAC prompt) removes all :2105 allows;
+   `status` then shows the port closed.
+6. Also verify from a **source checkout** inside WinBoat: `python launcher.py install` then
+   `python launcher.py serve` — the venv path must work identically.
+
 **Cutting a release:** bump `VERSION`, commit, `git tag vX.Y.Z && git push && git push --tags`.
 The Release workflow re-runs the test suite, builds + smoke-runs the Windows binary, verifies the
 tag matches `VERSION`, and publishes a GitHub Release: source zipball attached automatically (the
