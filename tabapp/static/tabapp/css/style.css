@@ -379,8 +379,9 @@ th[aria-sort] { color: var(--text); }
 td.rank { font-weight: 700; color: var(--accent); }
 td.cand-num { color: var(--muted); font-weight: 600; white-space: nowrap; }
 td.cand-name { text-align: left; font-weight: 600; }
-/* Candidate portrait on the live board (optional upload; row keeps its shape
-   without one; no fixed cell width reserved). */
+/* Candidate portrait on the live board and the judge score-entry screens
+   (optional upload; rows keep their shape without one; no fixed cell width
+   reserved). */
 .cand-photo {
   width: 40px; height: 40px; object-fit: cover; border-radius: 50%;
   border: 2px solid var(--border); vertical-align: middle; margin-right: 10px;
