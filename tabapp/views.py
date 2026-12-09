@@ -647,6 +647,27 @@ def admin_rounds(request):
     )
 
 
+# Portrait uploads for candidates: size cap + real-image check. PIL's parser is
+# the same one ImageField/MediaForm use; verify() catches truncated files too.
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+
+def _validate_upload_photo(photo):
+    """Return an error message for a bad upload, or None when it's fine."""
+    if photo.size > MAX_PHOTO_BYTES:
+        return f"Photo is too large ({photo.size // (1024 * 1024)} MB). Keep it under {MAX_PHOTO_BYTES // (1024 * 1024)} MB."
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(photo) as img:
+            img.verify()
+    except (UnidentifiedImageError, OSError, ValueError):
+        return "That file is not a valid image (JPEG/PNG/WebP/GIF expected)."
+    except Exception:
+        return "That image could not be read."
+    photo.seek(0)   # verify() consumed the stream; rewind before storage saves it
+    return None
+
+
 @login_required
 def admin_candidates(request):
     """Admin view to manage candidates."""
@@ -660,6 +681,8 @@ def admin_candidates(request):
         number_s = (request.POST.get("number") or "").strip()
         email = request.POST.get("email", "")
         active = request.POST.get("active", "true") == "true"
+        photo = request.FILES.get("photo")
+        remove_photo = request.POST.get("photo_remove") == "on"
 
         if not name or not number_s:
             msgs.error(request, "Candidate name and number are required.")
@@ -678,16 +701,37 @@ def admin_candidates(request):
             msgs.error(request, f"Candidate number {number} is already used by {taken.name}. Pick a different number.")
             return redirect("tabapp:admin_candidates")
 
+        # Validate the photo BEFORE touching anything, so one bad field changes
+        # nothing (same atomicity rule as user_settings). Direct attribute
+        # assignment on an ImageField does not validate, hence the explicit PIL
+        # check; a plain-text file must never land in media/candidates/.
+        if photo:
+            photo_err = _validate_upload_photo(photo)
+            if photo_err:
+                msgs.error(request, photo_err)
+                return redirect("tabapp:admin_candidates")
+
         try:
             if candidate_id:
                 cand = get_object_or_404(Candidate, pk=candidate_id)
+                old_photo = cand.photo   # handle kept so a replaced file can be dropped from disk
                 cand.name = name
                 cand.number = number
                 cand.email = email
                 cand.active = active
+                if photo:
+                    cand.photo = photo
+                elif remove_photo and cand.photo:
+                    cand.photo.delete(save=False)   # drop the file from disk too
+                    cand.photo = None
                 cand.save()
+                if photo and old_photo and old_photo.name != cand.photo.name:
+                    old_photo.delete(save=False)    # replace: previous portrait no longer referenced
             else:
-                Candidate.objects.create(name=name, number=number, email=email, active=active)
+                cand = Candidate.objects.create(name=name, number=number, email=email, active=active)
+                if photo:
+                    cand.photo = photo
+                    cand.save()
         except IntegrityError:
             # Backstop for races; the friendly check above handles normal use.
             msgs.error(request, f"Candidate number {number} is already taken.")
@@ -1047,10 +1091,12 @@ def delete_judge(request, judge_id):
 
 @login_required
 def delete_candidate(request, candidate_id):
-    """Delete a candidate."""
+    """Delete a candidate (and their portrait from disk, if any)."""
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
     candidate = get_object_or_404(Candidate, pk=candidate_id)
+    if candidate.photo:
+        candidate.photo.delete(save=False)
     candidate.delete()
     return JsonResponse({"ok": True})
 

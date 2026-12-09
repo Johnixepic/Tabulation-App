@@ -132,6 +132,10 @@ class Candidate(models.Model):
     number = models.PositiveIntegerField(unique=True)
     name = models.CharField(max_length=150)
     email = models.EmailField(blank=True)
+    photo = models.ImageField(
+        upload_to="candidates/", blank=True, null=True,
+        help_text="Optional portrait — shown on the live board and results sheet.",
+    )
     active = models.BooleanField(default=True)
     is_finalist = models.BooleanField(
         default=False,

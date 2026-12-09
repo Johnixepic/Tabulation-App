@@ -35,6 +35,7 @@
     {% for row in leaderboard|slice:":3" %}
     <div class="podium-card podium-{{ forloop.counter }}">
       <div class="podium-medal">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}</div>
+      {% if row.photo %}<img src="{{ row.photo }}" alt="" class="podium-photo">{% endif %}
       <div class="podium-name">{{ row.name }}</div>
       <div class="podium-number">#{{ row.number }}</div>
       <div class="podium-score">{{ row.grand_total|floatformat:2 }}</div>
@@ -60,7 +61,7 @@
         <tr class="{% if row.rank <= 3 %}results-top{% endif %}">
           <td class="rank">{{ row.rank }}</td>
           <td>{{ row.number }}</td>
-          <td><strong>{{ row.name }}</strong></td>
+          <td>{% if row.photo %}<img src="{{ row.photo }}" alt="" class="results-thumb"> {% endif %}<strong>{{ row.name }}</strong></td>
           {% if is_final_stage %}<td class="muted">{{ row.carryover|floatformat:2 }}</td>{% endif %}
           {% for rd in row.rounds %}<td>{{ rd.avg|floatformat:2 }}</td>{% endfor %}
           <td><strong>{{ row.grand_total|floatformat:2 }}</strong></td>

@@ -81,7 +81,9 @@
       tds += '<td class="cand-num">#' + esc(row.number) + '</td>';
       // Stage 1 board badges the announced cast; the finals board is all finalists.
       const badge = (!isFinal && row.is_finalist) ? ' <span title="Finalist">👑</span>' : "";
-      tds += '<td class="cand-name"><strong>' + esc(row.name) + '</strong>' + badge + '</td>';
+      // Optional portrait (server-generated URL; esc() for the attribute anyway).
+      const photo = row.photo ? '<img class="cand-photo" src="' + esc(row.photo) + '" alt="" loading="lazy">' : "";
+      tds += '<td class="cand-name">' + photo + '<strong>' + esc(row.name) + '</strong>' + badge + '</td>';
       if (isFinal) {
         // Carryover column: the Stage 1 points folded into this finalist's total.
         const carry = Number(row.carryover || 0).toFixed(2);
