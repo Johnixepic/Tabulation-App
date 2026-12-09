@@ -42,6 +42,7 @@
         <tr>
           <th>#</th>
           <th>Number</th>
+          <th>Photo</th>
           <th>Name</th>
           <th>Email</th>
           <th>Status</th>
@@ -53,6 +54,9 @@
         <tr>
           <td>{{ c.id }}</td>
           <td><strong>{{ c.number }}</strong></td>
+          <td>
+            {% if c.photo %}<img src="{{ c.photo.url }}" alt="" class="admin-thumb">{% else %}<span class="muted">—</span>{% endif %}
+          </td>
           <td>{{ c.name }}</td>
           <td>{{ c.email|default:"—" }}</td>
           <td>
@@ -61,13 +65,13 @@
             </span>
           </td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editCandidate({{ c.id }}, '{{ c.name|escapejs }}', {{ c.number }}, {% if c.email %}'{{ c.email|escapejs }}'{% else %}''{% endif %}, {% if c.active %}true{% else %}false{% endif %})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editCandidate({{ c.id }}, '{{ c.name|escapejs }}', {{ c.number }}, {% if c.email %}'{{ c.email|escapejs }}'{% else %}''{% endif %}, {% if c.active %}true{% else %}false{% endif %}, {% if c.photo %}'{{ c.photo.url|escapejs }}'{% else %}''{% endif %})">Edit</button>
             <button class="btn btn-danger btn-sm" onclick="deleteCandidate({{ c.id }})">Delete</button>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6" class="muted">No candidates found. Add your first candidate!</td>
+          <td colspan="7" class="muted">No candidates found. Add your first candidate!</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -79,7 +83,7 @@
 <div id="candidate-modal" class="modal" style="display:none;">
   <div class="modal-content">
     <h2 id="modal-title">Add Candidate</h2>
-    <form id="candidate-form" method="post">
+    <form id="candidate-form" method="post" enctype="multipart/form-data">
       {% csrf_token %}
       <input type="hidden" name="id" id="candidate-id">
       
@@ -91,6 +95,15 @@
       
       <label>Email (optional)</label>
       <input type="email" name="email" id="candidate-email">
+      
+      <label>Photo (optional — shown on the live board &amp; results sheet)</label>
+      <input type="file" name="photo" id="candidate-photo" accept="image/*" onchange="previewPhoto(this)">
+      <div id="candidate-photo-current" style="display:none;margin-top:8px;">
+        <img id="candidate-photo-preview" alt="" class="photo-preview">
+        <label class="photo-remove-row">
+          <input type="checkbox" name="photo_remove" id="candidate-photo-remove"> Remove current photo
+        </label>
+      </div>
       
       <label>Active</label>
       <select name="active" id="candidate-active">
@@ -107,6 +120,12 @@
 </div>
 
 <script>
+function resetPhotoState() {
+  document.getElementById('candidate-photo').value = '';
+  document.getElementById('candidate-photo-remove').checked = false;
+  document.getElementById('candidate-photo-current').style.display = 'none';
+}
+
 function showAddModal() {
   document.getElementById('candidate-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Add Candidate';
@@ -115,9 +134,10 @@ function showAddModal() {
   document.getElementById('candidate-number').value = '{{ next_number }}';
   document.getElementById('candidate-email').value = '';
   document.getElementById('candidate-active').value = 'true';
+  resetPhotoState();
 }
 
-function editCandidate(id, name, number, email, active) {
+function editCandidate(id, name, number, email, active, photoUrl) {
   document.getElementById('candidate-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Edit Candidate';
   document.getElementById('candidate-id').value = id;
@@ -125,6 +145,22 @@ function editCandidate(id, name, number, email, active) {
   document.getElementById('candidate-number').value = number;
   document.getElementById('candidate-email').value = email;
   document.getElementById('candidate-active').value = active ? 'true' : 'false';
+  resetPhotoState();
+  if (photoUrl) {
+    // Existing photo: show it + offer removal. Picking a new file replaces it.
+    document.getElementById('candidate-photo-preview').src = photoUrl;
+    document.getElementById('candidate-photo-current').style.display = 'block';
+  }
+}
+
+function previewPhoto(input) {
+  const wrap = document.getElementById('candidate-photo-current');
+  if (input.files && input.files[0]) {
+    document.getElementById('candidate-photo-preview').src = URL.createObjectURL(input.files[0]);
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+  }
 }
 
 function closeModal() {
@@ -145,5 +181,8 @@ async function deleteCandidate(id) {
 .full-table th { color:var(--muted);font-weight:600; }
 .modal { position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000; }
 .modal-content { background:var(--surface);padding:24px;border-radius:12px;width:min(500px,90vw);max-height:86vh;overflow-y:auto;border:1px solid var(--border); }
+.admin-thumb { width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block; }
+.photo-preview { width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;margin-top:6px; }
+.photo-remove-row { display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted);font-size:.9rem; }
 </style>
 {% endblock %}

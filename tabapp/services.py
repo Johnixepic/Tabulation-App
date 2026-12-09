@@ -54,6 +54,8 @@ def compute_leaderboard():
                 "candidate": cand.pk,
                 "number": cand.number,
                 "name": cand.name,
+                # Portrait for the live board (None when no photo uploaded).
+                "photo": cand.photo.url if cand.photo else None,
                 # Single-stage events have no cast; hide any stale flags so the
                 # board never shows crowns when two-stage mode is off.
                 "is_finalist": cand.is_finalist and two_stage,
@@ -109,6 +111,7 @@ def compute_finalist_board():
                 "candidate": cand.pk,
                 "number": cand.number,
                 "name": cand.name,
+                "photo": cand.photo.url if cand.photo else None,
                 "is_finalist": True,
                 "prelim_total": round(prelim_total, 3),
                 "carryover": round(carryover, 3),
