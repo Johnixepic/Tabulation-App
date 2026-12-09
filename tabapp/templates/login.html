@@ -8,6 +8,14 @@
     {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo" style="margin:0 auto 16px;display:block;">{% endif %}
     <h1 style="text-align:center;margin:8px 0;">{{ brand.pageant_name }}</h1>
     {% if brand.slogan %}<p class="muted" style="text-align:center;">{{ brand.slogan }}</p>{% endif %}
+    {# Login failures (bad credentials, missing fields) surface here — the form
+       uses raw inputs, so Django's error lists are rendered explicitly. #}
+    {% if form.errors %}
+    <div class="login-error" role="alert">
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+      {% for field in form %}{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
     <form method="post" action="{% url 'tabapp:login' %}">
       {% csrf_token %}
       <label>Username</label>

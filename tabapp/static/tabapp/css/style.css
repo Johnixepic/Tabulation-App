@@ -406,6 +406,14 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .message-error { border-color: var(--bad); }
 .message-warning { border-color: var(--accent); }
 
+/* Login failure banner inside the login card (invalid credentials / missing
+   fields) — same error palette as flash messages, scoped to the form. */
+.login-error {
+  background: rgba(248, 81, 73, .15); border: 1px solid var(--bad); color: var(--bad);
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+  font-size: .95rem; display: grid; gap: 4px;
+}
+
 /* Settings page — theme / text-size picker cards */
 .theme-grid {
   display: grid;
