@@ -67,7 +67,10 @@ Tabulation App/
 ├── packaging/
 │   └── windows/
 │       ├── entry.py        # frozen-binary bootstrap (mirrors setup.sh) + daphne serve
-│       └── TabulationApp.spec  # PyInstaller one-dir spec (also smoke-built on Linux)
+│       ├── TabulationApp.spec      # PyInstaller one-dir spec (also smoke-built on Linux)
+│       └── TabulationLauncher.spec # same flow for launcher.py -> TabulationLauncher.exe
+├── launcher.py             # all-in-one entry: install/update/serve/status/close/firewall
+│                           #   (pure stdlib; replaces setup*/update*/TabulationApp.*; compiles to exe)
 ├── .scratch/tabulation-app/  # Research & issue tracker (markdown)
 │   ├── map.md              # Wayfinding map — decisions and architecture notes
 │   ├── issues/             # Per-ticket research files (01–18)
@@ -210,7 +213,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | Device connection page + event-night docs | P1 | Done — `/connect/` (ungated: exposes only the server's own address, works even when `board_public` is off) shows the login URL as this request arrived + copy button (execCommand path for plain HTTP) + 3 steps + troubleshooting; RUNBOOK §Event Night checklist + Windows firewall table; MANUAL judge-connection blurbs; tested (`test_connect.py`) |
 | One-shot install + updates | P1 | Done — `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
 | Release + offline bundle | P1 | Done — `VERSION` file (single source of truth) + `app_version` template tag shown in admin dashboard footer; `scripts/make-bundle.sh` builds zero-internet zips (`linux` / `win64 [pyver]` cross-target, wheels vendored; setup detects `vendor/` → `--no-index` install); CI runs the suite on push/PR; Release workflow gates `v*` tags: tests → tag==VERSION → GitHub Release (source zipball = git-less install). Both bundle targets live-built OK |
-| Windows binary release | P1 | Done — PyInstaller one-dir build (`packaging/windows/{entry.py,TabulationApp.spec}`), built + **smoke-run on windows-latest** by the Release workflow and attached as `TabulationApp-<VERSION>-windows-x64.zip`; frozen-mode paths via `TABULATION_APP_DIR`/`TABULATION_BUNDLE_DIR`; first-run bootstrap mirrors setup.sh (random-password admin printed to console). v1.1.0 asset live; real-hardware Windows run still pending user test |
+| Windows binary release | P1 | Done — PyInstaller one-dir builds (`packaging/windows/{entry.py,TabulationApp.spec}` + `launcher.py,TabulationLauncher.spec`), built on windows-latest by the Release workflow, smoke-run there, attached as `TabulationApp-<VERSION>-windows-x64.zip` **and** `TabulationLauncher-<VERSION>-windows-x64.zip`; frozen-mode paths via `TABULATION_APP_DIR`/`TABULATION_BUNDLE_DIR`; first-run bootstrap mirrors setup.sh (random-password admin printed to console). Launcher exe also covers install/update/status/close/firewall in one file; WinBoat verification checklist in RUNBOOK.md. v1.1.0 assets live; real-hardware Windows run still pending user test |
 
 ---
 

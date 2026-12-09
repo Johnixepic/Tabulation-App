@@ -46,6 +46,11 @@ jobs:
         env:
           PYTHON: python
         run: bash scripts/build-windows-binary.sh
+      - name: Build launcher binary + zip
+        shell: bash
+        env:
+          PYTHON: python
+        run: bash scripts/build-windows-binary.sh launcher
       - name: Smoke-run the built binary (first-run bootstrap + HTTP)
         shell: bash
         env:
@@ -66,6 +71,26 @@ jobs:
             || { echo "::error::daphne never started listening"; cat smoke.log; exit 1; }
           kill $PID 2>/dev/null || taskkill //F //IM TabulationApp.exe >/dev/null 2>&1 || true
           echo "windows smoke OK"
+      - name: Smoke-run the launcher binary (install -> firewall -> serve)
+        shell: bash
+        env:
+          TABULATION_PORT: "2199"
+        run: |
+          cd dist/TabulationLauncher
+          ./TabulationLauncher.exe > smoke.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 45); do
+            curl -sf http://127.0.0.1:2199/login/ >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -sf -o /dev/null http://127.0.0.1:2199/login/ \
+            || { echo "::error::launcher login page never came up"; cat smoke.log; exit 1; }
+          grep -q "created admin account" smoke.log \
+            || { echo "::error::launcher admin bootstrap missing from log"; cat smoke.log; exit 1; }
+          grep -q "Listening on TCP address" smoke.log \
+            || { echo "::error::launcher daphne never started listening"; cat smoke.log; exit 1; }
+          kill $PID 2>/dev/null || taskkill //F //IM TabulationLauncher.exe >/dev/null 2>&1 || true
+          echo "windows launcher smoke OK"
       - name: Upload binary zip
         uses: actions/upload-artifact@v4
         with:
