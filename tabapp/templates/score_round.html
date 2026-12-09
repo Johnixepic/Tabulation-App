@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load tabapp_tags %}
 {% block navbar_actions %}
-  <span class="muted">Score range {{ round.min_score }}–{{ round.max_score }} · you, {{ request.user.username }}</span>
+  <span class="muted">Score range {{ round.min_score }}–{{ round.max_score }}</span>
 {% endblock %}
 
 {% block sidebar_content %}
