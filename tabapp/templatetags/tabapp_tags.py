@@ -58,6 +58,18 @@ def safejson(value):
 
 
 @register.filter
+def flagged_rounds(rounds, flags):
+    """Pair each round detail with its best-in-category flag.
+
+    ``compute_leaderboard`` returns ``rounds`` (per-round dicts) and
+    ``best_rounds`` (a parallel bool list); templates cannot index one by the
+    other's loop variable, so zip them into 2-tuples here. Mismatched lengths
+    are handled gracefully (zip stops at the shorter side).
+    """
+    return list(zip(rounds or [], flags or []))
+
+
+@register.filter
 def get_value(mapping, key):
     """Look up mapping[key] as a string, returning blank if missing.
 

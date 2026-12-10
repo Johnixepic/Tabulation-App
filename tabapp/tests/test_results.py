@@ -87,6 +87,53 @@ class FinalResultsTests(TestCase):
         self.assertNotIn("{#", resp.content.decode())
 
 
+class ResultsRankTintTests(TestCase):
+    """/results/ renders the same medal-row tints and best-cell flags as the board.
+
+    Rank 1 -> .leader, rank 2 -> .podium-2, rank 3 -> .podium-3 (shared CSS with
+    /board/, which assigns the classes client-side); each category's top scorer
+    and the overall leader get class="best" via the flagged_rounds filter.
+    """
+
+    def setUp(self):
+        Brand.objects.get_or_create(pk=1)[0]
+        rnd = make_round(max_score=10)
+        judge = make_judge(name="J1")
+        self.top = make_candidate(number=1, name="Top")
+        self.mid = make_candidate(number=2, name="Mid")
+        self.low = make_candidate(number=3, name="Low")
+        add_score(rnd, self.top, judge, 9)
+        add_score(rnd, self.mid, judge, 6)
+        add_score(rnd, self.low, judge, 3)
+
+    def test_rows_carry_per_rank_tint_classes(self):
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        html = resp.content.decode()
+        self.assertIn('<tr class="leader">', html)
+        self.assertIn('<tr class="podium-2">', html)
+        self.assertIn('<tr class="podium-3">', html)
+
+    def test_best_cells_flagged_only_for_the_leader(self):
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        html = resp.content.decode()
+        # Top (9): best round cell + best total cell -> exactly two flagged tds.
+        self.assertEqual(html.count('class="best"'), 2)
+        self.assertIn('<td class="best">9.00</td>', html)
+        self.assertIn('<td class="best"><strong>9.00</strong></td>', html)
+        # Mid and Low stay plain: no best markup around their averages.
+        self.assertIn("<td>6.00</td>", html)
+        self.assertIn("<td>3.00</td>", html)
+
+    def test_flagged_rounds_filter_pairs_lengths(self):
+        from tabapp.templatetags.tabapp_tags import flagged_rounds
+
+        rounds = [{"avg": 9}, {"avg": 6}]
+        pairs = list(flagged_rounds(rounds, [True, False]))
+        self.assertEqual(pairs, [(rounds[0], True), (rounds[1], False)])
+        # Mismatched lengths: zip stops at the shorter side, no crash.
+        self.assertEqual(len(list(flagged_rounds(rounds, [True]))), 1)
+
+
 class TemplateCommentHygieneTests(TestCase):
     """Django's inline-comment regex has no DOTALL: {# ... #} must stay on one line.
 

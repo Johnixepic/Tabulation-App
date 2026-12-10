@@ -12,7 +12,7 @@
      1. canvas      --bg         tinted page background
      2. surfaces    --surface    cards + sidebar rail, lifted by --card-shadow
      3. recesses    --surface-2  inputs, hovers, pills, table header wash
-     4. accents     --primary/--accent buttons, ranks, leader row, highlights */
+     4. accents     --primary/--accent buttons, ranks, best-cell highlights */
 
 /* Bundled Inter (variable weight 100–900, latin subset); no CDN needed. */
 @font-face {
@@ -455,10 +455,17 @@ td.cand-name { text-align: left; font-weight: 600; }
   width: 40px; height: 40px; object-fit: cover; border-radius: 50%;
   border: 2px solid var(--border); vertical-align: middle; margin-right: 10px;
 }
-tr.leader td { background: rgba(249,115,22,.12); }
-/* Best-per-category cell on the live board: accent ring + bold, palette-safe
-   (an inset shadow reads on any surface color, light or dark theme). */
-td.best { font-weight: 800; box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
+/* Top-3 row tints on the live board and the results sheet, in medal colors:
+   rank 1 = gold wash, rank 2 = silver, rank 3 = bronze (board.js assigns the
+   classes; final_results.html emits them per rank). */
+tr.leader td { background: rgba(245,179,1,.18); }      /* gold   */
+tr.podium-2 td { background: rgba(148,163,184,.16); }  /* silver */
+tr.podium-3 td { background: rgba(194,120,70,.14); }   /* bronze */
+
+/* Best-per-category cell on the live board: orange wash + accent ring + bold.
+   The fill marks the cross-section; the inset ring keeps it legible on any
+   surface color (light or dark theme), and on top of a gold row too. */
+td.best { font-weight: 800; background: rgba(249,115,22,.18); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
 
 /* Two-board switcher on /board/ (Stage 1 reference vs Stage 2 finalists). */
 .board-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -607,7 +614,6 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px
 .podium-score { font-size: 26px; font-weight: 800; color: var(--accent); margin-top: 6px; }
 .results-thumb { width: 32px; height: 32px; object-fit: cover; border-radius: 50%;
   border: 1px solid var(--border); vertical-align: middle; }
-tr.results-top td { background: rgba(249, 115, 22, .07); }
 .results-foot { text-align: center; font-size: 13px; }
 
 /* Print-only header: club + school logos above the event name on the
@@ -655,6 +661,4 @@ tr.results-top td { background: rgba(249, 115, 22, .07); }
   .print-header img { height: 56px; }
 }
 
-/* Podium highlight for the live board's top three (medals come from board.js) */
-tr.podium-2 td { background: rgba(148, 163, 184, .16); }  /* silver tint   */
-tr.podium-3 td { background: rgba(194, 120, 70, .14); }   /* bronze tint   */
+
