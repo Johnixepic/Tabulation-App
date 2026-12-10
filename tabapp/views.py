@@ -990,6 +990,17 @@ def admin_judges(request):
                 if judge.user and judge.user.pk == request.user.pk and role != judge.user.role:
                     msgs.error(request, "You cannot change your own role.")
                     return redirect("tabapp:admin_judges")
+                # An entry with no login account can't hold a role: granting
+                # Admin would be silently dropped (the old bug). Require a
+                # password so the save creates the account instead. Name/email
+                # edits at judge level are fine without one — the row simply
+                # stays unlinked; any password links it with the chosen role.
+                if not judge.user and not password and role == User.ROLE_ADMIN:
+                    msgs.error(
+                        request,
+                        f"{judge.name} has no login account yet — set a password to create one with the Admin role.",
+                    )
+                    return redirect("tabapp:admin_judges")
                 judge.name = name
                 judge.email = email
                 judge.save()
@@ -1002,6 +1013,19 @@ def admin_judges(request):
                     if password:
                         user.set_password(password)
                     user.save()
+                else:
+                    # First save for an unlinked entry: create the login
+                    # account with the chosen role and link it, so the role
+                    # pick actually takes effect.
+                    user = User.objects.create_user(
+                        username=login_name,
+                        email=email,
+                        password=password,
+                        role=role,
+                        is_staff=(role == User.ROLE_ADMIN),
+                    )
+                    judge.user = user
+                    judge.save()
             else:
                 # Create new account with linked identity (tabapp.User;
                 # auth.User is swapped out). Role Admin = additional staff

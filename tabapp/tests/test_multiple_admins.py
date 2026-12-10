@@ -10,7 +10,7 @@ role values falling back to judge, and login routing for either staff flag.
 from django.test import TestCase
 from django.urls import reverse
 
-from tabapp.models import User
+from tabapp.models import Judge, User
 
 from .helpers import make_judge, make_user
 
@@ -213,3 +213,78 @@ class AdminRoleTests(TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertIn(reverse("tabapp:score_home"), resp["Location"])
+
+    # --- unlinked entries (no login account) ---------------------------------
+
+    def test_edit_unlinked_entry_creates_login_with_chosen_role(self):
+        """Regression: editing a Judge row with no linked user silently dropped
+        the role pick — name/email saved, role ignored, no error. The save must
+        now create the login account with the chosen role."""
+        judge = make_judge(name="John Aris", email="john@event.local")  # no user
+        staff_client().post(
+            self.url,
+            {
+                "id": judge.pk,
+                "name": "John Aris",
+                "email": "john@event.local",
+                "username": "john",
+                "password": "newpass-42",
+                "role": "admin",
+            },
+        )
+        judge.refresh_from_db()
+        self.assertIsNotNone(judge.user)
+        self.assertEqual(judge.user.username, "john")
+        self.assertEqual(judge.user.role, User.ROLE_ADMIN)
+        self.assertTrue(judge.user.is_staff)
+        # The new account can actually log in and reach staff screens.
+        fresh = _new_client()
+        self.assertTrue(fresh.login(username="john", password="newpass-42"))
+        self.assertEqual(fresh.get(reverse("tabapp:admin_dashboard")).status_code, 200)
+
+    def test_edit_unlinked_entry_without_password_is_rejected(self):
+        """Granting Admin to an entry with no account is refused with a clear
+        message instead of silently discarding the role change."""
+        judge = make_judge(name="No Login", email="nologin@event.local")
+        resp = staff_client().post(
+            self.url,
+            {
+                "id": judge.pk,
+                "name": "Renamed",
+                "email": "nologin@event.local",
+                "role": "admin",
+            },
+            follow=True,
+        )
+        text = " ".join(str(m) for m in resp.context["messages"])
+        self.assertIn("no login account yet", text)
+        judge.refresh_from_db()
+        self.assertIsNone(judge.user)
+        self.assertEqual(judge.name, "No Login")  # nothing was changed
+
+    def test_edit_unlinked_entry_with_password_links_judge_account(self):
+        """A password on an unlinked row creates a linked (non-staff) login;
+        name/email edits without one still save and leave the row unlinked."""
+        judge = make_judge(name="Link Me", email="link@event.local")
+        staff_client().post(
+            self.url,
+            {
+                "id": judge.pk,
+                "name": "Link Me",
+                "email": "link@event.local",
+                "username": "linkme",
+                "password": "linkpass-7",
+            },
+        )
+        judge.refresh_from_db()
+        self.assertIsNotNone(judge.user)
+        self.assertEqual(judge.user.username, "linkme")
+        self.assertEqual(judge.user.role, User.ROLE_JUDGE)
+        self.assertFalse(judge.user.is_staff)
+
+    def test_unlinked_entry_shows_no_login_pill(self):
+        """The table flags entries that have no login account, so a role pick
+        that needs a password is visible before editing."""
+        make_judge(name="Ghost", email="ghost@event.local")
+        resp = staff_client().get(self.url)
+        self.assertContains(resp, "No login")

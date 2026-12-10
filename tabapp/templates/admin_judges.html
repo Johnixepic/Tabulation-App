@@ -58,7 +58,9 @@
           <td>{{ judge.name }}</td>
           <td>{{ judge.email }}</td>
           <td>
-            {% if judge.user and judge.user.is_staff %}
+            {% if not judge.user %}
+              <span class="pill off" title="No login account yet — edit and set a password to create one">No login</span>
+            {% elif judge.user.is_staff %}
               <span class="pill on">Admin</span>
             {% else %}
               <span class="pill off">Judge</span>
@@ -72,7 +74,7 @@
             {% endif %}
           </td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %}, {% if judge.user and judge.user.is_staff %}'admin'{% else %}'judge'{% endif %})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %}, {% if judge.user and judge.user.is_staff %}'admin'{% else %}'judge'{% endif %}, {% if judge.user %}true{% else %}false{% endif %})">Edit</button>
             <button class="btn btn-ghost btn-sm" onclick="openResetModal({{ judge.id }}, '{{ judge.name|escapejs }}')"><span class="icon" aria-hidden="true">&#xE73C;</span> Reset</button>
             <button class="btn btn-danger btn-sm" onclick="deleteJudge({{ judge.id }})">Delete</button>
           </td>
@@ -112,6 +114,10 @@
 
       <label>Password (leave blank to keep existing)</label>
       <input type="password" name="password" id="judge-password">
+
+      <p id="judge-login-note" class="muted" style="display:none;margin:8px 0 0;">
+        This entry has no login account yet — set a password below to create one (required for the Admin role).
+      </p>
       
       <div style="margin-top:16px;display:flex;gap:12px;">
         <button type="submit" class="btn btn-primary">Save</button>
@@ -160,9 +166,10 @@ function showAddJudgeModal() {
   document.getElementById('judge-username').value = '';
   document.getElementById('judge-role').value = 'judge';
   document.getElementById('judge-password').value = '';
+  document.getElementById('judge-login-note').style.display = 'none';
 }
 
-function editJudge(id, name, email, username, role) {
+function editJudge(id, name, email, username, role, hasUser) {
   document.getElementById('judge-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Edit Judge';
   document.getElementById('judge-id').value = id;
@@ -172,6 +179,8 @@ function editJudge(id, name, email, username, role) {
   document.getElementById('judge-username').value = username || email;
   document.getElementById('judge-role').value = role || 'judge';
   document.getElementById('judge-password').value = '';
+  // Unlinked entries need a password: the save creates their login account.
+  document.getElementById('judge-login-note').style.display = hasUser ? 'none' : 'block';
 }
 
 function closeModal() {

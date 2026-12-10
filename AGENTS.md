@@ -235,7 +235,11 @@ Key decisions:
   judge, so a crafted POST can't invent privileges. Self-lockout guards: an account cannot change its
   own role or delete its own row; the root superuser cannot be deleted from that page. Admins keep a
   Judge identity (that's how the page lists them), so they can appear in round assignments and the
-  progress matrix like any other account. Tested (`test_multiple_admins.py`).
+  progress matrix like any other account. **Unlinked entries** (Judge rows with `user=None`, e.g.
+  seeded before accounts existed) now surface a "No login" pill; granting Admin to one requires a
+  password — the save creates the linked account with the chosen role instead of silently dropping the
+  pick (old bug), and any password on such a row links it at judge level. Tested
+  (`test_multiple_admins.py`).
 - **WebSocket for live board**: Channels + InMemoryChannelLayer; plain HTTP for score writes.
 - **SQLite with WAL**: not NFS/SMB; busy_timeout=5000ms for concurrency safety.
 - **No Docker**: user decision; deploy via NSSM (Windows) or systemd (Linux).
