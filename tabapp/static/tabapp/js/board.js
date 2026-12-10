@@ -71,16 +71,17 @@
     
     boardEl.innerHTML = "";
     const frag = document.createDocumentFragment();
-    const MEDALS = ["🥇", "🥈", "🥉"];
     data.leaderboard.forEach((row, i) => {
       const tr = document.createElement("tr");
       if (i === 0) tr.className = "leader";
       else if (row.rank <= 3) tr.className = "podium-" + row.rank;
-      const medal = MEDALS[row.rank - 1] || "";
+      // Top-3 rank medal: Material military_tech (U+EA3F), tinted gold/silver/
+      // bronze by place via the .m1/.m2/.m3 classes in style.css.
+      const medal = row.rank <= 3 ? '<span class="icon medal m' + row.rank + '" aria-hidden="true">\uEA3F</span>' : "";
       let tds = '<td class="rank">' + medal + row.rank + '</td>';
       tds += '<td class="cand-num">#' + esc(row.number) + '</td>';
       // Stage 1 board badges the announced cast; the finals board is all finalists.
-      const badge = (!isFinal && row.is_finalist) ? ' <span title="Finalist">👑</span>' : "";
+      const badge = (!isFinal && row.is_finalist) ? ' <span class="icon" title="Finalist" aria-label="Finalist">\uECB3</span>' : "";
       // Optional portrait (server-generated URL; esc() for the attribute anyway).
       const photo = row.photo ? '<img class="cand-photo" src="' + esc(row.photo) + '" alt="" loading="lazy">' : "";
       tds += '<td class="cand-name">' + photo + '<strong>' + esc(row.name) + '</strong>' + badge + '</td>';

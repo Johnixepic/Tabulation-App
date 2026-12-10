@@ -5,36 +5,36 @@
 
 {% block navbar_actions %}
   <a class="btn btn-ghost no-print" href="{% url 'tabapp:board' %}">Live Board</a>
-  <button class="btn btn-primary no-print" onclick="window.print()">🖨️ Print</button>
+  <button class="btn btn-primary no-print" onclick="window.print()"><span class="icon" aria-hidden="true">&#xE555;</span> Print</button>
 {% endblock %}
 
 {% block sidebar_content %}
   {# Same nav as the board: staff get the full menu, anonymous big-screen #}
   {# viewers (board_public) only get Scoreboard. Judges can't reach /results/. #}
   <a href="{% url 'tabapp:board' %}" class="sidebar-link">
-    <span>📊</span> <span>Scoreboard</span>
+    <span class="icon" aria-hidden="true">&#xF20C;</span> <span>Scoreboard</span>
   </a>
   {% if request.user.is_staff %}
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
-    <span>🏠</span> <span>Dashboard</span>
+    <span class="icon" aria-hidden="true">&#xE871;</span> <span>Dashboard</span>
   </a>
   <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
-    <span>👥</span> <span>Judges</span>
+    <span class="icon" aria-hidden="true">&#xF233;</span> <span>Judges</span>
   </a>
   <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
-    <span>📋</span> <span>Rounds</span>
+    <span class="icon" aria-hidden="true">&#xE0EE;</span> <span>Rounds</span>
   </a>
   <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
-    <span>🏆</span> <span>Candidates</span>
+    <span class="icon" aria-hidden="true">&#xE71A;</span> <span>Candidates</span>
   </a>
   <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link">
-    <span>📈</span> <span>Progress</span>
+    <span class="icon" aria-hidden="true">&#xE8E5;</span> <span>Progress</span>
   </a>
   <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link">
-    <span>🕵️</span> <span>Activity</span>
+    <span class="icon" aria-hidden="true">&#xE28E;</span> <span>Activity</span>
   </a>
   <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
-    <span>⚙️</span> <span>Event Settings</span>
+    <span class="icon" aria-hidden="true">&#xE8B8;</span> <span>Event Settings</span>
   </a>
   {% endif %}
 {% endblock %}
@@ -52,7 +52,7 @@
   <header class="results-header">
     <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
     {% if is_final_stage %}
-    <h2>👑 Final Results: Stage 2 (Top {{ leaderboard|length }})</h2>
+    <h2><span class="icon" aria-hidden="true">&#xECB3;</span> Final Results: Stage 2 (Top {{ leaderboard|length }})</h2>
     <p class="muted">Winner = highest combined total: {{ carryover_percent }}% of each finalist's Stage 1 score carried over, plus Stage 2 round averages.</p>
     {% else %}
     <h2>Final Results</h2>
@@ -65,7 +65,7 @@
   <div class="podium no-print-bg">
     {% for row in leaderboard|slice:":3" %}
     <div class="podium-card podium-{{ forloop.counter }}">
-      <div class="podium-medal">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}</div>
+      <div class="podium-medal"><span class="icon medal m{{ forloop.counter }}" aria-hidden="true">&#xEA3F;</span></div>
       {% if row.photo %}<img src="{{ row.photo }}" alt="" class="podium-photo">{% endif %}
       <div class="podium-name">{{ row.name }}</div>
       <div class="podium-number">#{{ row.number }}</div>

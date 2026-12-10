@@ -875,7 +875,7 @@ def admin_progress(request):
             if n == 0:
                 level, label = "none", "-"
             elif active_count and n >= active_count:
-                level, label = "full", f"✓ {n}"
+                level, label = "full", str(n)
             else:
                 level, label = "part", f"{n} / {active_count}"
             cells.append({"level": level, "label": label})

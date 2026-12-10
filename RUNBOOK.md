@@ -72,7 +72,7 @@ python manage.py seed_event --candidates "1=Alice Santos;2=Bea Cruz" --judges "J
 
 > **Rotate the default passwords before event night.** Every account that still uses a shipped
 > default (`admin`, `judge123`, …) should be changed. Each user does it themselves: log in →
-> **🎨 My Settings** → Password card. There is no admin "force reset": the owner of each account
+> **My Settings** → Password card. There is no admin "force reset": the owner of each account
 > rotates their own, so hand judges a moment to do this during setup.
 
 Then finish branding in the browser:
@@ -409,7 +409,7 @@ Django's standard validators apply to every account created through the app:
 
 `judge123` passes all three, so seeded accounts work out of the box. For event day this is a
 LAN-only appliance; changing passwords is optional but recommended. To reset a forgotten
-password: on `/manage/judges/`, click **🔑 Reset** next to the judge — leave the field blank to
+password: on `/manage/judges/`, click **Reset** next to the judge — leave the field blank to
 auto-generate a readable password and hand it over from the one-time success message (the old
 password stops working immediately; the judge should change it in My Settings after logging in).
 Django admin → Users → *Change password* still works as an alternative.
@@ -485,7 +485,7 @@ Candidates, rounds, and judge accounts are kept; only Score rows are deleted.
 
 1. Check Django admin → Users (`/admin/tabapp/user/`) → user is active, role = `judge`.
 2. Check `/manage/judges/` → a Judge record exists with an email matching the login username.
-3. Forgot password: **🔑 Reset** on `/manage/judges/` (auto-generates one and shows it once — see
+3. Forgot password: **Reset** on `/manage/judges/` (auto-generates one and shows it once — see
    *Judge Accounts* above). The old password cannot be revealed; Django stores it hashed.
 4. Username is the derived email (`first.last@event.local`); list all users with:
    `python manage.py shell -c "from tabapp.models import User; [print(u.username, u.role) for u in User.objects.all()]"`

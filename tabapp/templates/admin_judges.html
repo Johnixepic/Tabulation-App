@@ -7,28 +7,28 @@
 
 {% block sidebar_content %}
   <a href="{% url 'tabapp:board' %}" class="sidebar-link">
-    <span>📊</span> <span>Scoreboard</span>
+    <span class="icon" aria-hidden="true">&#xF20C;</span> <span>Scoreboard</span>
   </a>
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
-    <span>🏠</span> <span>Dashboard</span>
+    <span class="icon" aria-hidden="true">&#xE871;</span> <span>Dashboard</span>
   </a>
   <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link active">
-    <span>👥</span> <span>Judges</span>
+    <span class="icon" aria-hidden="true">&#xF233;</span> <span>Judges</span>
   </a>
   <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
-    <span>📋</span> <span>Rounds</span>
+    <span class="icon" aria-hidden="true">&#xE0EE;</span> <span>Rounds</span>
   </a>
   <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
-    <span>🏆</span> <span>Candidates</span>
+    <span class="icon" aria-hidden="true">&#xE71A;</span> <span>Candidates</span>
   </a>
   <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link">
-    <span>📈</span> <span>Progress</span>
+    <span class="icon" aria-hidden="true">&#xE8E5;</span> <span>Progress</span>
   </a>
   <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link">
-    <span>🕵️</span> <span>Activity</span>
+    <span class="icon" aria-hidden="true">&#xE28E;</span> <span>Activity</span>
   </a>
   <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
-    <span>⚙️</span> <span>Event Settings</span>
+    <span class="icon" aria-hidden="true">&#xE8B8;</span> <span>Event Settings</span>
   </a>
 {% endblock %}
 
@@ -70,7 +70,7 @@
           </td>
           <td>
             <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %})">Edit</button>
-            <button class="btn btn-ghost btn-sm" onclick="openResetModal({{ judge.id }}, '{{ judge.name|escapejs }}')">🔑 Reset</button>
+            <button class="btn btn-ghost btn-sm" onclick="openResetModal({{ judge.id }}, '{{ judge.name|escapejs }}')"><span class="icon" aria-hidden="true">&#xE73C;</span> Reset</button>
             <button class="btn btn-danger btn-sm" onclick="deleteJudge({{ judge.id }})">Delete</button>
           </td>
         </tr>

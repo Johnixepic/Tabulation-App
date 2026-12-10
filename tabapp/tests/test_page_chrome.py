@@ -71,7 +71,7 @@ class ResultsSidebarTests(TestCase):
 class SettingsActiveLinkTests(TestCase):
     """The My Settings link must light up while the settings page is open."""
 
-    ACTIVE_RE = re.compile(r'class="sidebar-link active">\s*<span>🎨</span>')
+    ACTIVE_RE = re.compile(r'class="sidebar-link active">\s*<span class="icon" aria-hidden="true">&#xE3B7;</span>')
 
     def test_active_on_settings_page(self):
         judge = make_user()

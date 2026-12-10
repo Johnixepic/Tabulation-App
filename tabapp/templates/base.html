@@ -24,7 +24,7 @@
         <button type="submit" class="btn btn-ghost mode-toggle"
                 title="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}"
                 aria-label="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}">
-          {% if user.theme|theme_is_dark %}☀️<span class="mode-label">Light</span>{% else %}🌙<span class="mode-label">Dark</span>{% endif %}
+          {% if user.theme|theme_is_dark %}<span class="icon" aria-hidden="true">&#xE518;</span><span class="mode-label">Light</span>{% else %}<span class="icon" aria-hidden="true">&#xE51C;</span><span class="mode-label">Dark</span>{% endif %}
         </button>
       </form>
       {% endif %}
@@ -39,7 +39,7 @@
         {% block sidebar_content %}{% endblock %}
         {% if user.is_authenticated %}
         <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link{% if request.resolver_match.url_name == 'user_settings' %} active{% endif %}">
-          <span>🎨</span> <span>My Settings</span>
+          <span class="icon" aria-hidden="true">&#xE3B7;</span> <span>My Settings</span>
         </a>
         {% endif %}
       </nav>

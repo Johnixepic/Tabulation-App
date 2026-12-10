@@ -7,28 +7,28 @@
 
 {% block sidebar_content %}
   <a href="{% url 'tabapp:board' %}" class="sidebar-link">
-    <span>📊</span> <span>Scoreboard</span>
+    <span class="icon" aria-hidden="true">&#xF20C;</span> <span>Scoreboard</span>
   </a>
   <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
-    <span>🏠</span> <span>Dashboard</span>
+    <span class="icon" aria-hidden="true">&#xE871;</span> <span>Dashboard</span>
   </a>
   <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
-    <span>👥</span> <span>Judges</span>
+    <span class="icon" aria-hidden="true">&#xF233;</span> <span>Judges</span>
   </a>
   <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
-    <span>📋</span> <span>Rounds</span>
+    <span class="icon" aria-hidden="true">&#xE0EE;</span> <span>Rounds</span>
   </a>
   <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
-    <span>🏆</span> <span>Candidates</span>
+    <span class="icon" aria-hidden="true">&#xE71A;</span> <span>Candidates</span>
   </a>
   <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link active">
-    <span>📈</span> <span>Progress</span>
+    <span class="icon" aria-hidden="true">&#xE8E5;</span> <span>Progress</span>
   </a>
   <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link">
-    <span>🕵️</span> <span>Activity</span>
+    <span class="icon" aria-hidden="true">&#xE28E;</span> <span>Activity</span>
   </a>
   <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
-    <span>⚙️</span> <span>Event Settings</span>
+    <span class="icon" aria-hidden="true">&#xE8B8;</span> <span>Event Settings</span>
   </a>
 {% endblock %}
 
@@ -58,7 +58,7 @@
             <span class="muted">{{ row.judge.email }}</span>
           </td>
           {% for c in row.cells %}
-          <td class="cov cov-{{ c.level }}">{{ c.label }}</td>
+          <td class="cov cov-{{ c.level }}">{% if c.level == "full" %}<span class="icon" aria-hidden="true">&#xE5CA;</span> {% endif %}{{ c.label }}</td>
           {% endfor %}
           <td>{{ row.total }}</td>
           <td>
@@ -71,7 +71,7 @@
   </div>
 
   <p class="muted">
-    ✓ = every active candidate scored &nbsp;·&nbsp; <span class="cov-part">n / C</span> = partially scored &nbsp;·&nbsp; - = nothing yet.
+    <span class="icon" aria-hidden="true">&#xE5CA;</span> = every active candidate scored &nbsp;·&nbsp; <span class="cov-part">n / C</span> = partially scored &nbsp;·&nbsp; - = nothing yet.
   </p>
   {% elif rounds %}
   <div class="card muted">No judges configured yet. Add judges under <a href="{% url 'tabapp:admin_judges' %}">Judges</a>.</div>
