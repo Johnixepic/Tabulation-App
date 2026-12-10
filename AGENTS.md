@@ -197,7 +197,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
 | - | Judge progress matrix | P2 | Done (`admin_progress`, `/manage/progress/`); tested |
 | - | Score activity feed | P2 | Done (`admin_activity`, `/manage/activity/`); tested |
-| - | Printable final results | P2 | Done (`final_results`, `/results/`) with print CSS + podium; tested |
+| - | Printable final results | P2 | Done (`final_results`, `/results/`) with print CSS + podium; tested. Print sheet is theme-proof: the `@media print` palette reset matches `body.theme-*` specificity so Midnight no longer prints faint gray on white paper; `@page` margins, repeating table headers across pages, uppercase column heads, best-cell ring as outline (box-shadows don't print) |
 | - | Round lock/unlock safeguards | P2 | Done: `finalize_round` is POST-only with explicit `action=lock\|unlock`; UI confirms before unlocking; tested |
 | - | Board auto-refresh resilience | P2 | Done: parallel-socket guard, fast recovery on `visibilitychange`/`online`, stale-socket drop in board.js |
 | - | Event archive (snapshot) | P2 | Done (`archive_event` command): read-only JSON + CSV snapshot incl. final leaderboard; tested |
