@@ -254,8 +254,9 @@ Key decisions:
   no card, and a hand-crafted POST from a judge is rejected with "managed by the event admin");
   the view dispatches on the presence of `current_password` so the theme POST and password POST stay
   independent on one route. Current password verified via `authenticate`, new one via Django's
-  `validate_password` (min 6, not all-numeric, not common). Default shipped creds (`admin`,
-  `judge123`) are flagged for pre-event rotation in RUNBOOK §4. **History (2026-12-10):** the form
+  `validate_password` (min 6, not all-numeric, not common). Initial passwords (setup's random
+  admin password, the seeder's judge default) are flagged for pre-event rotation in RUNBOOK §4 —
+  no credentials are published in the docs. **History (2026-12-10):** the form
   originally covered every role; an admin-side reset was first rejected ("force-reset invites
   sharing temp creds over chat"), then shipped as staff-only `reset_judge_password` (POST-only,
   `/manage/judges/<id>/reset-password/`) because a judge who forgets their login had no recovery

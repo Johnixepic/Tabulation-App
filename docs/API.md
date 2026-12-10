@@ -32,8 +32,8 @@ Authenticate as admin. Uses hardcoded credentials.
 **Request Body (JSON):**
 ```json
 {
-  "username": "sencil.johnaris@cec.edu.ph",
-  "password": "SENCIL202410137"
+  "username": "<your-username>",
+  "password": "<your-password>"
 }
 ```
 
