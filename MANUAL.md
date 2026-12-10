@@ -16,9 +16,10 @@ For server operations, see `RUNBOOK.md`.
    - **Judges** land on **Score Entry**.
 4. "Welcome, `<your name>`" appears in the top-left corner; **Log out** sits at the top right.
 
-> During setup the app ships with test accounts (`admin` / `admin123`, `judgeone` / `judge123`).
-> Change these passwords before show day: admins via Django admin → Users (or My Settings),
-> judge accounts via **Judges** → Reset on the admin side.
+> No account ships with a published password: setup creates the `admin` login with a random
+> password printed once at first run, and judge accounts get their initial password from whoever
+> created them. Change every password before show day — admins via My Settings (or Django admin →
+> Users), judges via **Judges** → Reset on the admin side.
 
 > **No Python on the server machine?** Windows releases include a ready-to-run binary: unzip
 > `TabulationApp-<VERSION>-windows-x64.zip` and double-click `TabulationApp.exe`. Its first run

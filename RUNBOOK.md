@@ -66,12 +66,13 @@ python manage.py seed_event --candidates "1=Alice Santos;2=Bea Cruz" --judges "J
 
 - Default rounds (from the August 2026 workbook): Production Number (10), Talent (10),
   Interview (30), Swimsuit (25), Evening Gown (25). Override with `--rounds-file` if needed.
-- Each judge gets a linked login: username = derived email (`first.last@event.local`),
-  default password **`judge123`** (or `--judge-password <pw>`). Tell judges their logins.
+- Each judge gets a linked login: username = derived email (`first.last@event.local`) and an
+  initial password — the seeder's default, or `--judge-password <pw>`; the command prints every
+  judge's password in its output. Tell judges their logins.
 - The command refuses to run if scores already exist; safe against accidents.
 
-> **Rotate the default passwords before event night.** Every account that still uses a shipped
-> default (`admin`, `judge123`, …) should be changed. Admins rotate their own: log in →
+> **Rotate initial passwords before event night.** Every account still using an initial password
+> (the admin one from setup, seeded judges, …) should be changed. Admins rotate their own: log in →
 > **My Settings** → Password card (or Django admin → Users). Judges have no self-service card —
 > an admin resets them from **Judges** → Reset (blank field auto-generates a readable password,
 > shown once), so hand the judge their new login during setup.
@@ -408,12 +409,13 @@ Django's standard validators apply to every account created through the app:
 - Not entirely numeric
 - Not a commonly-used password
 
-`judge123` passes all three, so seeded accounts work out of the box. For event day this is a
-LAN-only appliance; changing passwords is optional but recommended. To reset a forgotten
-password: on `/manage/judges/`, click **Reset** next to the judge — leave the field blank to
-auto-generate a readable password and hand it over from the one-time success message (the old
-password stops working immediately; the judge should change it in My Settings after logging in).
-Django admin → Users → *Change password* still works as an alternative.
+The seeder's initial password satisfies all three, so seeded accounts work out of the box. For
+event day this is a LAN-only appliance; changing passwords is optional but recommended. To reset a
+forgotten password: on `/manage/judges/`, click **Reset** next to the judge — leave the field blank
+to auto-generate a readable password and hand it over from the one-time success message (the old
+password stops working immediately; judges have no self-service rotation, so run the reset again
+if they need a different password later). Django admin → Users → *Change password* still works as
+an alternative for staff accounts.
 
 ---
 
