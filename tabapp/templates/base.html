@@ -12,10 +12,11 @@
   <nav class="navbar">
     <div class="navbar-side">
       {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
+      {# Greeting lives in the left corner, next to the logo (hidden on phones). #}
+      {% if user.is_authenticated %}<span class="navbar-welcome">Welcome, <strong>{{ user.get_username }}</strong></span>{% endif %}
     </div>
     <div class="navbar-title">{{ brand.pageant_name|default:"Pageant Tabulation" }}</div>
     <div class="navbar-actions">
-      {% if user.is_authenticated %}<span class="navbar-welcome">Welcome, <strong>{{ user.get_username }}</strong></span>{% endif %}
       {% if user.is_authenticated %}
       <form method="post" action="{% url 'tabapp:user_settings' %}" class="mode-toggle-form">
         {% csrf_token %}
