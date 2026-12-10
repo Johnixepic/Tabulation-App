@@ -106,3 +106,35 @@ class ChromeCssTests(SimpleTestCase):
     def test_mobile_navbar_title_can_shrink(self):
         # Shrinkable middle slot: actions can't overflow back over the title.
         self.assertIn("auto minmax(0, 1fr) auto", self.css)
+
+
+class PrintFormatTests(SimpleTestCase):
+    """The printed results sheet must be clean on paper from ANY theme."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        css_path = join(dirname(dirname(__file__)), "static", "tabapp", "css", "style.css")
+        with open(css_path, encoding="utf-8") as fh:
+            cls.full_css = fh.read()
+        cls.print_css = cls.full_css.split("@media print")[-1]
+
+    def test_page_margins_set(self):
+        self.assertIn("@page { margin:", self.full_css)
+
+    def test_palette_reset_beats_theme_classes(self):
+        # body[class*="theme-"] matches body.theme-dark (0,1,1); without it
+        # Midnight's light --text prints as faint gray on white paper.
+        self.assertRegex(self.print_css, r"body,\s*body\[class\*=\"theme-\"\]")
+        self.assertIn("--text: #111827", self.print_css)
+
+    def test_table_headers_repeat_across_pages(self):
+        self.assertIn("thead { display: table-header-group; }", self.print_css)
+
+    def test_best_cell_highlight_survives_print(self):
+        # Inset box-shadows don't print; the ring must be an outline/border.
+        self.assertIn("td.best { box-shadow: none;", self.print_css)
+
+    def test_chrome_and_controls_stripped(self):
+        for selector in (".navbar", ".sidebar", ".no-print"):
+            self.assertIn(selector, self.print_css)
