@@ -43,7 +43,7 @@ For server operations, see `RUNBOOK.md`.
 | Overview of judges / rounds / candidates | Dashboard (`/manage/dashboard/`) |
 | Add, edit, describe (judge guidance), set the **score range** (min/max) and **Stage** (Prelims/Finals), or **finalize** scoring rounds; order is suggested automatically | Rounds (`/manage/rounds/`) |
 | Manage the candidate roster (numbers must be unique; the next free number is suggested for you) | Candidates (`/manage/candidates/`) |
-| Manage judge accounts and identities | Judges (`/manage/judges/`) |
+| Manage judge accounts and identities, and add **extra admin operators** | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
 | **Event Name**, slogan, logo, color palette, board background, **two-stage toggle**, **finalist count** and **carryover %**; change the Event Name for each new event | Event Settings (`/manage/settings/`) |
@@ -53,10 +53,19 @@ For server operations, see `RUNBOOK.md`.
 | Print or screen the winners announcement | Final Results (`/results/`) |
 
 ### Creating a judge account
-On the **Judges** page, **+ Add Judge** asks for Name, Email, **Login Username**, and Password.
-The username is what the judge types at `/login/`; leave it blank to use their email instead.
-A password is required (an account without one can never log in). When editing, the current
+On the **Judges** page, **+ Add Judge** asks for Name, Email, **Login Username**, **Role**, and
+Password. The username is what the judge types at `/login/`; leave it blank to use their email
+instead. A password is required (an account without one can never log in). When editing, the current
 username is pre-filled; changing the Email does **not** change the login username anymore.
+
+### Adding more admins
+The app is not limited to one admin. On the **Judges** page, **+ Add Judge**, set **Role** to
+*Admin — full staff control*: that account lands on the Scoreboard after login and gets every staff
+page (Dashboard, Rounds, Candidates, Progress, Activity, Event Settings, Export, Reset). There can be
+as many admins as you need — useful as backups if one operator is busy or forgets a password. Two
+guards keep you locked out of nothing: an account **cannot change its own role** and **cannot delete
+its own row**; the original `admin` superuser is never listed here (recover it via the server console,
+not this page). Admins can still reset each other's passwords with the **Reset** button below.
 
 ### A judge forgot their password
 Click **Reset** on that judge's row. The old password can't be shown (it's stored hashed), so

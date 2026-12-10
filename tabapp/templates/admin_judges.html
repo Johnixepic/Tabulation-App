@@ -34,7 +34,10 @@
 
 {% block content %}
 <div class="main-content">
-  <h1 style="margin-bottom:24px;">Judge Management</h1>
+  <h1 style="margin-bottom:8px;">Judge Management</h1>
+  <p class="muted" style="margin:0 0 24px;">Judges enter scores. Set an account's role to
+    <strong>Admin</strong> for extra staff operators — you can have as many admins as you need,
+    and each one gets full control of the event.</p>
 
   <div class="card">
     <div class="table-wrap"><table class="full-table">
@@ -69,7 +72,7 @@
             {% endif %}
           </td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %}, {% if judge.user and judge.user.is_staff %}'admin'{% else %}'judge'{% endif %})">Edit</button>
             <button class="btn btn-ghost btn-sm" onclick="openResetModal({{ judge.id }}, '{{ judge.name|escapejs }}')"><span class="icon" aria-hidden="true">&#xE73C;</span> Reset</button>
             <button class="btn btn-danger btn-sm" onclick="deleteJudge({{ judge.id }})">Delete</button>
           </td>
@@ -100,7 +103,13 @@
       
       <label>Login Username (leave blank to use the email)</label>
       <input type="text" name="username" id="judge-username" autocomplete="off">
-      
+
+      <label>Role</label>
+      <select name="role" id="judge-role">
+        <option value="judge">Judge — enters scores</option>
+        <option value="admin">Admin — full staff control</option>
+      </select>
+
       <label>Password (leave blank to keep existing)</label>
       <input type="password" name="password" id="judge-password">
       
@@ -149,10 +158,11 @@ function showAddJudgeModal() {
   document.getElementById('judge-name').value = '';
   document.getElementById('judge-email').value = '';
   document.getElementById('judge-username').value = '';
+  document.getElementById('judge-role').value = 'judge';
   document.getElementById('judge-password').value = '';
 }
 
-function editJudge(id, name, email, username) {
+function editJudge(id, name, email, username, role) {
   document.getElementById('judge-modal').style.display = 'flex';
   document.getElementById('modal-title').textContent = 'Edit Judge';
   document.getElementById('judge-id').value = id;
@@ -160,6 +170,7 @@ function editJudge(id, name, email, username) {
   document.getElementById('judge-email').value = email;
   // Prefill the login username (falls back to the email for unlinked accounts).
   document.getElementById('judge-username').value = username || email;
+  document.getElementById('judge-role').value = role || 'judge';
   document.getElementById('judge-password').value = '';
 }
 

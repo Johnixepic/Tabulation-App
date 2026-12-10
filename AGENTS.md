@@ -217,6 +217,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | One-shot install + updates | P1 | Done: `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
 | Release + offline bundle | P1 | Done: `VERSION` file (single source of truth) + `app_version` template tag shown in admin dashboard footer; `scripts/make-bundle.sh` builds zero-internet zips (`linux` / `win64 [pyver]` cross-target, wheels vendored; setup detects `vendor/` → `--no-index` install); CI runs the suite on push/PR; Release workflow gates `v*` tags: tests → tag==VERSION → GitHub Release (source zipball = git-less install). Both bundle targets live-built OK |
 | Windows binary release | P1 | Done: PyInstaller one-dir builds (`packaging/windows/{entry.py,TabulationApp.spec}` + `launcher.py,TabulationLauncher.spec`), built on windows-latest by the Release workflow, smoke-run there, attached as `TabulationApp-<VERSION>-windows-x64.zip` **and** `TabulationLauncher-<VERSION>-windows-x64.zip`; frozen-mode paths via `TABULATION_APP_DIR`/`TABULATION_BUNDLE_DIR`; first-run bootstrap mirrors setup.sh (random-password admin printed to console). Launcher exe also covers install/update/status/close/firewall in one file; WinBoat verification checklist in RUNBOOK.md. v1.1.0 assets live; real-hardware Windows run still pending user test |
+| Multiple admin accounts | P1 | Done: Role selector on the Judges page (`/manage/judges/`) creates additional staff admins — `role="admin"` + `is_staff=True` set consistently, never a superuser; unrecognized role values fall back to judge; promote/demote existing accounts via the same form. Self-lockout guards: an account can't change its own role or delete itself; the root superuser can't be deleted from that page. Login routing accepts either staff flag so no dead-end redirects. Tested (`test_multiple_admins.py`, 13 tests) |
 
 ---
 
@@ -227,6 +228,14 @@ Key decisions:
 
 - **Single-event app** (not multi-tenant): one pageant at a time, archived when finalized.
 - **Hybrid auth**: admin (staff) + judge (named guest accounts).
+- **Multiple admins are opt-in via the account page**: the `/manage/judges/` form carries a Role
+  selector (Judge/Admin). An Admin account gets `role="admin"` + `is_staff=True` — every staff gate
+  checks `is_staff`, login routing accepts either flag — and is never a superuser (the `/manage/`
+  pages are all they need; Django's console stays untouched). Unrecognized role values fall back to
+  judge, so a crafted POST can't invent privileges. Self-lockout guards: an account cannot change its
+  own role or delete its own row; the root superuser cannot be deleted from that page. Admins keep a
+  Judge identity (that's how the page lists them), so they can appear in round assignments and the
+  progress matrix like any other account. Tested (`test_multiple_admins.py`).
 - **WebSocket for live board**: Channels + InMemoryChannelLayer; plain HTTP for score writes.
 - **SQLite with WAL**: not NFS/SMB; busy_timeout=5000ms for concurrency safety.
 - **No Docker**: user decision; deploy via NSSM (Windows) or systemd (Linux).
