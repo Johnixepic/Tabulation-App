@@ -27,7 +27,12 @@ class User(AbstractUser):
 
     # Personal appearance / usability preferences (per device login account).
     # Every slug doubles as a CSS hook: body gets class "theme-<slug>" and
-    # style.css carries the matching palette block. Keep slugs ≤ 10 chars.
+    # style.css carries the matching palette block. Keep slugs ≤ 16 chars.
+    # Themes come in light/dark families: the navbar toggle flips within the
+    # family (DARK_PARTNERS) so a hue survives the mode switch. Midnight is
+    # Guild's dark sibling (they share the orange accent); every other light
+    # theme has its own "<hue>-night" counterpart. Dark-family themes also get
+    # the shared "theme-night" body class for the common dark chrome.
     THEME_GUILD = "guild"
     THEME_DARK = "dark"
     THEME_SAPPHIRE = "sapphire"
@@ -38,6 +43,14 @@ class User(AbstractUser):
     THEME_ROSE = "rose"
     THEME_TEAL = "teal"
     THEME_MONO = "mono"
+    THEME_SAPPHIRE_NIGHT = "sapphire-night"
+    THEME_EMERALD_NIGHT = "emerald-night"
+    THEME_RUBY_NIGHT = "ruby-night"
+    THEME_ROYAL_NIGHT = "royal-night"
+    THEME_GOLD_NIGHT = "gold-night"
+    THEME_ROSE_NIGHT = "rose-night"
+    THEME_TEAL_NIGHT = "teal-night"
+    THEME_MONO_NIGHT = "mono-night"
     THEME_CHOICES = [
         (THEME_GUILD, "Programmers Guild (light)"),
         (THEME_DARK, "Midnight (dark)"),
@@ -49,7 +62,37 @@ class User(AbstractUser):
         (THEME_ROSE, "Rose (pink)"),
         (THEME_TEAL, "Teal (sea green)"),
         (THEME_MONO, "Monochrome (slate)"),
+        (THEME_SAPPHIRE_NIGHT, "Sapphire Night (dark blue)"),
+        (THEME_EMERALD_NIGHT, "Emerald Night (dark green)"),
+        (THEME_RUBY_NIGHT, "Ruby Night (dark red)"),
+        (THEME_ROYAL_NIGHT, "Royal Night (dark purple)"),
+        (THEME_GOLD_NIGHT, "Gold Night (dark amber)"),
+        (THEME_ROSE_NIGHT, "Rose Night (dark pink)"),
+        (THEME_TEAL_NIGHT, "Teal Night (dark teal)"),
+        (THEME_MONO_NIGHT, "Monochrome Night (dark slate)"),
     ]
+    # Light <-> dark partner for the navbar mode toggle. Unknown slugs fall
+    # back to the Guild/Midnight pair.
+    DARK_PARTNERS = {
+        THEME_GUILD: THEME_DARK,
+        THEME_DARK: THEME_GUILD,
+        THEME_SAPPHIRE: THEME_SAPPHIRE_NIGHT,
+        THEME_SAPPHIRE_NIGHT: THEME_SAPPHIRE,
+        THEME_EMERALD: THEME_EMERALD_NIGHT,
+        THEME_EMERALD_NIGHT: THEME_EMERALD,
+        THEME_RUBY: THEME_RUBY_NIGHT,
+        THEME_RUBY_NIGHT: THEME_RUBY,
+        THEME_ROYAL: THEME_ROYAL_NIGHT,
+        THEME_ROYAL_NIGHT: THEME_ROYAL,
+        THEME_GOLD: THEME_GOLD_NIGHT,
+        THEME_GOLD_NIGHT: THEME_GOLD,
+        THEME_ROSE: THEME_ROSE_NIGHT,
+        THEME_ROSE_NIGHT: THEME_ROSE,
+        THEME_TEAL: THEME_TEAL_NIGHT,
+        THEME_TEAL_NIGHT: THEME_TEAL,
+        THEME_MONO: THEME_MONO_NIGHT,
+        THEME_MONO_NIGHT: THEME_MONO,
+    }
     TEXT_SIZE_NORMAL = "normal"
     TEXT_SIZE_LARGE = "large"
     TEXT_SIZE_CHOICES = [
@@ -57,8 +100,22 @@ class User(AbstractUser):
         (TEXT_SIZE_LARGE, "Large"),
     ]
 
-    theme = models.CharField(max_length=10, choices=THEME_CHOICES, default=THEME_GUILD)
+    theme = models.CharField(max_length=16, choices=THEME_CHOICES, default=THEME_GUILD)
     text_size = models.CharField(max_length=6, choices=TEXT_SIZE_CHOICES, default=TEXT_SIZE_NORMAL)
+
+    @classmethod
+    def is_dark_theme(cls, theme):
+        """True for Midnight and every "<hue>-night" sibling."""
+        return bool(theme) and (theme == cls.THEME_DARK or theme.endswith("-night"))
+
+    @classmethod
+    def toggle_theme(cls, theme):
+        """The light/dark partner of ``theme`` within its family.
+
+        Unknown slugs (e.g. hand-edited DB values) fall back to the default
+        Guild <-> Midnight pair so the toggle never dead-ends.
+        """
+        return cls.DARK_PARTNERS.get(theme, cls.THEME_DARK)
 
     def is_admin(self):
         return self.role == self.ROLE_ADMIN

@@ -35,8 +35,8 @@ def palette_vars(palette):
 
 @register.filter
 def theme_is_dark(theme) -> bool:
-    """True when the theme slug is the dark one (Midnight)."""
-    return theme == User.THEME_DARK
+    """True when the theme is a dark one (Midnight or any "<hue>-night")."""
+    return User.is_dark_theme(theme)
 
 
 @register.filter
@@ -96,6 +96,10 @@ def body_classes(context):
     theme = getattr(user, "theme", None)
     if theme and theme != User.THEME_GUILD:
         classes.append(f"theme-{theme}")
+        # Dark-family themes share the dark chrome (black-based shadow, light
+        # text/muted, navbar re-skin) via body.theme-night in style.css.
+        if User.is_dark_theme(theme):
+            classes.append("theme-night")
     if getattr(user, "text_size", None) == "large":
         classes.append("textsize-large")
     return " ".join(classes)

@@ -48,8 +48,10 @@
 
     <div class="card" style="margin-bottom: 24px;">
       <h2>Theme</h2>
-      <p class="muted">Pick the look of every screen. The event palette set by the admin
-        under Event Settings still colors the default theme.</p>
+      <p class="muted">Pick the look of every screen. Every theme has a dark
+        sibling — the navbar's light/dark toggle flips within the family, so
+        your hue survives the switch. The event palette set by the admin under
+        Event Settings still colors the default theme.</p>
       <div class="theme-grid">
         <label class="theme-card">
           <input type="radio" name="theme" value="guild" {% if user.theme == "guild" %}checked{% endif %}>
@@ -76,11 +78,27 @@
           </span>
         </label>
         <label class="theme-card">
+          <input type="radio" name="theme" value="sapphire-night" {% if user.theme == "sapphire-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-sapphire-night"></span>
+          <span class="theme-meta">
+            <strong>Sapphire Night</strong>
+            <span>The dark side of Sapphire: navy canvas, bright sky accent.</span>
+          </span>
+        </label>
+        <label class="theme-card">
           <input type="radio" name="theme" value="emerald" {% if user.theme == "emerald" %}checked{% endif %}>
           <span class="theme-swatch swatch-emerald"></span>
           <span class="theme-meta">
             <strong>Emerald</strong>
             <span>Fresh green with a deep pine primary.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="theme" value="emerald-night" {% if user.theme == "emerald-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-emerald-night"></span>
+          <span class="theme-meta">
+            <strong>Emerald Night</strong>
+            <span>The dark side of Emerald: deep forest canvas, mint accent.</span>
           </span>
         </label>
         <label class="theme-card">
@@ -92,11 +110,27 @@
           </span>
         </label>
         <label class="theme-card">
+          <input type="radio" name="theme" value="ruby-night" {% if user.theme == "ruby-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-ruby-night"></span>
+          <span class="theme-meta">
+            <strong>Ruby Night</strong>
+            <span>The dark side of Ruby: oxblood canvas, bright coral accent.</span>
+          </span>
+        </label>
+        <label class="theme-card">
           <input type="radio" name="theme" value="royal" {% if user.theme == "royal" %}checked{% endif %}>
           <span class="theme-swatch swatch-royal"></span>
           <span class="theme-meta">
             <strong>Royal</strong>
             <span>Regal purple with violet highlights.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="theme" value="royal-night" {% if user.theme == "royal-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-royal-night"></span>
+          <span class="theme-meta">
+            <strong>Royal Night</strong>
+            <span>The dark side of Royal: aubergine canvas, lilac accent.</span>
           </span>
         </label>
         <label class="theme-card">
@@ -108,11 +142,27 @@
           </span>
         </label>
         <label class="theme-card">
+          <input type="radio" name="theme" value="gold-night" {% if user.theme == "gold-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-gold-night"></span>
+          <span class="theme-meta">
+            <strong>Gold Night</strong>
+            <span>The dark side of Gold: umber canvas, bright gold accent.</span>
+          </span>
+        </label>
+        <label class="theme-card">
           <input type="radio" name="theme" value="rose" {% if user.theme == "rose" %}checked{% endif %}>
           <span class="theme-swatch swatch-rose"></span>
           <span class="theme-meta">
             <strong>Rose</strong>
             <span>Soft pink backdrop with a bold rose accent.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="theme" value="rose-night" {% if user.theme == "rose-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-rose-night"></span>
+          <span class="theme-meta">
+            <strong>Rose Night</strong>
+            <span>The dark side of Rose: plum canvas, hot pink accent.</span>
           </span>
         </label>
         <label class="theme-card">
@@ -124,11 +174,27 @@
           </span>
         </label>
         <label class="theme-card">
+          <input type="radio" name="theme" value="teal-night" {% if user.theme == "teal-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-teal-night"></span>
+          <span class="theme-meta">
+            <strong>Teal Night</strong>
+            <span>The dark side of Teal: deep sea canvas, bright aqua accent.</span>
+          </span>
+        </label>
+        <label class="theme-card">
           <input type="radio" name="theme" value="mono" {% if user.theme == "mono" %}checked{% endif %}>
           <span class="theme-swatch swatch-mono"></span>
           <span class="theme-meta">
             <strong>Monochrome</strong>
             <span>Grayscale slate: print-classic and neutral.</span>
+          </span>
+        </label>
+        <label class="theme-card">
+          <input type="radio" name="theme" value="mono-night" {% if user.theme == "mono-night" %}checked{% endif %}>
+          <span class="theme-swatch swatch-mono-night"></span>
+          <span class="theme-meta">
+            <strong>Monochrome Night</strong>
+            <span>The dark side of Monochrome: slate-900 canvas, silver accent.</span>
           </span>
         </label>
       </div>

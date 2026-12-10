@@ -235,9 +235,10 @@ Key decisions:
 - **Per-user appearance settings** (`User.theme` + `User.text_size`): applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
   validation in `user_settings`: one bad field changes nothing. The navbar also carries a quick
-  light/dark toggle (sun/moon icons) that POSTs `toggle_mode` to `/settings/`: it flips Midnight ↔ the user's
-  last light theme, remembered in the session (Guild when unknown), so judges can switch modes from
-  any screen without opening Settings. The "Welcome, `<username>`" greeting sits in the navbar's
+  light/dark toggle (sun/moon icons) that POSTs `toggle_mode` to `/settings/`: it flips the theme to
+  its family partner (`User.DARK_PARTNERS`; Guild ↔ Midnight, Sapphire ↔ Sapphire Night, …; unknown
+  slugs fall back to Midnight), so judges can switch modes from any screen without losing the hue.
+  The "Welcome, `<username>`" greeting sits in the navbar's
   **left** corner (`.navbar-side`, beside the logo; hidden ≤900px like before).
 - **Password change is staff-only self-service; judge passwords are admin-managed**: a second form
   on `/settings/` rotates the caller's own password — but only for `is_staff` accounts (judges see
@@ -281,9 +282,12 @@ Key decisions:
   finals sheet once a cast exists. Score reset (view + command) clears the cast too.
 - **Default theme = Programmers Guild palette** (tinted canvas `#f5f6f8`, white card surfaces,
   `#111827` structure, `#f97316` accent; four color tiers: canvas / surface / surface-2 / accent);
-  **10 curated themes total**: `User.theme` slug doubles as the CSS hook (`body.theme-<slug>` blocks
-  in style.css; Midnight is the dark one). The `body_classes` tag emits the class for every non-default
-  theme, so each user's pick overrides the brand palette per account. Inter bundled locally (`fonts/`); no CDNs.
+  **18 curated themes total — nine light/dark families**: `User.theme` slug doubles as the CSS hook
+  (`body.theme-<slug>` blocks in style.css). Every dark theme (Midnight + eight `<hue>-night`) also
+  carries class `theme-night`, which supplies the shared dark chrome (black-based shadow, light
+  text/muted/good/bad, surface-colored navbar); hue blocks only override palette vars. The
+  `body_classes` tag emits both classes for every non-default theme, so each user's pick overrides
+  the brand palette per account. Inter bundled locally (`fonts/`); no CDNs.
 - **Brand chrome is injected, not passed**: `tabapp/context_processors.py` puts `brand` + `css_vars` on
   every render, so the navbar event name and palette can't be forgotten on a screen (admin pages used to
   drift to "Pageant Tabulation"). Views passing them explicitly override with the same data. Buttons share
