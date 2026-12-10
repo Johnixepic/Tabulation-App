@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static tabapp_tags %}
 
 {% block title %}Final Results: {{ brand.pageant_name|default:"Pageant Tabulation" }}{% endblock %}
 
@@ -89,13 +89,14 @@
       </thead>
       <tbody>
         {% for row in leaderboard %}
-        <tr class="{% if row.rank <= 3 %}results-top{% endif %}">
+        <tr class="{% if row.rank == 1 %}leader{% elif row.rank == 2 %}podium-2{% elif row.rank == 3 %}podium-3{% endif %}">
           <td class="rank">{{ row.rank }}</td>
           <td>{{ row.number }}</td>
           <td>{% if row.photo %}<img src="{{ row.photo }}" alt="" class="results-thumb"> {% endif %}<strong>{{ row.name }}</strong></td>
           {% if is_final_stage %}<td class="muted">{{ row.carryover|floatformat:2 }}</td>{% endif %}
-          {% for rd in row.rounds %}<td>{{ rd.avg|floatformat:2 }}</td>{% endfor %}
-          <td><strong>{{ row.grand_total|floatformat:2 }}</strong></td>
+          {# Orange cross-section on each category's top scorer (ties flagged). #}
+          {% for rd, is_best in row.rounds|flagged_rounds:row.best_rounds %}<td{% if is_best %} class="best"{% endif %}>{{ rd.avg|floatformat:2 }}</td>{% endfor %}
+          <td{% if row.best_total %} class="best"{% endif %}><strong>{{ row.grand_total|floatformat:2 }}</strong></td>
         </tr>
         {% endfor %}
       </tbody>
