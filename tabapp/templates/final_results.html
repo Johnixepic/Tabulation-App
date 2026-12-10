@@ -8,6 +8,37 @@
   <button class="btn btn-primary no-print" onclick="window.print()">🖨️ Print</button>
 {% endblock %}
 
+{% block sidebar_content %}
+  {# Same nav as the board: staff get the full menu, anonymous big-screen #}
+  {# viewers (board_public) only get Scoreboard. Judges can't reach /results/. #}
+  <a href="{% url 'tabapp:board' %}" class="sidebar-link">
+    <span>📊</span> <span>Scoreboard</span>
+  </a>
+  {% if request.user.is_staff %}
+  <a href="{% url 'tabapp:admin_dashboard' %}" class="sidebar-link">
+    <span>🏠</span> <span>Dashboard</span>
+  </a>
+  <a href="{% url 'tabapp:admin_judges' %}" class="sidebar-link">
+    <span>👥</span> <span>Judges</span>
+  </a>
+  <a href="{% url 'tabapp:admin_rounds' %}" class="sidebar-link">
+    <span>📋</span> <span>Rounds</span>
+  </a>
+  <a href="{% url 'tabapp:admin_candidates' %}" class="sidebar-link">
+    <span>🏆</span> <span>Candidates</span>
+  </a>
+  <a href="{% url 'tabapp:admin_progress' %}" class="sidebar-link">
+    <span>📈</span> <span>Progress</span>
+  </a>
+  <a href="{% url 'tabapp:admin_activity' %}" class="sidebar-link">
+    <span>🕵️</span> <span>Activity</span>
+  </a>
+  <a href="{% url 'tabapp:admin_settings' %}" class="sidebar-link">
+    <span>⚙️</span> <span>Event Settings</span>
+  </a>
+  {% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="main-content results-page">
   {# Print-only header: copyrighted club/school logos from media/ (gitignored); onerror drops a missing img so the sheet still prints cleanly. #}

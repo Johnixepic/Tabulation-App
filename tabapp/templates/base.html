@@ -38,7 +38,7 @@
       <nav class="sidebar-nav">
         {% block sidebar_content %}{% endblock %}
         {% if user.is_authenticated %}
-        <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link">
+        <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link{% if request.resolver_match.url_name == 'user_settings' %} active{% endif %}">
           <span>🎨</span> <span>My Settings</span>
         </a>
         {% endif %}
