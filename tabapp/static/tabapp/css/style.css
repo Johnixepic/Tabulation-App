@@ -23,6 +23,40 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
+/* Bundled Material Symbols Rounded — subset to the 17 icons the app uses
+   (~3KB vs 385KB full); no CDN needed. Icons render via direct PUA codepoints
+   (verified against the font's own cmap), so there is no ligature/GSUB
+   dependency. To add an icon: pyftsubset the full woff2 with --unicodes for
+   every codepoint in use, then reference it as <span class="icon">&#xNNNN;</span>. */
+@font-face {
+  font-family: "Material Icons";
+  font-style: normal;
+  font-weight: normal;
+  font-display: block;
+  src: url("../fonts/material-symbols-rounded.woff2") format("woff2");
+}
+
+.icon {
+  font-family: "Material Icons";
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  vertical-align: -0.125em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Top-3 rank medals (board + results podium): military_tech tinted by place. */
+.medal { margin-right: .35em; }
+.medal.m1 { color: #f5b301; }   /* gold   */
+.medal.m2 { color: #98a2b3; }   /* silver */
+.medal.m3 { color: #c67a45; }   /* bronze */
+
 :root {
   --primary: #111827;          /* near-black: links, active nav, primary buttons */
   --accent: #f97316;           /* guild orange: ranks, leader row, highlights   */

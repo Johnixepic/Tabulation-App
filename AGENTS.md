@@ -58,7 +58,7 @@ Tabulation App/
 │   ├── static/tabapp/      # Self-contained CSS + JS + fonts (zero external CDNs)
 │   │   ├── css/style.css
 │   │   ├── js/board.js     # WebSocket client for live board
-│   │   └── fonts/          # inter-var.woff2 (bundled Inter variable font)
+│   │   └── fonts/          # inter-var.woff2 (bundled Inter variable font) + material-symbols-rounded.woff2 (icon subset, ~3KB)
 │   └── migrations/
 ├── mcp_server/             # AI branding tools (optional, requires fastmcp)
 │   ├── __init__.py
@@ -210,7 +210,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Best-per-category highlight on board | P2 | Done: `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | - | Sticky sidebar | P3 | Done: `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
 | - | Self-service password change | P1 | Done: Password card on `/settings/` (every role): current-password check via `authenticate`, match check, then Django's `validate_password`; second form on the same route, dispatched by its own fields so theme POSTs never enter it; tested (`PasswordChangeTests`) |
-| - | Admin judge password recovery | P1 | Done: 🔑 Reset on `/manage/judges/` opens a modal → POST-only staff-guarded `reset_judge_password`; blank field auto-generates a readable password shown once in the success flash (typed ones are never echoed); old password invalidated, judge rotates own in My Settings after handover; tested (`test_judge_password_reset.py`) |
+| - | Admin judge password recovery | P1 | Done: Reset (key icon) on `/manage/judges/` opens a modal → POST-only staff-guarded `reset_judge_password`; blank field auto-generates a readable password shown once in the success flash (typed ones are never echoed); old password invalidated, judge rotates own in My Settings after handover; tested (`test_judge_password_reset.py`) |
 | Firewall auto-setup / post-event lockdown | P1 | Done: `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap; self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows counterpart: `scripts/windows/firewall.ps1` (LocalSubnet-scoped, idempotent) folded into `TabulationApp.bat`; the launcher checks at every startup and opens the port via one UAC prompt when closed; `TabulationApp.bat status|close` for checks and post-event lockdown (real-hardware test pending) |
 | Device connection page + event-night docs | P1 | Done: `/connect/` (ungated: exposes only the server's own address, works even when `board_public` is off) shows the login URL as this request arrived + copy button (execCommand path for plain HTTP) + 3 steps + troubleshooting; RUNBOOK §Event Night checklist + Windows firewall table; MANUAL judge-connection blurbs; tested (`test_connect.py`) |
 | One-shot install + updates | P1 | Done: `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
@@ -234,7 +234,7 @@ Key decisions:
 - **Per-user appearance settings** (`User.theme` + `User.text_size`): applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
   validation in `user_settings`: one bad field changes nothing. The navbar also carries a quick
-  light/dark toggle (🌙/☀️) that POSTs `toggle_mode` to `/settings/`: it flips Midnight ↔ the user's
+  light/dark toggle (sun/moon icons) that POSTs `toggle_mode` to `/settings/`: it flips Midnight ↔ the user's
   last light theme, remembered in the session (Guild when unknown), so judges can switch modes from
   any screen without opening Settings.
 - **Password change is self-service; admin reset exists only as forgotten-password recovery**: a
@@ -272,7 +272,7 @@ Key decisions:
   that the cast is frozen). `Brand.carryover_percent` (default 0) folds that % of each finalist's
   Stage 1 total into their finals ranking; `Brand.finalist_count` (default 3) sets cast size.
   Stage 2 rounds are scorable by finalists only (server-side, both form + JSON paths).
-  Two boards share `/board/`: default = Stage 1 reference (all candidates, 👑 badges the cast),
+  Two boards share `/board/`: default = Stage 1 reference (all candidates, crown icon badges the cast),
   `?mode=final` = Finalists board (carryover column, medals, winner). `/results/` switches to the
   finals sheet once a cast exists. Score reset (view + command) clears the cast too.
 - **Default theme = Programmers Guild palette** (tinted canvas `#f5f6f8`, white card surfaces,
@@ -286,6 +286,17 @@ Key decisions:
   one hover language — subtle lift + shadow, brightness for solid variants, surface tint for ghost — and
   never underline; ≤900px the navbar grid re-balances to `auto minmax(0, 1fr) auto` so a long action row
   makes the title ellipsis instead of overlapping it.
+- **UI icons are bundled Material Symbols Rounded, not emoji**: every interface glyph (sidebars,
+  buttons, medals, crown badges) renders from `fonts/material-symbols-rounded.woff2` — a pyftsubset
+  of the full font cut to the 17 codepoints in use (~3KB vs 385KB). Direct PUA codepoints only
+  (verified against the font's own cmap); no ligatures, since the font's GSUB has no usable type-4
+  lookups — markup stays `&#xNNNN;` entities so there is zero encoding fragility. Classic Material
+  Icons was rejected: corrected extraction shows it lacks crown/trophy/monitoring glyphs. Top-3
+  medals are one `military_tech` glyph tinted `.m1/.m2/.m3` (gold/silver/bronze); the progress-matrix
+  ✓ moved from a server string into template markup (`c.level == "full"` → check icon). To add an
+  icon: subset the full woff2 with `--unicodes` for every codepoint in use, then reference it as
+  `<span class="icon" aria-hidden="true">&#xNNNN;</span>` (JS uses `"\uNNNN"` strings). Zero CDNs —
+  same rule that bundled Inter locally.
 - **Windows ships as a PyInstaller binary, not just source**: one-dir build (`TabulationApp.exe` +
   `_internal/`), built on windows-latest in CI (a Windows exe can't be cross-built from Linux) and
   smoke-run there before attaching to the release; the identical spec is smoke-built locally on Linux

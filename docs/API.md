@@ -190,7 +190,7 @@ sheet.
 **GET** `/manage/progress/`
 
 Coverage matrix: per judge × round, how many active candidates are scored
-(`✓` full / `n / C` partial / `-` none), plus totals and last-activity time.
+(check icon + count = full / `n / C` partial / `-` none), plus totals and last-activity time.
 Staff only; non-staff bounce to `/board/`.
 
 #### Score Activity (Admin)

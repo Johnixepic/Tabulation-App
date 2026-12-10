@@ -58,7 +58,7 @@ A password is required (an account without one can never log in). When editing, 
 username is pre-filled; changing the Email does **not** change the login username anymore.
 
 ### A judge forgot their password
-Click **🔑 Reset** on that judge's row. The old password can't be shown (it's stored hashed), so
+Click **Reset** on that judge's row. The old password can't be shown (it's stored hashed), so
 this sets a new one: type it, or leave the field blank and a readable password is generated and
 shown **once** in the green message — write it down and hand it to the judge. It stops working for
 everyone else the moment you submit; ask the judge to change it in **My Settings** after logging in.
@@ -83,7 +83,7 @@ Rounds belong to a **Stage**: Stage 1 = Prelims, Stage 2 = Finals (set per round
    the full-field board with best-per-category highlights.
 2. **Announce the cast.** When prelim scoring is done, open `/board/` (Stage 1 tab) and click
    **Advance Finalists**. The top N candidates by prelim total become finalists; N is the
-   **Finalist count** in Event Settings (default 3). They get a 👑 badge on the board.
+   **Finalist count** in Event Settings (default 3). They get a crown badge on the board.
    You can re-run it as many times as you like *until* any Stage 2 score exists; after that the
    cast is frozen.
 3. **Run Stage 2.** Finals rounds only appear for the announced finalists: judges see them on the
@@ -126,13 +126,13 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 ## 4. Personal settings (every account)
 
-Open **🎨 My Settings** in the sidebar:
+Open **My Settings** in the sidebar:
 
 - **Theme**: 10 curated looks, one of which is your default *Programmers Guild* (tinted canvas,
   white cards, black structure, orange accent): *Midnight* (dark navy), *Sapphire* (blue), *Emerald* (green),
   *Ruby* (red), *Royal* (purple), *Gold* (amber), *Rose* (pink), *Teal* (sea green) and *Monochrome*
   (grayscale slate). Your choice follows your account on every device. Or flip instantly with the
-  🌙/☀️ button at the top right of any page: dark ↔ light, and it brings back your previous light
+  Dark/Light toggle button at the top right of any page: dark ↔ light, and it brings back your previous light
   theme when you switch again.
 - **Text Size**: *Normal* or *Large* for reading from a distance in bright venues.
 - **Password**: change the password for your own account; enter your current password, then the
