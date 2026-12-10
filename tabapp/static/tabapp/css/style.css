@@ -532,6 +532,10 @@ td.cand-name { text-align: left; font-weight: 600; }
   width: 40px; height: 40px; object-fit: cover; border-radius: 50%;
   border: 2px solid var(--border); vertical-align: middle; margin-right: 10px;
 }
+/* On the judge score-entry screen the portrait doubles as a scoring
+   reference, so it renders larger than the board's thumbnail (base styling
+   comes from .cand-photo; only the size grows). */
+.judge-portrait { width: 72px; height: 72px; }
 /* Top-3 row tints on the live board and the results sheet, in medal colors:
    rank 1 = gold wash, rank 2 = silver, rank 3 = bronze (board.js assigns the
    classes; final_results.html emits them per rank). */

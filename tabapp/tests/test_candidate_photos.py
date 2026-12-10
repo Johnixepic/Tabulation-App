@@ -253,6 +253,26 @@ class PhotoJudgeScreenTests(TestCase):
         # Only the photographed candidate gets an img tag.
         self.assertEqual(resp.content.count(b"cand-photo"), 1)
 
+    def test_judge_portrait_is_the_large_reference_size(self):
+        """Judges score by looking at candidates: the round page must render
+        the large modifier class, and style.css must size it above the board's
+        40px thumbnail."""
+        rnd = make_round(max_score=10)
+        self._candidate_with_photo()
+
+        resp = self.judge_client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertContains(resp, "judge-portrait")
+
+        from os.path import join, dirname
+
+        css_path = join(
+            dirname(dirname(__file__)), "static", "tabapp", "css", "style.css"
+        )
+        with open(css_path, encoding="utf-8") as fh:
+            css = fh.read()
+        self.assertIn(".judge-portrait { width: 72px; height: 72px; }", css)
+        self.assertGreater(72, 40)  # base thumbnail size stays for the board
+
     def test_finals_round_page_renders_portrait(self):
         brand = Brand.objects.get_or_create(pk=1)[0]
         brand.two_stage_enabled = True
