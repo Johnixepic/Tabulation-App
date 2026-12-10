@@ -39,8 +39,8 @@ No internet is required at runtime.
   (`archive_event`: read-only JSON + CSV snapshot incl. final standings).
 * Judge progress matrix (`/manage/progress/`) and a newest-first activity feed (`/manage/activity/`).
 * Round lock/unlock safeguards: POST-only with explicit actions and a confirmation before unlocking.
-* LAN firewall helper (`scripts/firewall.sh` / `scripts/windows/firewall.ps1`): opens TCP 2105
-  scoped to the server's own subnet, replaces stale rules, and locks the port down after the event.
+* LAN firewall helper (`scripts/firewall.sh`): opens TCP 2105 scoped to the server's own subnet,
+  replaces stale rules, and locks the port down after the event.
 
 **Offline & self-contained**
 * Zero external CDNs: bundled Inter font and icon subset; the frontend is LAN-safe offline.
@@ -51,9 +51,9 @@ No internet is required at runtime.
 
 The app ships **no published credentials**:
 
-* First run (`setup.sh`, the launchers, or the Windows binary) creates the `admin` account with
-  a **random password printed once** to the console (also saved as `ADMIN_INITIAL_PASSWORD` in
-  the gitignored `.env`). Write it down, then change it before show day.
+* First run (`./TabulationApp.sh`, via `setup.sh`) creates the `admin` account with a **random
+  password printed once** to the console (also saved as `ADMIN_INITIAL_PASSWORD` in the gitignored
+  `.env`). Write it down, then change it before show day.
 * Judge accounts get their initial password from whoever creates them — the Judges page or
   `seed_event --judge-password <pw>`. Forgotten passwords are reset by an admin from
   **Judges → Reset** (blank field auto-generates a readable one, shown once).
@@ -74,13 +74,13 @@ The app ships **no published credentials**:
 
 ## Requirements
 
-* Python 3.10+ on the server (Windows, Arch/Linux, etc.).
+* Python 3.10+ on the server (developed and tested on Arch Linux).
 * Django + Channels (installed from `requirements.txt`).
 
 ## Run locally (no internet needed at runtime)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
@@ -95,46 +95,41 @@ For production use daphne instead of runserver:
 python -m daphne -b 0.0.0.0 -p 2105 config.asgi:application
 ```
 
-## One-shot launchers, install & update
+## Setup & run
 
-Easiest way to start everything (venv bootstrap if missing → migrate → collectstatic → daphne on 2105):
+**What we offer right now is the Linux/macOS launcher.** One command does everything:
 
-* Windows: double-click `TabulationApp.bat`
-* Linux / macOS: `./TabulationApp.sh`
+```bash
+./TabulationApp.sh
+```
 
-Both refuse to start if port 2105 is already taken. Stop the app with Ctrl+C (or close the window).
-For unattended boot use NSSM (Windows) or systemd (Linux); see `RUNBOOK.md`.
+On first run it (idempotently, via `setup.sh`):
 
-Idempotent install/update scripts handle the boring parts: `setup.sh` / `setup.bat`
-(venv → deps → `.env` → migrate → collectstatic → admin account with a random password) and
-`update.sh` / `update.bat` (fast-forward pull → setup → service restart).
+1. Creates `.venv` and installs dependencies.
+2. Generates `.env` with a random secret key.
+3. Runs migrations and collects static files.
+4. Creates the `admin` account — **the random password is printed once** in the console output
+   (also saved as `ADMIN_INITIAL_PASSWORD` in `.env`). Write it down, then change it before show day.
 
-## Windows binary (no Python install needed)
+Then it ensures the firewall allows TCP 2105 for your LAN subnet and starts the server with
+daphne (HTTP + WebSocket) on **port 2105**. Open `http://<your-LAN-IP>:2105/` from any device
+on the network. Stop the app with Ctrl+C.
 
-Every GitHub Release also ships **`TabulationApp-<VERSION>-windows-x64.zip`**, a self-contained
-appliance build (PyInstaller, one-dir). Unzip anywhere on a Windows 10/11 x64 machine and
-double-click `TabulationApp.exe`:
+Re-running is safe: it skips what's already installed and just serves again. To update after a
+`git pull`, run `./TabulationApp.sh` once more. If something already listens on port 2105, the
+launcher refuses to start instead of stacking servers.
 
-* First run creates `.env` (random secret key), migrates the database, collects static files and
-  creates the `admin` account; **the random password is printed in the console window** (also
-  saved as `ADMIN_INITIAL_PASSWORD` in `.env`). Change it before show day.
-* User data (`.env`, `db.sqlite3`, `staticfiles/`, `media/`) lives next to the exe; if that folder
-  is read-only it falls back to `%LOCALAPPDATA%\TabulationApp`.
-* Serves HTTP + WebSocket on port **2105**; stop with Ctrl+C or by closing the window.
-* Firewall: allow TCP 2105 for your LAN subnet once (Windows Defender Firewall → inbound rule),
-  see `RUNBOOK.md`; the binary does not touch firewall rules itself.
+**Windows:** batch equivalents (`setup.bat`, `TabulationApp.bat`) exist in the repo but have not
+been verified on real hardware yet — use Linux/WSL for now. A packaged Windows binary is not
+offered at this time.
 
-A second release asset, `TabulationLauncher-<VERSION>-windows-x64.zip`, packages `launcher.py`:
-one exe covering install / update / serve / status / close / firewall.
-
-The zips are built and smoke-run on a real Windows runner during every release (see
-`.github/workflows/release.yml`); local rebuilds: `bash scripts/build-windows-binary.sh`.
+For unattended boot (no terminal window), use systemd — see `RUNBOOK.md`.
 
 ## Auto-start on boot
 
-* Windows: wrap `daphne -b 0.0.0.0 -p 2105 config.asgi:application` in an NSSM service
-  pointing at your venv Python.
-* Linux (Arch): a small systemd unit running the same command; see `RUNBOOK.md`.
+For event day you usually want the app running without a terminal window. On Linux, a small
+systemd unit runs the same command (`daphne -b 0.0.0.0 -p 2105 config.asgi:application` from the
+project directory using the venv Python); see `RUNBOOK.md` for the unit file and setup steps.
 
 ## Data storage note
 
@@ -167,9 +162,9 @@ config/         ASGI/WSGI/settings/URLs
 tabapp/         models, views, services, admin, WebSocket consumer, templates,
                 static (CSS + bundled fonts), templatetags, tests, management commands
 mcp_server/     branding MCP server (optional)
-packaging/      PyInstaller specs + frozen-binary bootstrap (Windows)
-scripts/        firewall helpers; offline bundle + Windows binary builders
-launcher.py     all-in-one entry: install / update / serve / status / close / firewall
+scripts/        firewall helpers; offline bundle builder
+setup.sh        idempotent installer (invoked by TabulationApp.sh)
+update.sh       fast-forward update + service restart
 MANUAL.md       user manual (event staff)
 RUNBOOK.md      operations runbook
 AGENTS.md       agent & contributor handbook
