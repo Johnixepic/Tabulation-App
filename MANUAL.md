@@ -14,10 +14,11 @@ For server operations, see `RUNBOOK.md`.
 3. Log in with the account you were given:
    - **Admins** land on the live **Scoreboard**.
    - **Judges** land on **Score Entry**.
-4. "Welcome, `<your name>`" appears top-right; **Log out** sits next to it.
+4. "Welcome, `<your name>`" appears in the top-left corner; **Log out** sits at the top right.
 
 > During setup the app ships with test accounts (`admin` / `admin123`, `judgeone` / `judge123`).
-> Change these passwords before show day (Django admin → Users).
+> Change these passwords before show day: admins via Django admin → Users (or My Settings),
+> judge accounts via **Judges** → Reset on the admin side.
 
 > **No Python on the server machine?** Windows releases include a ready-to-run binary: unzip
 > `TabulationApp-<VERSION>-windows-x64.zip` and double-click `TabulationApp.exe`. Its first run
@@ -135,11 +136,11 @@ Open **My Settings** in the sidebar:
   Dark/Light toggle button at the top right of any page: dark ↔ light, and it brings back your previous light
   theme when you switch again.
 - **Text Size**: *Normal* or *Large* for reading from a distance in bright venues.
-- **Password**: change the password for your own account; enter your current password, then the
-  new one twice. Minimum 6 characters; common passwords (`admin123`, `password`…) and all-number
-  ones are rejected by the built-in checks. Do this before the event on every account that still
-  uses a default password; any device can rotate its own from **My Settings**. Other devices stay
-  logged in until they log out; only the *next* login uses the new password.
+- **Password** (staff accounts only): change the password for your own account; enter your current
+  password, then the new one twice. Minimum 6 characters; common passwords (`admin123`, `password`…)
+  and all-number ones are rejected by the built-in checks. Judge accounts have no self-service card:
+  a judge's password is changed only by an admin (**Judges** → Reset, or Django admin → Users).
+  Other devices stay logged in until they log out; only the *next* login uses the new password.
 
 The admin's event palette (Event Settings) colors the default theme; your personal theme choice
 overrides it per user. Changes take effect immediately after saving.
