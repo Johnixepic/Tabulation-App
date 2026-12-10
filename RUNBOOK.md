@@ -71,9 +71,10 @@ python manage.py seed_event --candidates "1=Alice Santos;2=Bea Cruz" --judges "J
 - The command refuses to run if scores already exist; safe against accidents.
 
 > **Rotate the default passwords before event night.** Every account that still uses a shipped
-> default (`admin`, `judge123`, …) should be changed. Each user does it themselves: log in →
-> **My Settings** → Password card. There is no admin "force reset": the owner of each account
-> rotates their own, so hand judges a moment to do this during setup.
+> default (`admin`, `judge123`, …) should be changed. Admins rotate their own: log in →
+> **My Settings** → Password card (or Django admin → Users). Judges have no self-service card —
+> an admin resets them from **Judges** → Reset (blank field auto-generates a readable password,
+> shown once), so hand the judge their new login during setup.
 
 Then finish branding in the browser:
 

@@ -203,7 +203,9 @@ class ScorePagesCarryBrandVarsTests(TestCase):
 
 
 class PasswordChangeTests(TestCase):
-    """The password form on /settings/: admins and judges can both rotate theirs.
+    """The password form on /settings/ is staff-only: admins rotate their own;
+    judges have no self-service (their passwords change solely through the
+    admin Reset on /manage/judges/).
 
     The two forms share one route; the password branch is recognized by its
     own fields, so these tests also pin that dispatch stays independent.
@@ -223,11 +225,17 @@ class PasswordChangeTests(TestCase):
             follow=True,
         )
 
-    def test_get_page_offers_the_form(self):
+    def test_get_page_offers_the_form_to_staff(self):
         resp = self.client.get(reverse("tabapp:user_settings"))
         self.assertContains(resp, 'name="current_password"')
         self.assertContains(resp, 'name="new_password1"')
         self.assertContains(resp, 'name="new_password2"')
+
+    def test_judge_get_page_hides_the_form(self):
+        self.client.force_login(self.judge)
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        self.assertNotIn('name="current_password"', resp.content.decode())
+        self.assertNotIn("Update Password", resp.content.decode())
 
     def test_admin_can_change_their_own_password(self):
         resp = self._post_password("admin123", "brand-new-pass-9", "brand-new-pass-9")
@@ -235,12 +243,14 @@ class PasswordChangeTests(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.check_password("brand-new-pass-9"))
 
-    def test_judge_can_change_their_own_password(self):
+    def test_judge_post_is_rejected_and_password_untouched(self):
+        # Even a hand-crafted POST (form hidden for judges) changes nothing.
         self.client.force_login(self.judge)
         resp = self._post_password("judge123", "judgelife-42", "judgelife-42")
-        self.assertContains(resp, "Password updated.")
+        self.assertContains(resp, "managed by the event admin")
         self.judge.refresh_from_db()
-        self.assertTrue(self.judge.check_password("judgelife-42"))
+        self.assertTrue(self.judge.check_password("judge123"))
+        self.assertFalse(self.judge.check_password("judgelife-42"))
 
     def test_new_login_works_after_change(self):
         resp = self._post_password("admin123", "rotated-pass-7", "rotated-pass-7")

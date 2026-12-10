@@ -118,15 +118,23 @@ def user_settings(request):
     device on the LAN. The brand palette (admin → Event Settings) drives the
     default look; a personal theme choice overrides it per user.
 
-    The page also carries a second form, password change, which this view
-    recognizes by its own fields, so a theme-only POST never enters that
-    branch and vice versa (each form stays atomic on its own). The navbar's
-    quick light/dark toggle POSTs here too, dispatched by `toggle_mode`;
-    it flips Midnight <-> the user's last light theme (remembered in the
-    session, Guild when unknown) so judges can switch modes from any screen.
+    The page also carries a second form, password change — staff only (judges
+    are admin-managed; their passwords change solely through the admin Reset
+    on /manage/judges/). This view recognizes the form by its own fields, so
+    a theme-only POST never enters that branch and vice versa (each form stays
+    atomic on its own). The navbar's quick light/dark toggle POSTs here too,
+    dispatched by `toggle_mode`; it flips Midnight <-> the user's last light
+    theme (remembered in the session, Guild when unknown) so judges can switch
+    modes from any screen.
     """
     if request.method == "POST":
         if "current_password" in request.POST:
+            if not request.user.is_staff:
+                msgs.error(
+                    request,
+                    "Password changes are managed by the event admin.",
+                )
+                return redirect("tabapp:user_settings")
             current = request.POST.get("current_password", "")
             new1 = request.POST.get("new_password1", "")
             new2 = request.POST.get("new_password2", "")
@@ -1025,8 +1033,9 @@ def reset_judge_password(request, judge_id):
     Django stores passwords one-way hashed, so the *current* password can
     never be shown to anyone — not even staff. The closest safe equivalent:
     set a new one (typed by the admin or auto-generated when left blank)
-    and show it exactly once here so it can be handed over. The judge
-    should then rotate it themselves in My Settings.
+    and show it exactly once here so it can be handed over. Judges cannot
+    change their own passwords, so this reset is also how a judge's
+    password is rotated later — run it again with a new value.
     """
     if not request.user.is_staff:
         msgs.error(request, "Staff only.")
@@ -1058,7 +1067,7 @@ def reset_judge_password(request, judge_id):
         msgs.success(
             request,
             f"New password for {judge.name} ({user.username}): {new_password} "
-            "— share it once; the judge should change it in My Settings.",
+            "— share it once; run this Reset again to rotate it later.",
         )
     else:
         msgs.success(request, f"Password updated for {judge.name} ({user.username}).")
