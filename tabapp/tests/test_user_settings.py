@@ -121,7 +121,7 @@ class BodyClassesTests(TestCase):
         self.judge.save(update_fields=["theme", "text_size"])
         self.client.force_login(self.judge)
         resp = self.client.get(reverse("tabapp:user_settings"))
-        self.assertContains(resp, '<body class="theme-dark textsize-large">')
+        self.assertContains(resp, '<body class="theme-dark theme-night textsize-large">')
 
     def test_default_user_body_has_no_theme_classes(self):
         self.client.force_login(self.judge)
@@ -134,14 +134,27 @@ class BodyClassesTests(TestCase):
 
 
 class ThemeCatalogTests(TestCase):
-    """The picker offers exactly 10 curated palettes; every one round-trips."""
+    """The picker offers all curated palettes (nine light/dark families); every one round-trips."""
 
     def setUp(self):
         self.judge = make_user(username="judge1")
         self.client.force_login(self.judge)
 
-    def test_exactly_ten_themes_offered(self):
-        self.assertEqual(len(User.THEME_CHOICES), 10)
+    def test_eighteen_themes_offered(self):
+        self.assertEqual(len(User.THEME_CHOICES), 18)
+
+    def test_every_light_theme_has_a_dark_partner(self):
+        """DARK_PARTNERS is symmetric and every partner slug exists in choices."""
+        slugs = {slug for slug, _ in User.THEME_CHOICES}
+        for light, dark in User.DARK_PARTNERS.items():
+            with self.subTest(theme=light):
+                self.assertIn(dark, slugs)
+                self.assertEqual(User.DARK_PARTNERS[dark], light)
+        # Every non-guild slug (except Midnight, Guild's own dark sibling) is
+        # covered by the map.
+        for slug in slugs:
+            with self.subTest(theme=slug):
+                self.assertIn(slug, User.DARK_PARTNERS)
 
     def test_slugs_are_unique_and_fit_the_field(self):
         slugs = [slug for slug, _ in User.THEME_CHOICES]
@@ -168,6 +181,12 @@ class ThemeCatalogTests(TestCase):
         resp = self.client.get(reverse("tabapp:user_settings"))
         self.assertContains(resp, '<body class="theme-sapphire">')
 
+    def test_night_theme_emits_hue_and_shared_dark_class(self):
+        self.judge.theme = "sapphire-night"
+        self.judge.save(update_fields=["theme"])
+        resp = self.client.get(reverse("tabapp:user_settings"))
+        self.assertContains(resp, '<body class="theme-sapphire-night theme-night">')
+
     def test_guild_theme_stays_classless(self):
         """The default theme matches the :root defaults: no body class."""
         resp = self.client.get(reverse("tabapp:user_settings"))
@@ -178,6 +197,28 @@ class ThemeCatalogTests(TestCase):
         for slug, _label in User.THEME_CHOICES:
             with self.subTest(theme=slug):
                 self.assertContains(resp, f'value="{slug}"')
+
+    def test_every_dark_family_has_css_block_and_swatch(self):
+        """Model slugs and style.css stay in lockstep (no drift)."""
+        from os.path import join, dirname
+        css_path = join(dirname(dirname(__file__)), "static", "tabapp", "css", "style.css")
+        with open(css_path, encoding="utf-8") as fh:
+            css = fh.read()
+        dark_slugs = [s for s in User.DARK_PARTNERS if User.is_dark_theme(s)]
+        self.assertEqual(len(dark_slugs), 9)  # Midnight + eight *-night siblings
+        for slug in dark_slugs:
+            with self.subTest(theme=slug):
+                self.assertIn(f"body.theme-{slug} ", css)
+                self.assertIn(f".swatch-{slug} ", css)
+
+    def test_shared_dark_chrome_and_navbar_ghost_cover_the_family(self):
+        from os.path import join, dirname
+        css_path = join(dirname(dirname(__file__)), "static", "tabapp", "css", "style.css")
+        with open(css_path, encoding="utf-8") as fh:
+            css = fh.read()
+        self.assertIn("body.theme-night ", css)
+        # The neutral navbar ghost-button treatment keys off the shared class.
+        self.assertIn("body.theme-night .navbar .btn-ghost", css)
 
 
 class ScorePagesCarryBrandVarsTests(TestCase):
@@ -338,17 +379,51 @@ class ModeToggleTests(TestCase):
         self.judge.refresh_from_db()
         self.assertEqual(self.judge.theme, User.THEME_GUILD)
 
-    def test_toggle_remembers_last_light_theme(self):
+    def test_toggle_flips_within_theme_family(self):
+        # Sapphire <-> Sapphire Night: the hue survives the mode switch.
         self.judge.theme = User.THEME_SAPPHIRE
+        self.judge.save(update_fields=["theme"])
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_SAPPHIRE_NIGHT)
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_SAPPHIRE)
+
+    def test_toggle_covers_every_night_family(self):
+        pairs = [
+            (User.THEME_EMERALD, User.THEME_EMERALD_NIGHT),
+            (User.THEME_RUBY, User.THEME_RUBY_NIGHT),
+            (User.THEME_ROYAL, User.THEME_ROYAL_NIGHT),
+            (User.THEME_GOLD, User.THEME_GOLD_NIGHT),
+            (User.THEME_ROSE, User.THEME_ROSE_NIGHT),
+            (User.THEME_TEAL, User.THEME_TEAL_NIGHT),
+            (User.THEME_MONO, User.THEME_MONO_NIGHT),
+        ]
+        for light, dark in pairs:
+            with self.subTest(theme=light):
+                self.judge.theme = light
+                self.judge.save(update_fields=["theme"])
+                self._toggle()
+                self.judge.refresh_from_db()
+                self.assertEqual(self.judge.theme, dark)
+                self._toggle()
+                self.judge.refresh_from_db()
+                self.assertEqual(self.judge.theme, light)
+
+    def test_unknown_theme_falls_back_to_midnight_then_guild(self):
+        # Hand-edited DB slugs never dead-end the toggle: unknown -> dark,
+        # then dark -> guild.
+        self.judge.theme = "hand-edited"
         self.judge.save(update_fields=["theme"])
         self._toggle()
         self.judge.refresh_from_db()
         self.assertEqual(self.judge.theme, User.THEME_DARK)
         self._toggle()
         self.judge.refresh_from_db()
-        self.assertEqual(self.judge.theme, User.THEME_SAPPHIRE)
+        self.assertEqual(self.judge.theme, User.THEME_GUILD)
 
-    def test_dark_without_memory_falls_back_to_guild(self):
+    def test_midnight_flips_to_guild(self):
         self.judge.theme = User.THEME_DARK
         self.judge.save(update_fields=["theme"])
         self._toggle()

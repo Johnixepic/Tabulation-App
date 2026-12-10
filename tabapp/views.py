@@ -123,9 +123,9 @@ def user_settings(request):
     on /manage/judges/). This view recognizes the form by its own fields, so
     a theme-only POST never enters that branch and vice versa (each form stays
     atomic on its own). The navbar's quick light/dark toggle POSTs here too,
-    dispatched by `toggle_mode`; it flips Midnight <-> the user's last light
-    theme (remembered in the session, Guild when unknown) so judges can switch
-    modes from any screen.
+    dispatched by `toggle_mode`; it flips the user's theme to its family partner
+    (Guild <-> Midnight, Sapphire <-> Sapphire Night, ...) so judges can switch
+    modes from any screen without losing the theme's hue.
     """
     if request.method == "POST":
         if "current_password" in request.POST:
@@ -163,18 +163,9 @@ def user_settings(request):
             # Only same-site relative paths; anything else lands on Settings.
             if not next_url.startswith("/") or next_url.startswith("//"):
                 next_url = reverse("tabapp:user_settings")
-            valid_themes = dict(User.THEME_CHOICES)
-            if user.theme == User.THEME_DARK:
-                remembered = request.session.pop("light_theme", "")
-                target = (
-                    remembered
-                    if remembered in valid_themes and remembered != User.THEME_DARK
-                    else User.THEME_GUILD
-                )
-            else:
-                request.session["light_theme"] = user.theme
-                target = User.THEME_DARK
-            user.theme = target
+            # Flip within the theme's light/dark family (unknown slugs fall
+            # back to the Guild <-> Midnight pair).
+            user.theme = User.toggle_theme(user.theme)
             user.save(update_fields=["theme"])
             return redirect(next_url)
 
