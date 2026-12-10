@@ -72,14 +72,15 @@ def _default_brand_palette():
     Lives at module scope so Django's migration serializer can emit it into a
     migration file (a staticmethod / lambda cannot be serialized).
 
-    Default = the Programmers Guild look: white background, black structure,
-    orange emblem accent. Mirrors the :root defaults in style.css so pages
-    render identically before/after branding loads.
+    Default = the Programmers Guild look: tinted canvas (#f5f6f8) with white
+    card surfaces, black structure, orange emblem accent. Mirrors the :root
+    defaults in style.css so pages render identically before/after branding
+    loads.
     """
     return {
         "primary": "#111827",
         "accent": "#f97316",
-        "bg": "#ffffff",
+        "bg": "#f5f6f8",
         "surface": "#ffffff",
         "text": "#111827",
     }

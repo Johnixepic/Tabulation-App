@@ -34,6 +34,12 @@ def palette_vars(palette):
 
 
 @register.filter
+def theme_is_dark(theme) -> bool:
+    """True when the theme slug is the dark one (Midnight)."""
+    return theme == User.THEME_DARK
+
+
+@register.filter
 def safejson(value):
     """Render a value as a JSON literal safe inside an HTML <script>.
 

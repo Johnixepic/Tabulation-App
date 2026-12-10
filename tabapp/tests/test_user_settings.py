@@ -50,7 +50,7 @@ class UserSettingsDefaultsTests(TestCase):
         from tabapp import models
 
         palette = models._default_brand_palette()
-        self.assertEqual(palette["bg"], "#ffffff")
+        self.assertEqual(palette["bg"], "#f5f6f8")
         self.assertEqual(palette["primary"], "#111827")
         self.assertEqual(palette["accent"], "#f97316")
 
@@ -303,3 +303,63 @@ class PasswordChangeTests(TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp["Location"])
+
+
+class ModeToggleTests(TestCase):
+    """Navbar quick light/dark toggle (POSTs to /settings/ with toggle_mode)."""
+
+    def setUp(self):
+        self.judge = make_user(username="judgeX")
+        self.client.force_login(self.judge)
+
+    def _toggle(self, next_url=None):
+        data = {"toggle_mode": "1"}
+        if next_url is not None:
+            data["next"] = next_url
+        return self.client.post(reverse("tabapp:user_settings"), data)
+
+    def test_toggle_flips_light_to_dark_and_back(self):
+        resp = self._toggle(next_url=reverse("tabapp:score_home"))
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_DARK)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn(reverse("tabapp:score_home"), resp["Location"])
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_GUILD)
+
+    def test_toggle_remembers_last_light_theme(self):
+        self.judge.theme = User.THEME_SAPPHIRE
+        self.judge.save(update_fields=["theme"])
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_DARK)
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_SAPPHIRE)
+
+    def test_dark_without_memory_falls_back_to_guild(self):
+        self.judge.theme = User.THEME_DARK
+        self.judge.save(update_fields=["theme"])
+        self._toggle()
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_GUILD)
+
+    def test_offsite_next_falls_back_to_settings(self):
+        for bad in ("//evil.example.com", "https://evil.example.com/x"):
+            with self.subTest(next=bad):
+                resp = self._toggle(next_url=bad)
+                self.assertIn(reverse("tabapp:user_settings"), resp["Location"])
+
+    def test_theme_post_never_enters_toggle_branch(self):
+        self.client.post(
+            reverse("tabapp:user_settings"),
+            {"theme": User.THEME_RUBY, "text_size": User.TEXT_SIZE_NORMAL},
+        )
+        self.judge.refresh_from_db()
+        self.assertEqual(self.judge.theme, User.THEME_RUBY)
+
+    def test_navbar_carries_the_toggle_for_logged_in_users(self):
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertContains(resp, 'name="toggle_mode"')
+        self.assertContains(resp, "mode-toggle")

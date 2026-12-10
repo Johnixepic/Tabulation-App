@@ -119,7 +119,10 @@ def user_settings(request):
 
     The page also carries a second form, password change, which this view
     recognizes by its own fields, so a theme-only POST never enters that
-    branch and vice versa (each form stays atomic on its own).
+    branch and vice versa (each form stays atomic on its own). The navbar's
+    quick light/dark toggle POSTs here too, dispatched by `toggle_mode`;
+    it flips Midnight <-> the user's last light theme (remembered in the
+    session, Guild when unknown) so judges can switch modes from any screen.
     """
     if request.method == "POST":
         if "current_password" in request.POST:
@@ -144,6 +147,27 @@ def user_settings(request):
                         "Password updated. Use the new one the next time you log in.",
                     )
             return redirect("tabapp:user_settings")
+
+        if "toggle_mode" in request.POST:
+            user = request.user
+            next_url = request.POST.get("next", "")
+            # Only same-site relative paths; anything else lands on Settings.
+            if not next_url.startswith("/") or next_url.startswith("//"):
+                next_url = reverse("tabapp:user_settings")
+            valid_themes = dict(User.THEME_CHOICES)
+            if user.theme == User.THEME_DARK:
+                remembered = request.session.pop("light_theme", "")
+                target = (
+                    remembered
+                    if remembered in valid_themes and remembered != User.THEME_DARK
+                    else User.THEME_GUILD
+                )
+            else:
+                request.session["light_theme"] = user.theme
+                target = User.THEME_DARK
+            user.theme = target
+            user.save(update_fields=["theme"])
+            return redirect(next_url)
 
         theme = request.POST.get("theme", "")
         text_size = request.POST.get("text_size", "")

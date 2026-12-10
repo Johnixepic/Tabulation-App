@@ -122,10 +122,12 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 Open **🎨 My Settings** in the sidebar:
 
-- **Theme**: 10 curated looks, one of which is your default *Programmers Guild* (white background,
-  black structure, orange accent): *Midnight* (dark navy), *Sapphire* (blue), *Emerald* (green),
+- **Theme**: 10 curated looks, one of which is your default *Programmers Guild* (tinted canvas,
+  white cards, black structure, orange accent): *Midnight* (dark navy), *Sapphire* (blue), *Emerald* (green),
   *Ruby* (red), *Royal* (purple), *Gold* (amber), *Rose* (pink), *Teal* (sea green) and *Monochrome*
-  (grayscale slate). Your choice follows your account on every device.
+  (grayscale slate). Your choice follows your account on every device. Or flip instantly with the
+  🌙/☀️ button at the top right of any page: dark ↔ light, and it brings back your previous light
+  theme when you switch again.
 - **Text Size**: *Normal* or *Large* for reading from a distance in bright venues.
 - **Password**: change the password for your own account; enter your current password, then the
   new one twice. Minimum 6 characters; common passwords (`admin123`, `password`…) and all-number
