@@ -192,6 +192,7 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
 | - | Django test suite | P1 | Done: 272 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
 | - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
+| - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one subtle hover (lift + shadow, brightness/tint per variant) and never underline — `a:hover` no longer out-specifies `.btn`; ≤900px navbar rebalances to `auto minmax(0, 1fr) auto` with compact `.btn` so actions can't overlap the event name; tested (`test_page_chrome.py`) |
 | - | Empty-state board UI | P2 | Done: empty-state row in board.js render + results/activity empty states; tested |
 | - | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
 | - | Judge progress matrix | P2 | Done (`admin_progress`, `/manage/progress/`); tested |
@@ -271,6 +272,12 @@ Key decisions:
   **10 curated themes total**: `User.theme` slug doubles as the CSS hook (`body.theme-<slug>` blocks
   in style.css; Midnight is the dark one). The `body_classes` tag emits the class for every non-default
   theme, so each user's pick overrides the brand palette per account. Inter bundled locally (`fonts/`); no CDNs.
+- **Brand chrome is injected, not passed**: `tabapp/context_processors.py` puts `brand` + `css_vars` on
+  every render, so the navbar event name and palette can't be forgotten on a screen (admin pages used to
+  drift to "Pageant Tabulation"). Views passing them explicitly override with the same data. Buttons share
+  one hover language — subtle lift + shadow, brightness for solid variants, surface tint for ghost — and
+  never underline; ≤900px the navbar grid re-balances to `auto minmax(0, 1fr) auto` so a long action row
+  makes the title ellipsis instead of overlapping it.
 - **Windows ships as a PyInstaller binary, not just source**: one-dir build (`TabulationApp.exe` +
   `_internal/`), built on windows-latest in CI (a Windows exe can't be cross-built from Linux) and
   smoke-run there before attaching to the release; the identical spec is smoke-built locally on Linux

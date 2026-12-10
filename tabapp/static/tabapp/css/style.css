@@ -336,15 +336,23 @@ body.theme-dark .navbar .btn-ghost {
   .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   /* Keep the fixed status toast clear of the bottom bar on narrow screens. */
   .status { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  /* Navbar re-balanced for phones/tablets: logo takes its natural width, the
+     title sits in a shrinkable middle slot and ellipses, actions keep theirs —
+     buttons can no longer overflow back over the event name. Compact button
+     sizing so several actions still fit one row. */
+  .navbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 14px; }
+  .navbar-title { font-size: 17px; text-align: left; padding: 0; }
+  .brandlogo { max-height: 32px; max-width: 72px; }
+  .navbar-welcome { display: none; }
+  .navbar-actions { gap: 8px; }
+  .btn { padding: 9px 13px; font-size: 13.5px; }
 }
 
 @media (max-width: 768px) {
   .navbar { padding: 0 12px; }
-  .navbar-title { font-size: 17px; }
-  .brandlogo { max-height: 34px; max-width: 84px; }
-  .navbar-welcome { display: none; }
+  .navbar-title { font-size: 15px; }
+  .brandlogo { max-height: 30px; max-width: 64px; }
   .mode-label { display: none; }
-  .navbar-actions { gap: 10px; }
   .main-content { padding: 16px 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
@@ -371,12 +379,20 @@ input[type=text], input[type=email], input[type=password], input[type=number], s
   border-radius: 8px; }
 input:focus, select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
 
+/* Buttons: one shared hover language — subtle lift + shadow, never an
+   underline (a:hover would otherwise out-specify the base .btn rule). */
 .btn { display: inline-block; cursor: pointer; border: none; border-radius: 8px; font-weight: 600;
-  padding: 14px 22px; font-size: clamp(15px, 2.2vw, 18px); text-decoration: none; }
+  padding: 14px 22px; font-size: clamp(15px, 2.2vw, 18px); text-decoration: none;
+  transition: transform .12s ease, filter .12s ease, background .12s ease, box-shadow .12s ease; }
+.btn:hover:not(:disabled) { text-decoration: none; transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .16); }
 .btn-primary { background: var(--primary); color: white; }
 .btn-accent { background: var(--accent); color: #1a1107; }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .btn-danger { background: var(--bad); color: white; }
+.btn-primary:hover:not(:disabled), .btn-accent:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-ghost:hover { background: var(--surface-2); text-decoration: none; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 
 table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 2vw, 18px); }
