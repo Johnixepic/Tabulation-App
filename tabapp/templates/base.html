@@ -16,6 +16,18 @@
     <div class="navbar-title">{{ brand.pageant_name|default:"Pageant Tabulation" }}</div>
     <div class="navbar-actions">
       {% if user.is_authenticated %}<span class="navbar-welcome">Welcome, <strong>{{ user.get_username }}</strong></span>{% endif %}
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'tabapp:user_settings' %}" class="mode-toggle-form">
+        {% csrf_token %}
+        <input type="hidden" name="toggle_mode" value="1">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn btn-ghost mode-toggle"
+                title="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}"
+                aria-label="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}">
+          {% if user.theme|theme_is_dark %}☀️<span class="mode-label">Light</span>{% else %}🌙<span class="mode-label">Dark</span>{% endif %}
+        </button>
+      </form>
+      {% endif %}
       {% block navbar_actions %}{% endblock %}
     </div>
   </nav>

@@ -231,7 +231,10 @@ Key decisions:
   event port, known to all staff/docs; `TABULATION_PORT` env override exists but should stay unused.
 - **Per-user appearance settings** (`User.theme` + `User.text_size`): applied as `<body>` classes
   (`theme-dark`, `textsize-large`) so they win over brand-palette `:root` inline vars. Atomic POST
-  validation in `user_settings`: one bad field changes nothing.
+  validation in `user_settings`: one bad field changes nothing. The navbar also carries a quick
+  light/dark toggle (🌙/☀️) that POSTs `toggle_mode` to `/settings/`: it flips Midnight ↔ the user's
+  last light theme, remembered in the session (Guild when unknown), so judges can switch modes from
+  any screen without opening Settings.
 - **Password change is self-service, no admin force-reset**: a second form on `/settings/` (every
   role) rotates the caller's own password; the view dispatches on the presence of `current_password`
   so the theme POST and password POST stay independent on one route. Current password verified via
@@ -263,7 +266,8 @@ Key decisions:
   Two boards share `/board/`: default = Stage 1 reference (all candidates, 👑 badges the cast),
   `?mode=final` = Finalists board (carryover column, medals, winner). `/results/` switches to the
   finals sheet once a cast exists. Score reset (view + command) clears the cast too.
-- **Default theme = Programmers Guild palette** (white bg, `#111827` structure, `#f97316` accent);
+- **Default theme = Programmers Guild palette** (tinted canvas `#f5f6f8`, white card surfaces,
+  `#111827` structure, `#f97316` accent; four color tiers: canvas / surface / surface-2 / accent);
   **10 curated themes total**: `User.theme` slug doubles as the CSS hook (`body.theme-<slug>` blocks
   in style.css; Midnight is the dark one). The `body_classes` tag emits the class for every non-default
   theme, so each user's pick overrides the brand palette per account. Inter bundled locally (`fonts/`); no CDNs.

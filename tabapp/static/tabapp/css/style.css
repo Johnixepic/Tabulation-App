@@ -2,11 +2,17 @@
    Colors are CSS custom properties from the brand palette, so editing the
    palette in admin (or via MCP) live-recolors every screen.
 
-   Default theme: "Programmers Guild": white background, black structure,
-   orange emblem accent (matches the Programmers Guild logo). Nine more
-   curated palettes ship as body.theme-<slug> blocks (Midnight dark, plus
-   Sapphire, Emerald, Ruby, Royal, Gold, Rose, Teal and Monochrome); users
-   pick theirs under Settings. */
+   Default theme: "Programmers Guild": tinted canvas, white card surfaces,
+   black structure, orange emblem accent (matches the Programmers Guild logo).
+   Nine more curated palettes ship as body.theme-<slug> blocks (Midnight dark,
+   plus Sapphire, Emerald, Ruby, Royal, Gold, Rose, Teal and Monochrome); users
+   pick theirs under Settings.
+
+   Four color tiers give every page visible depth:
+     1. canvas      --bg         tinted page background
+     2. surfaces    --surface    cards + sidebar rail, lifted by --card-shadow
+     3. recesses    --surface-2  inputs, hovers, pills, table header wash
+     4. accents     --primary/--accent buttons, ranks, leader row, highlights */
 
 /* Bundled Inter (variable weight 100–900, latin subset); no CDN needed. */
 @font-face {
@@ -20,9 +26,10 @@
 :root {
   --primary: #111827;          /* near-black: links, active nav, primary buttons */
   --accent: #f97316;           /* guild orange: ranks, leader row, highlights   */
-  --bg: #ffffff;
+  --bg: #f5f6f8;               /* tinted canvas: white cards lift off it        */
   --surface: #ffffff;
   --surface-2: #f3f4f6;        /* inputs, hovers, pills                         */
+  --card-shadow: 0 1px 3px rgba(16, 24, 40, .07), 0 1px 2px rgba(16, 24, 40, .05);
   --text: #111827;
   --muted: #6b7280;
   --border: #d1d5db;
@@ -46,6 +53,8 @@ body.theme-dark {
   --bg: #0b1020;
   --surface: #141b2e;
   --surface-2: #1c2740;
+  /* Black-based shadow: rgba(16,24,40) vanishes on a near-black canvas. */
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .35);
   --text: #e6edf7;
   --muted: #9fb0cc;
   --border: #2a3a5c;
@@ -206,6 +215,10 @@ body.theme-dark .navbar .btn-ghost {
   white-space: nowrap;
 }
 .navbar-welcome strong { color: var(--navbar-fg); }
+/* Quick light/dark flip in the navbar (POSTs to /settings/). Icon-only on
+   small screens; the word hides via .mode-label in the mobile block. */
+.mode-toggle-form { margin: 0; display: flex; align-items: center; }
+.mode-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; }
 
 /* App Container - sidebar + main */
 .app-container {
@@ -232,12 +245,13 @@ body.theme-dark .navbar .btn-ghost {
   min-height: calc(100vh - var(--navbar-height));
   max-height: calc(100vh - var(--navbar-height));
 }
-/* Complementary color: a faint wash of the theme's primary tints the rail so
-   its domain reads as one surface, with the border edge strengthened to match.
-   Browsers without color-mix keep the plain white rail + gray border. */
+/* Complementary color: a wash of the theme's primary tints the rail so its
+   domain reads as one surface, clearly distinct from both the tinted canvas
+   and the white cards. The border edge is strengthened to match. Browsers
+   without color-mix keep the plain surface-colored rail + gray border. */
 @supports (background: color-mix(in srgb, red 10%, white)) {
   .sidebar {
-    background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+    background: color-mix(in srgb, var(--primary) 10%, var(--surface));
     border-right-color: color-mix(in srgb, var(--primary) 28%, var(--border));
   }
 }
@@ -329,6 +343,7 @@ body.theme-dark .navbar .btn-ghost {
   .navbar-title { font-size: 17px; }
   .brandlogo { max-height: 34px; max-width: 84px; }
   .navbar-welcome { display: none; }
+  .mode-label { display: none; }
   .navbar-actions { gap: 10px; }
   .main-content { padding: 16px 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -341,7 +356,11 @@ body.theme-dark .navbar .btn-ghost {
 .brandbar .slogan { color: var(--muted); font-size: 14px; margin: 0; }
 .brandlogo { max-height: 54px; max-width: 160px; }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 16px 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 16px 0;
+  box-shadow: var(--card-shadow); }
+/* Tier 3 inside a card: a surface-2 wash under header rows so columns read as
+   recessed against the white card. Board tables sit outside .card and stay clean. */
+.card thead th { background: var(--surface-2); }
 .grid { display: grid; gap: 16px; }
 @media (min-width: 720px) { .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3,1fr); } }
 
@@ -559,7 +578,7 @@ tr.results-top td { background: rgba(249, 115, 22, .07); }
   .app-container { display: block; min-height: 0; }
   .main-content { padding: 0; overflow: visible; background: #fff; }
   .card { border: none; box-shadow: none; padding: 0; margin: 12px 0; }
-  th, td { color: inherit; border-bottom: 1px solid #999; }
+  th, td { color: inherit; background: transparent; border-bottom: 1px solid #999; }
   tr, .podium-card { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
