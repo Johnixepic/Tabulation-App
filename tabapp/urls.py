@@ -28,6 +28,8 @@ urlpatterns = [
     path("manage/settings/", views.admin_settings, name="admin_settings"),
     path("manage/progress/", views.admin_progress, name="admin_progress"),
     path("manage/activity/", views.admin_activity, name="admin_activity"),
+    # Password recovery: staff resets a judge's (forgotten) login password
+    path("manage/judges/<int:judge_id>/reset-password/", views.reset_judge_password, name="reset_judge_password"),
     # Delete routes
     path("manage/judges/delete/<int:judge_id>/", views.delete_judge, name="delete_judge"),
     path("manage/candidates/delete/<int:candidate_id>/", views.delete_candidate, name="delete_candidate"),

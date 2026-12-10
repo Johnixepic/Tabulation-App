@@ -209,7 +209,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Admin-editable event name | P1 | Done: Event Settings page form (`pageant_name`/`slogan`/board_public POST branch in `admin_settings` view); printed Final Results sheet is headed by the event name, even in the empty state; blank names rejected (previous kept) |
 | - | Best-per-category highlight on board | P2 | Done: `compute_leaderboard` flags `best_rounds`/`best_total` per row (ties highlighted, unscored columns stay plain); board.js renders accent-ring `td.best`; tested (`BestHighlightTests`) |
 | - | Sticky sidebar | P3 | Done: `.sidebar` is `position: sticky` under the navbar (`align-self: flex-start` + `max-height` so long navs scroll internally); CSS-only |
-| - | Self-service password change | P1 | Done: Password card on `/settings/` (every role): current-password check via `authenticate`, match check, then Django's `validate_password`; second form on the same route, dispatched by its own fields so theme POSTs never enter it; no admin force-reset (each account rotates its own); tested (`PasswordChangeTests`) |
+| - | Self-service password change | P1 | Done: Password card on `/settings/` (every role): current-password check via `authenticate`, match check, then Django's `validate_password`; second form on the same route, dispatched by its own fields so theme POSTs never enter it; tested (`PasswordChangeTests`) |
+| - | Admin judge password recovery | P1 | Done: 🔑 Reset on `/manage/judges/` opens a modal → POST-only staff-guarded `reset_judge_password`; blank field auto-generates a readable password shown once in the success flash (typed ones are never echoed); old password invalidated, judge rotates own in My Settings after handover; tested (`test_judge_password_reset.py`) |
 | Firewall auto-setup / post-event lockdown | P1 | Done: `scripts/firewall.sh` (`setup`/`close`/`status`/`check`): idempotently opens TCP **2105 scoped to this machine's LAN subnet(s)** (prefix read from live interfaces), **replaces stale rules** that don't cover the server's own IP (the 192.168.0.x-vs-192.168.1.x trap; self-heals at every launcher start); `close` deletes all :2105 allow rules after the event; widen deliberately via `TABULATION_FIREWALL_CIDR=<net/bits>`. Launcher runs it passwordless at startup after one-time `sudo bash scripts/setup-firewall-access.sh` (scoped sudoers + `/usr/local/bin/tabulation-firewall`). Logic covered by stubbed harness `scripts/tests/firewall_test.sh` (no root needed); live root run pending. Windows counterpart: `scripts/windows/firewall.ps1` (LocalSubnet-scoped, idempotent) folded into `TabulationApp.bat`; the launcher checks at every startup and opens the port via one UAC prompt when closed; `TabulationApp.bat status|close` for checks and post-event lockdown (real-hardware test pending) |
 | Device connection page + event-night docs | P1 | Done: `/connect/` (ungated: exposes only the server's own address, works even when `board_public` is off) shows the login URL as this request arrived + copy button (execCommand path for plain HTTP) + 3 steps + troubleshooting; RUNBOOK §Event Night checklist + Windows firewall table; MANUAL judge-connection blurbs; tested (`test_connect.py`) |
 | One-shot install + updates | P1 | Done: `setup.sh`/`setup.bat` (idempotent: venv, deps with requirements-hash stamp so re-runs are fast/offline-safe, `.env` generation with random key, migrate, collectstatic, auto-created admin account); `update.sh`/`update.bat` (`git pull --ff-only` → setup → NSSM/systemd restart or launcher hint). Launchers delegate to setup; `.gitattributes` pins `*.bat` to CRLF. Linux paths live-tested; Windows batch untested on real hardware |
@@ -236,13 +237,20 @@ Key decisions:
   light/dark toggle (🌙/☀️) that POSTs `toggle_mode` to `/settings/`: it flips Midnight ↔ the user's
   last light theme, remembered in the session (Guild when unknown), so judges can switch modes from
   any screen without opening Settings.
-- **Password change is self-service, no admin force-reset**: a second form on `/settings/` (every
-  role) rotates the caller's own password; the view dispatches on the presence of `current_password`
-  so the theme POST and password POST stay independent on one route. Current password verified via
-  `authenticate`, new one via Django's `validate_password` (min 6, not all-numeric, not common).
-  Deliberately *not* an admin "set someone else's password" tool: on a trusted LAN the only account
-  that needs rotation is your own, and a force-reset invites sharing temp creds over chat. Default
-  shipped creds (`admin`, `judge123`) are flagged for pre-event rotation in RUNBOOK §4.
+- **Password change is self-service; admin reset exists only as forgotten-password recovery**: a
+  second form on `/settings/` (every role) rotates the caller's own password; the view dispatches on
+  the presence of `current_password` so the theme POST and password POST stay independent on one
+  route. Current password verified via `authenticate`, new one via Django's `validate_password`
+  (min 6, not all-numeric, not common). Default shipped creds (`admin`, `judge123`) are flagged for
+  pre-event rotation in RUNBOOK §4. **Superseded stance (2026-12-10, user request):** an admin-side
+  reset was originally rejected ("force-reset invites sharing temp creds over chat"), but a judge
+  who forgets their login had no recovery path at all — and revealing the *current* password is
+  cryptographically impossible (Django hashes one-way). Shipped compromise: staff-only
+  `reset_judge_password` (POST-only, `/manage/judges/<id>/reset-password/`) sets a typed or
+  auto-generated password (`generate_password()`: 3 syllables + 2 digits, no ambiguous glyphs);
+  a generated one is shown exactly once in the success flash for handover, never persisted or
+  re-displayed; the judge should rotate it themselves in My Settings. Typed passwords are never
+  echoed back. Tested (`test_judge_password_reset.py`).
 - **Standings are staff-only by account, public-by-flag for anonymous screens**: `Brand.board_public`
   opens `/board/`, `/results/` and the WS feed to *anonymous* devices (event-night big screens);
   authenticated judges are always blocked (`_standings_open_to` in views.py, close code 4403 in

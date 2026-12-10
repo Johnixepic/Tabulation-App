@@ -70,6 +70,7 @@
           </td>
           <td>
             <button class="btn btn-ghost btn-sm" onclick="editJudge({{ judge.id }}, '{{ judge.name|escapejs }}', '{{ judge.email|escapejs }}', {% if judge.user %}'{{ judge.user.username|escapejs }}'{% else %}''{% endif %})">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="openResetModal({{ judge.id }}, '{{ judge.name|escapejs }}')">🔑 Reset</button>
             <button class="btn btn-danger btn-sm" onclick="deleteJudge({{ judge.id }})">Delete</button>
           </td>
         </tr>
@@ -106,6 +107,27 @@
       <div style="margin-top:16px;display:flex;gap:12px;">
         <button type="submit" class="btn btn-primary">Save</button>
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reset Password Modal: passwords are hashed, so the old one can't be
+     shown — this sets a new one (typed, or generated when left blank) and
+     the server shows a generated one exactly once in the success message. -->
+<div id="reset-modal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <h2 id="reset-title">Reset Password</h2>
+    <p class="muted" style="margin:4px 0 12px;">The current password is stored hashed and can't be revealed.
+      Set a new one below — or leave it blank to auto-generate one and show it once.</p>
+    <form id="reset-form" method="post">
+      {% csrf_token %}
+      <label>New password (blank = generate &amp; show)</label>
+      <input type="text" name="password" id="reset-password" autocomplete="off"
+             placeholder="leave blank to auto-generate">
+      <div style="margin-top:16px;display:flex;gap:12px;">
+        <button type="submit" class="btn btn-primary">Set Password</button>
+        <button type="button" class="btn btn-ghost" onclick="closeResetModal()">Cancel</button>
       </div>
     </form>
   </div>
@@ -150,6 +172,17 @@ function deleteJudge(id) {
   const csrftoken = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
   fetch('/manage/judges/delete/' + id + '/', { method: 'DELETE', headers: {'X-CSRFToken': csrftoken} })
     .then(r => { if (r.ok) window.location.reload(); else alert('Delete failed (' + r.status + ')'); });
+}
+
+function openResetModal(id, name) {
+  document.getElementById('reset-title').textContent = 'Reset Password — ' + name;
+  document.getElementById('reset-password').value = '';
+  document.getElementById('reset-form').action = '/manage/judges/' + id + '/reset-password/';
+  document.getElementById('reset-modal').style.display = 'flex';
+}
+
+function closeResetModal() {
+  document.getElementById('reset-modal').style.display = 'none';
 }
 </script>
 {% endblock %}
