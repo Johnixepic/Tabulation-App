@@ -57,6 +57,12 @@ The username is what the judge types at `/login/`; leave it blank to use their e
 A password is required (an account without one can never log in). When editing, the current
 username is pre-filled; changing the Email does **not** change the login username anymore.
 
+### A judge forgot their password
+Click **🔑 Reset** on that judge's row. The old password can't be shown (it's stored hashed), so
+this sets a new one: type it, or leave the field blank and a readable password is generated and
+shown **once** in the green message — write it down and hand it to the judge. It stops working for
+everyone else the moment you submit; ask the judge to change it in **My Settings** after logging in.
+
 ### Live scoreboard
 The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
 fallback if a network blocks it). The top scorer of each round column, and of the grand total, is

@@ -1,4 +1,5 @@
 """Views for the Local Tabulation app."""
+import secrets
 import threading
 
 from django.contrib import messages as msgs
@@ -1000,6 +1001,68 @@ def admin_judges(request):
     
     judges = list(Judge.objects.select_related("user").all())
     return render(request, "admin_judges.html", {"judges": judges})
+
+
+def generate_password():
+    """Readable random password for handover (e.g. "bajici72").
+
+    Three syllables + two digits, no ambiguous glyphs (0/o, 1/l/i) so it
+    survives being read over chat or on a printed slip.
+    """
+    consonants = "bcdfghjklmnpqrstvwxyz"
+    vowels = "aeiou"
+    syllables = "".join(
+        secrets.choice(consonants) + secrets.choice(vowels) for _ in range(3)
+    )
+    digits = "".join(secrets.choice("23456789") for _ in range(2))
+    return syllables + digits
+
+
+@login_required
+def reset_judge_password(request, judge_id):
+    """Admin-side password recovery for a judge who forgot their login.
+
+    Django stores passwords one-way hashed, so the *current* password can
+    never be shown to anyone — not even staff. The closest safe equivalent:
+    set a new one (typed by the admin or auto-generated when left blank)
+    and show it exactly once here so it can be handed over. The judge
+    should then rotate it themselves in My Settings.
+    """
+    if not request.user.is_staff:
+        msgs.error(request, "Staff only.")
+        return redirect("tabapp:board")
+    if request.method != "POST":
+        return redirect("tabapp:admin_judges")
+
+    judge = get_object_or_404(Judge.objects.select_related("user"), pk=judge_id)
+    user = judge.user
+    if user is None:
+        msgs.error(request, f"Judge “{judge.name}” has no linked login account to reset.")
+        return redirect("tabapp:admin_judges")
+
+    new_password = request.POST.get("password", "")
+    generated = not new_password
+    if generated:
+        new_password = generate_password()
+    else:
+        try:
+            validate_password(new_password, user)
+        except ValidationError as exc:
+            msgs.error(request, "Cannot set that password: " + " ".join(exc.messages))
+            return redirect("tabapp:admin_judges")
+
+    user.set_password(new_password)
+    user.save()
+    if generated:
+        # Show the generated password once; a typed one is never echoed back.
+        msgs.success(
+            request,
+            f"New password for {judge.name} ({user.username}): {new_password} "
+            "— share it once; the judge should change it in My Settings.",
+        )
+    else:
+        msgs.success(request, f"Password updated for {judge.name} ({user.username}).")
+    return redirect("tabapp:admin_judges")
 
 
 @login_required
