@@ -97,9 +97,14 @@ class StaffOrJudgeLoginView(LoginView):
         return resp
 
     def get_success_url(self):
-        """Route by role after login: staff -> board, judges -> scoring."""
+        """Route by role after login: staff -> board, judges -> scoring.
+
+        Accepts either flag: every staff gate in the app checks is_staff, so
+        an account that is staff without the admin role slug must still land
+        on the board (and vice versa) — no dead-end redirects.
+        """
         user = self.request.user
-        if user.is_authenticated and user.role == "admin":
+        if user.is_authenticated and (user.is_staff or user.role == User.ROLE_ADMIN):
             return reverse("tabapp:board")
         return reverse("tabapp:score_home")
 
@@ -938,7 +943,12 @@ def admin_judges(request):
         name = (request.POST.get("name") or "").strip()
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password", "")
-        role = request.POST.get("role", "judge")
+        # Role drives both account flags: admins get role + is_staff (every
+        # staff gate checks is_staff, login routing accepts either). Anything
+        # unrecognized falls back to judge — a crafted POST can't invent roles.
+        role = request.POST.get("role", User.ROLE_JUDGE)
+        if role not in (User.ROLE_ADMIN, User.ROLE_JUDGE):
+            role = User.ROLE_JUDGE
         # Login username: explicit form field; falls back to the email when blank.
         login_name = (request.POST.get("username") or "").strip() or email
 
@@ -974,6 +984,12 @@ def admin_judges(request):
             if judge_id:
                 # Update existing judge
                 judge = get_object_or_404(Judge, pk=judge_id)
+                # Self-lockout guard: an account may edit its own name/email/
+                # password, but never demote or promote itself — that's how a
+                # staff operator would lock themselves out mid-event.
+                if judge.user and judge.user.pk == request.user.pk and role != judge.user.role:
+                    msgs.error(request, "You cannot change your own role.")
+                    return redirect("tabapp:admin_judges")
                 judge.name = name
                 judge.email = email
                 judge.save()
@@ -981,17 +997,22 @@ def admin_judges(request):
                 if judge.user:
                     user = judge.user
                     user.username = login_name
-                    user.is_staff = (role == "admin")
+                    user.role = role
+                    user.is_staff = (role == User.ROLE_ADMIN)
                     if password:
                         user.set_password(password)
                     user.save()
             else:
-                # Create new judge with linked user (tabapp.User; auth.User is swapped out)
+                # Create new account with linked identity (tabapp.User;
+                # auth.User is swapped out). Role Admin = additional staff
+                # operator; never a superuser — the app's /manage/ pages are
+                # all they need, and Django's console stays untouched.
                 user = User.objects.create_user(
                     username=login_name,
                     email=email,
                     password=password,
-                    is_staff=(role == "admin")
+                    role=role,
+                    is_staff=(role == User.ROLE_ADMIN),
                 )
                 Judge.objects.create(name=name, email=email, user=user)
         except IntegrityError:
@@ -1167,6 +1188,13 @@ def delete_judge(request, judge_id):
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
     judge = get_object_or_404(Judge, pk=judge_id)
+    # Self-lockout guard: never let an operator delete the account they are
+    # signed in with (their session dies mid-event), and never touch the root
+    # superuser from here — it is recovered via the console/CLI, not this page.
+    if judge.user and judge.user.pk == request.user.pk:
+        return JsonResponse({"error": "You cannot delete your own account."}, status=403)
+    if judge.user and judge.user.is_superuser:
+        return JsonResponse({"error": "The root admin account cannot be deleted here."}, status=403)
     # Delete linked user if exists
     if judge.user:
         judge.user.delete()
