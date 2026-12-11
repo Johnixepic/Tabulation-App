@@ -329,6 +329,14 @@ Key decisions:
   password printed to console + saved as `ADMIN_INITIAL_PASSWORD`). `AUTOBAHN_USE_NVX=0` is forced in
   entry.py; autobahn's bundled C accelerator reads `.c` sources at import time and end-user machines
   must never compile at runtime; the pure-Python codecs are plenty for LAN board traffic.
+- **Rust/Tauri experiment removed (2026-12-11):** the abandoned `tabulation_rust/` backend and
+  `src-tauri/` desktop wrapper were deleted along with every doc reference (ARCHITECTURE.md rewritten
+  Django-only; SETUP.md/DEPLOYMENT.md/manual.html/.gitignore excised), the `package.json` frontend stub,
+  `_boot.log`, and the orphan root `tabulation.db`. Because `tabulation_rust/target/` build artifacts
+  (~1.4GB across 3,534 files) had been committed historically, git history was rewritten with
+  `git filter-branch` to strip only that path — every commit hash and tag (v1.0.0–v1.2.0) changed, so a
+  force-push of master + tags is required once network returns. The app remains pure Django + Channels;
+  nothing in Python code, scripts, or CI ever referenced the Rust tree.
 
 ---
 

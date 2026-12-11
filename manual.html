@@ -248,8 +248,7 @@
                 <li><a href="#getting-started">1. Getting Started</a></li>
                 <li><a href="#admin-instructions">2. Admin Instructions</a></li>
                 <li><a href="#judge-instructions">3. Judge Instructions</a></li>
-                <li><a href="#api-usage">4. API Usage Examples</a></li>
-                <li><a href="#troubleshooting">5. Troubleshooting</a></li>
+                <li><a href="#troubleshooting">4. Troubleshooting</a></li>
             </ul>
         </nav>
 
@@ -283,8 +282,8 @@ python manage.py createsuperuser</code></pre>
 
             <h3>Running the Server</h3>
             <p>Start the server on the server machine, binding to all network interfaces so tablets and laptops can reach it:</p>
-            <pre><code>python manage.py runserver 0.0.0.0:2026</code></pre>
-            <p>Open <code>http://&lt;SERVER-LAN-IP&gt;:2026/</code> from any device on the same network.</p>
+            <pre><code>python manage.py runserver 0.0.0.0:2105</code></pre>
+            <p>Open <code>http://&lt;SERVER-LAN-IP&gt;:2105/</code> from any device on the same network.</p>
 
             <div class="info-box">
                 <strong>Note:</strong> The server's LAN IP address is required for judge devices to connect. Find it with <code>ipconfig</code> (Windows) or <code>ip addr</code> (Linux).
@@ -293,23 +292,10 @@ python manage.py createsuperuser</code></pre>
 
         <section id="admin-instructions">
             <h2>2. Admin Instructions</h2>
-            <p>Admins have full control over the tabulation system. Log in using the hardcoded admin credentials or via the superuser account created during setup.</p>
+            <p>Admins have full control over the tabulation system. Log in with your staff admin account.</p>
 
-            <h3>Admin Credentials</h3>
-            <table>
-                <tr>
-                    <th>Field</th>
-                    <th>Value</th>
-                </tr>
-                <tr>
-                    <td>Username</td>
-                    <td><code>sencil.johnaris@cec.edu.ph</code></td>
-                </tr>
-                <tr>
-                    <td>Password</td>
-                    <td><code>SENCIL202410137</code></td>
-                </tr>
-            </table>
+            <h3>Getting Your Login</h3>
+            <p>Credentials are never published in documentation. The one-shot installer prints the generated admin password once at first run; otherwise create an account with <code>python manage.py createsuperuser</code>, or ask the event admin to add you on the Judges page. Rotate any initial password before the event (see RUNBOOK.md).</p>
 
             <h3>Admin Capabilities</h3>
             <ul>
@@ -350,82 +336,12 @@ python manage.py createsuperuser</code></pre>
             <p>The live leaderboard (<code>/board/</code>) pushes updated rankings to every connected device via WebSockets. By default, it's staff-only but can be made public on the LAN.</p>
 
             <div class="highlight">
-                <strong>Tip:</strong> Judges can access the shared dashboard without logging in first. The login prompt appears only when the "Login as Admin" button is clicked.
+                <strong>Tip:</strong> Judges do not see the leaderboard — standings are staff-only, or public for anonymous big screens when <code>board_public</code> is enabled. Judges only need the score-entry pages.
             </div>
         </section>
 
-        <section id="api-usage">
-            <h2>4. API Usage Examples</h2>
-            <p>The Tabulation App includes a Rust-based backend with RESTful API endpoints. All endpoints are under the <code>/api/</code> prefix.</p>
-
-            <h3>API Endpoints</h3>
-            <table>
-                <tr>
-                    <th>Method</th>
-                    <th>Endpoint</th>
-                    <th>Description</th>
-                </tr>
-                <tr>
-                    <td>GET</td>
-                    <td><code>/api/contests</code></td>
-                    <td>List all contests</td>
-                </tr>
-                <tr>
-                    <td>GET</td>
-                    <td><code>/api/contests/&lt;id&gt;</code></td>
-                    <td>Get contest details</td>
-                </tr>
-                <tr>
-                    <td>GET</td>
-                    <td><code>/api/rounds/&lt;id&gt;</code></td>
-                    <td>Get round details</td>
-                </tr>
-                <tr>
-                    <td>POST</td>
-                    <td><code>/api/rounds/&lt;round_id&gt;/competitors/&lt;competitor_id&gt;/score</code></td>
-                    <td>Submit a judge score (requires judge authentication + idempotency key)</td>
-                </tr>
-                <tr>
-                    <td>GET</td>
-                    <td><code>/api/contests/&lt;id&gt;/leaderboard.csv</code></td>
-                    <td>Export leaderboard as CSV</td>
-                </tr>
-            </table>
-
-            <h3>Example: Submitting a Score</h3>
-            <pre><code>POST /api/rounds/1/competitors/5/score
-Content-Type: application/json
-
-{
-  "score": 8.5,
-  "idempotency_key": "judge_1_competitor_5_round_1"
-}</code></pre>
-
-            <h3>Example: Getting Contest List</h3>
-            <pre><code>GET /api/contests</code></pre>
-            <pre><code>{
-  "contests": [
-    {
-      "id": 1,
-      "name": "Miss Totolan 2024",
-      "rounds": [
-        {"id": 1, "name": "Talent"},
-        {"id": 2, "name": "Production"},
-        {"id": 3, "name": "Interview"},
-        {"id": 4, "name": "Swimsuit"},
-        {"id": 5, "name": "Gown"}
-      ]
-    }
-  ]
-}</code></pre>
-
-            <h3>Example: CSV Leaderboard Export</h3>
-            <pre><code>GET /api/contests/1/leaderboard.csv</code></pre>
-            <p>Returns a CSV file with competitor rankings, round scores, and grand totals.</p>
-        </section>
-
         <section id="troubleshooting">
-            <h2>5. Troubleshooting</h2>
+            <h2>4. Troubleshooting</h2>
 
             <h3>Connection Issues</h3>
             <div class="warning-box">
@@ -433,18 +349,18 @@ Content-Type: application/json
                 <ul>
                     <li>Verify all devices are on the <strong>same LAN</strong></li>
                     <li>Check the server's LAN IP address (<code>ipconfig</code> or <code>ip addr</code>)</li>
-                    <li>Ensure the server is running: <code>python manage.py runserver 0.0.0.0:2026</code></li>
-                    <li>Firewall: allow port 2026 on the server machine</li>
+                    <li>Ensure the server is running: <code>python manage.py runserver 0.0.0.0:2105</code> (or just run <code>TabulationApp.sh</code> / <code>TabulationApp.bat</code>)</li>
+                    <li>Firewall: allow port 2105 on the server machine</li>
                 </ul>
             </div>
 
             <h3>Authentication Problems</h3>
             <div class="warning-box">
-                <strong>Problem:</strong> Login fails with hardcoded credentials.
+                <strong>Problem:</strong> Login fails.
                 <ul>
-                    <li>Verify the username: <code>sencil.johnaris@cec.edu.ph</code></li>
-                    <li>Verify the password: <code>SENCIL202410137</code></li>
-                    <li>If using superuser account, ensure it was created with <code>python manage.py createsuperuser</code></li>
+                    <li>Passwords are case-sensitive — retype them carefully</li>
+                    <li>If the admin account came from the installer, use the one-time printed password; ask an event admin to reset it if lost</li>
+                    <li>Create a fresh superuser with <code>python manage.py createsuperuser</code> if needed</li>
                 </ul>
             </div>
 
@@ -456,25 +372,11 @@ Content-Type: application/json
                 <li>Check the audit trail for the score entry</li>
             </ul>
 
-            <h3>Rust Backend Build Issues</h3>
-            <div class="warning-box">
-                <strong>Problem:</strong> <code>cargo build</code> fails with network errors.
-                <ul>
-                    <li>Dependencies must be pre-cached or installed offline</li>
-                    <li>Ensure <code>Cargo.toml</code> dependencies are available in the offline cache</li>
-                    <li>Try building with: <code>cd tabulation_rust && cargo build --release</code></li>
-                </ul>
-            </div>
-
             <h3>Common Error Messages</h3>
             <table>
                 <tr>
                     <th>Error</th>
                     <th>Solution</th>
-                </tr>
-                <tr>
-                    <td>"Network unreachable"</td>
-                    <td>Pre-cache Cargo dependencies or ensure network access</td>
                 </tr>
                 <tr>
                     <td>"AccessDenied"</td>
