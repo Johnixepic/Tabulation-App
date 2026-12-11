@@ -99,21 +99,26 @@ Log out the current user.
 
 **POST** `/score/submit/`
 
-Submit a score for a candidate in a round. Idempotent: duplicate submissions (same judge/candidate/round) are rejected.
+Submit one judge input for one candidate in one round. Idempotent upsert: re-submitting the same (judge, candidate, round) updates the existing score — it is never duplicated, and an actual value change stamps the audit trail (`edited_at`, `edited_by`). The submitting judge is resolved from the authenticated account first; an explicit `judge_email` is only a fallback for token/script-based submits.
 
-**Request Body (JSON):**
+**Request Body (JSON or form-encoded — same field names):**
 ```json
 {
-  "round_id": 1,
-  "candidate_id": 5,
-  "judge_id": 3,
-  "value": 8.5
+  "round": 1,
+  "candidate": 5,
+  "value": 8.5,
+  "judge_email": "optional — token/script submits only"
 }
 ```
 
+Malformed or non-object JSON gets `400 {"error": "invalid request body"}`; an empty body is treated as `{}` so fair missing-field errors are reported.
+
 **Responses:**
-- `200 OK`: Score accepted
-- `400 Bad Request`: Invalid data or round finalized
+- `200 OK`: `{"ok": true, "created": bool, "leaderboard": [...]}` — the fresh leaderboard rides along in the response
+- `400 Bad Request`: invalid data (`missing field`, `invalid request body`, `invalid score value`, out of range) or round finalized
+- `403 Forbidden`: judge not assigned to this round; finals scoring restricted to the announced cast
+- `404 Not Found`: unknown round or candidate
+- `405 Method Not Allowed`: non-POST
 
 #### Round Scoring Screen
 
