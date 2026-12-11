@@ -46,6 +46,7 @@ Tabulation App/
 │   └── wsgi.py
 ├── tabapp/                 # Main Django app
 │   ├── admin.py            # Admin registration for all models
+│   ├── broadcast.py        # Debounced live-board fan-out + failure reporting (health())
 │   ├── consumers.py        # WebSocket consumer (BoardConsumer)
 │   ├── models.py           # User, Brand, Candidate, Round, Judge, Score
 │   ├── services.py         # Scoring engine (compute_leaderboard)
@@ -109,8 +110,10 @@ Judge device ──HTTP POST──► score_submit (views.py)
                               ├─ validate: round not finalized
                               ├─ validate: judge assigned to round (P0-1, when implemented)
                               ├─ update_or_create Score (idempotent)
-                              └─ broadcast_board(leaderboard)  ──WebSocket──► board clients
-                                                                   compute_leaderboard() via services.py
+                              └─ schedule_broadcast(leaderboard)  # tabapp/broadcast.py, debounced
+                                   │  compute_leaderboard() via services.py; failures logged +
+                                   │  counted in health() (dashboard banner), never silent
+                                   └──WebSocket──► board clients
 ```
 
 ### Key Models (from `tabapp/models.py`)
@@ -194,7 +197,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
 | - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one subtle hover (lift + shadow, brightness/tint per variant) and never underline — `a:hover` no longer out-specifies `.btn`; ≤900px navbar rebalances to `auto minmax(0, 1fr) auto` with compact `.btn` so actions can't overlap the event name; tested (`test_page_chrome.py`) |
 | - | Empty-state board UI | P2 | Done: empty-state row in board.js render + results/activity empty states; tested |
-| - | Broadcast debouncing | P2 | Done (~200ms timer in views.py); submitter gets fresh board synchronously; tested |
+| - | Broadcast debouncing | P2 | Done (~200ms debounce timer in `tabapp/broadcast.py`); submitter gets fresh board synchronously; tested (`test_debounce.py`) |
+| - | Broadcast failure reporting | P2 | Done: failed broadcasts never go silent — logged at ERROR + counted in `health()`, banner on `/manage/dashboard/`, auto-clears on next success; no retry queue (board heals via next write / WS reconnect / finals polling); tested (`test_broadcast.py`) |
 | - | Judge progress matrix | P2 | Done (`admin_progress`, `/manage/progress/`); tested |
 | - | Score activity feed | P2 | Done (`admin_activity`, `/manage/activity/`); tested |
 | - | Printable final results | P2 | Done (`final_results`, `/results/`) with print CSS + podium; tested. Print sheet is theme-proof: the `@media print` palette reset matches `body.theme-*` specificity so Midnight no longer prints faint gray on white paper; `@page` margins, repeating table headers across pages, uppercase column heads, best-cell ring as outline (box-shadows don't print) |

@@ -72,8 +72,9 @@ Judge device ──HTTP POST──► score_submit (views.py)
                              ├─ validate: round not finalized
                              ├─ validate: judge assigned to this round
                              ├─ update_or_create Score (idempotent)
-                             └─ broadcast_board(leaderboard)
-                                  │  compute_leaderboard() via services.py
+                             └─ schedule_broadcast(leaderboard)  # tabapp/broadcast.py, debounced
+                                  │  compute_leaderboard() via services.py; failures logged +
+                                  │  counted in health(), never silent
                                   └──WebSocket──► board clients
 ```
 

@@ -25,7 +25,7 @@ For agents that need to understand or modify specific parts of the codebase.
 │  User → Brand → Candidate → Round → Judge → Score         │
 ├─────────────────────────────────────────────────────────────┤
 │                    Consumers + Broadcast                   │
-│  BoardConsumer (WebSocket) ← broadcast_board()            │
+│  tabapp/broadcast.py → BoardConsumer (WebSocket)          │
 ├─────────────────────────────────────────────────────────────┤
 │                     MCP Server                            │
 │  branding_mcp.py: AI-facing tools for brand customization  │
@@ -88,13 +88,13 @@ serialize_palette(palette: dict) -> str
 | `brand_json` | GET | Public (no auth): returns palette + rounds for judge client JS |
 | `score_home` | GET | Lists open rounds for the logged-in judge |
 | `round_scores` | GET | Shows candidate scoring form for one round; prefills existing scores |
-| `score_submit` | POST | Validates round not finalized; upserts Score; calls `broadcast_board()` |
+| `score_submit` | POST | Validates round not finalized; upserts Score; calls `schedule_broadcast()` (debounced fan-out in `tabapp/broadcast.py`) |
 | `board_view` | GET | Renders live leaderboard template (staff-only unless board_public) |
-| `finalize_round` | POST | Admin-only; toggles Round.finalized; broadcasts update |
+| `finalize_round` | POST | Admin-only; toggles Round.finalized (no broadcast — the board heals on the next score write) |
 
 **Key patterns:**
 - All score writes go through `update_or_create` for idempotency.
-- `broadcast_board()` is called after every successful score write or round lock toggle.
+- `schedule_broadcast()` runs after every successful score write (the only call site); failures are logged at ERROR and counted in `health()`, never silent — see `tabapp/broadcast.py`.
 - `round_scores` and `score_submit` both check `rnd.finalized`; UI and API are consistent.
 
 ---
@@ -109,12 +109,34 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
     disconnect() # Leave group
     receive_json() # On connect, request immediate snapshot
     board_message() # Forward leaderboard event to client
-
-broadcast_board(leaderboard) -> None
-    # External function called by views.py to push updates
 ```
 
-**Channel layer:** Uses Django\'s default `InMemoryChannelLayer` (fine for single-process LAN deployment). For multi-process later, swap to Redis.
+**Fan-out** lives in `tabapp/broadcast.py` (next section); the consumer only receives and forwards.
+
+**Channel layer:** Uses Django's default `InMemoryChannelLayer` (fine for single-process LAN deployment). For multi-process later, swap to Redis.
+
+---
+
+### `tabapp/broadcast.py`
+
+**Responsibility:** Debounced live-board fan-out + failure reporting (ticket #2).
+
+```python
+schedule_broadcast(leaderboard, delay=None) -> None
+    # Cancel any pending timer, schedule one broadcast ~0.2s later (thundering-herd guard)
+
+broadcast_board(leaderboard) -> None
+    # Fan out to the "board" channel group; never raises — failures are logged at ERROR
+    # with exception detail and counted in health()
+
+health() -> {"failing": bool, "consecutive": int, "last_failure": datetime|None}
+    # In-process broadcast health; surfaced as a banner on /manage/dashboard/
+```
+
+**Delivery contract:** best-effort delivery, mandatory reporting. No retry queue: the
+board heals via the next score write, a WebSocket reconnect snapshot, or the finals
+board's polling. The debounce timer is in-memory; a restart loses pending broadcasts,
+which the healing model covers.
 
 ---
 
@@ -188,15 +210,16 @@ Judge submits score (POST /score/submit/)
     │     ├─► if rnd.finalized: return 400
     │     ├─► Score.objects.update_or_create(
     │     │       round_field=rnd, candidate=cand, judge=judge,
-    │     │       defaults={\"value\": score_value}
+    │     │       defaults={"value": score_value}
     │     │   )
-    │     └─► broadcast_board(compute_leaderboard())
+    │     └─► schedule_broadcast(compute_leaderboard())  # tabapp/broadcast.py, ~200ms debounce
     │           ├─► services.compute_leaderboard()
-    │           │     └─► Score.objects.filter(...).annotate(Avg(\"value\"))
-    │           └─► consumers.broadcast_board()
-    │                 └─► channel_layer.group_send(\"board\", {...})
+    │           │     └─► Score.objects.filter(...).annotate(Avg("value"))
+    │           └─► broadcast.broadcast_board()
+    │                 └─► channel_layer.group_send("board", {...})
+    │                       # failures: logged at ERROR + counted in health(); never silent
     │                       └─► BoardConsumer.board_message()
-    │                             └─► send_json({\"leaderboard\": ...})
+    │                             └─► send_json({"leaderboard": ...})
     │                                   └─► board.js renders table
 ```
 
@@ -221,7 +244,7 @@ Judge submits score (POST /score/submit/)
 1. **Never compute rankings in views or templates**: always use `compute_leaderboard()`.
 2. **Always check `rnd.finalized` before accepting scores**; both UI and API must agree.
 3. **Use `update_or_create` for score writes**: never raw `.create()` or `.save()` on Score.
-4. **Call `broadcast_board()` after any state change that affects the leaderboard.**
+4. **Call `schedule_broadcast()` (from `tabapp/broadcast.py`) after any state change that affects the leaderboard** — never send to the channel layer directly, and never swallow broadcast failures.
 5. **Palette changes are live**: no restart needed; document this for staff.
 6. **SQLite on NFS/SMB will fail**: the file must live on local disk.
 7. **MCP server is optional**: document `fastmcp` dependency separately from core requirements.
