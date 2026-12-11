@@ -1,50 +1,87 @@
-/* Live board WebSocket client. Receives leaderboard updates pushed by the server
-   whenever a judge submits a score, and renders them into the table. */
+/* Live board client. The WebSocket feed pushes fresh leaderboards on every
+   score submission; a slow HTTP poll runs underneath in BOTH modes as a
+   freshness backstop, so the board self-heals even when the socket dies
+   silently (half-open connection, black-holed Wi-Fi) — the failure mode no
+   event hook catches. The status chip is honest about it: green "live" on any
+   successful render (WS frame or poll), amber "stale — retrying" once
+   consecutive fetch failures pile up, auto-recovering on the next success. */
 (function () {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const url = proto + "://" + location.host + "/ws/board/";
   const boardEl = document.getElementById("board");
   const liveEl = document.getElementById("live");
 
-  // Two boards share this script. The Stage 1 board rides the WebSocket feed;
-  // the Finalists board (mode=final) polls instead, because the server only pushes
-  // Stage 1 snapshots over WS, and finals data changes rarely.
+  // Two boards share this script. The Stage 1 board rides the WebSocket for
+  // sub-second latency during score bursts; the Finalists board (mode=final)
+  // changes rarely and polls only.
   const modeEl = document.querySelector("[data-board-mode]");
   const MODE = modeEl ? modeEl.dataset.boardMode : "prelim";
   const isFinal = MODE === "final";
+
+  const STALE_AFTER = 3;                    // consecutive failures → amber chip
+  // Finals: the poll IS the feed. Prelims: a slow truth/health signal under
+  // the WS push (cheap on LAN — one small query per board).
+  const POLL_MS = isFinal ? 2500 : 10000;
 
   let ws;
   let reconnectMs = 500;
   let wsOpen = false;
   let wsConnecting = false;   // guards against parallel sockets on rapid close/open churn
   let pollTimer = null;
+  let failStreak = 0;         // consecutive snapshot failures (drives the chip)
+  let degraded = false;       // chip already amber → transition-only console logging
+  let badFrameWarned = false; // same idea for malformed WS frames
 
   function setStatus(state) {
     if (!liveEl) return;
     if (state === "live") liveEl.innerHTML = '<span class="live-dot on"></span> live';
-    else if (state === "polling") liveEl.innerHTML = '<span class="live-dot"></span> updating…';
+    else if (state === "stale") liveEl.innerHTML = '<span class="live-dot warn"></span> stale — retrying';
     else liveEl.innerHTML = '<span class="live-dot"></span> waiting';
   }
 
-  // Polling fallback: if WebSocket never connects (proxy/firewall trouble),
-  // keep the board fresh by fetching snapshots over plain HTTP.
-  function startPolling() {
-    if (pollTimer) return;
-    setStatus("polling");
-    pollTimer = setInterval(fetchSnapshot, 2500);
+  // Any fully successful render proves the feed is alive, whatever transport
+  // delivered it. Resets the failure streak and restores the green chip.
+  function noteSuccess() {
+    failStreak = 0;
+    badFrameWarned = false;
+    if (degraded) {
+      degraded = false;
+      console.info("[board] feed recovered");
+    }
+    setStatus("live");
   }
 
-  function stopPolling() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  // Count one failed snapshot fetch. Intermediate failures are silent; the
+  // chip goes amber only after STALE_AFTER in a row, with one warning per
+  // degradation (transition-only logging — no spam during long outages).
+  function noteFailure(err) {
+    failStreak += 1;
+    if (failStreak >= STALE_AFTER && !degraded) {
+      degraded = true;
+      console.warn("[board] " + failStreak + " consecutive snapshot failures — board may be stale", err);
+      setStatus("stale");
+    }
+  }
+
+  // Always-on freshness poll: runs in both modes from page load. Never stopped,
+  // even while the WS is open — that is what makes a silently dead socket heal.
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(fetchSnapshot, POLL_MS);
   }
 
   async function fetchSnapshot() {
     try {
       const qs = isFinal ? "?mode=final" : "";
       const resp = await fetch("/board/data/" + qs, { headers: { "Accept": "application/json" } });
-      if (!resp.ok) return;
+      if (!resp.ok) { noteFailure(new Error("HTTP " + resp.status)); return; }
       render(await resp.json());
-    } catch (e) {}
+      noteSuccess();
+    } catch (e) {
+      // Counted, not swallowed: a server-down board looks nothing like an
+      // idle one — after STALE_AFTER failures the chip says so out loud.
+      noteFailure(e);
+    }
   }
 
   // Escape untrusted text before it goes through innerHTML (candidate names
@@ -120,7 +157,9 @@
     if (ws && ws.readyState === WebSocket.OPEN) return;   // healthy; snapshot already refreshed
     if (!ws || ws.readyState === WebSocket.CLOSED) { connect(); return; }
     // Stale CONNECTING/CLOSING socket (hung half-open connection): drop it and
-    // let onclose schedule a fresh one at the reset backoff.
+    // let onclose schedule a fresh one at the reset backoff. Closing a socket
+    // that is already failing throws by design — silence here is intentional;
+    // onclose does the real recovery work.
     try { ws.close(); } catch (e) {}
   }
 
@@ -129,25 +168,48 @@
     wsConnecting = true;
     try {
       ws = new WebSocket(url);
-    } catch (e) { wsConnecting = false; startPolling(); scheduleReconnect(); return; }
-    setStatus(false);
-    // If the socket hasn't opened within 3s (hang, blocked port), fall back to polling.
-    setTimeout(() => { if (!wsOpen && pollTimer === null) startPolling(); }, 3000);
-    ws.onopen = () => { reconnectMs = 500; wsOpen = true; wsConnecting = false; stopPolling(); setStatus("live"); };
+    } catch (e) {
+      // Constructor threw (bad URL/blocked): the always-on poll keeps the board
+      // honest either way; just retry the socket at the backoff. Silence is
+      // intentional — this path only means "WS transport unavailable".
+      wsConnecting = false;
+      scheduleReconnect();
+      return;
+    }
+    // No connect-timeout fallback needed: the freshness poll already runs from
+    // page load, so a hung socket degrades to polling by itself.
+    ws.onopen = () => { reconnectMs = 500; wsOpen = true; wsConnecting = false; };
     ws.onmessage = (ev) => {
-      try { render(JSON.parse(ev.data)); } catch (e) {}
+      try {
+        render(JSON.parse(ev.data));
+        noteSuccess();
+      } catch (e) {
+        // Malformed frame or render exception: keep the last good table on
+        // screen — the next WS push or poll tick heals it. Warn once per bad
+        // stretch, not per frame (transition-only logging).
+        if (!badFrameWarned) {
+          badFrameWarned = true;
+          console.warn("[board] ignoring malformed WS frame; keeping last render", e);
+        }
+      }
     };
     ws.onclose = () => {
       wsOpen = false;
       wsConnecting = false;
-      startPolling();
+      fetchSnapshot();   // refresh immediately; the poll keeps running regardless
       scheduleReconnect();
     };
-    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+    ws.onerror = () => {
+      // Closing a failing socket throws by design; onclose does the real work.
+      // Silence is intentional — every failure path is counted elsewhere.
+      try { ws.close(); } catch (e) {}
+    };
   }
 
   // Keep tablets awake while the board is on screen. Wake locks are released
-  // when the tab hides, so re-request on every return to visibility.
+  // when the tab hides, so re-request on every return to visibility. Refusals
+  // (battery saver, no support, hidden tab) are common and harmless — silence
+  // is intentional; the board works fine without the lock.
   function keepAwake() {
     try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen"); } catch (e) {}
   }
@@ -160,6 +222,7 @@
   });
   window.addEventListener("online", fastRecover);
 
-  if (isFinal) startPolling(); else connect();
+  startPolling();          // both modes: freshness backstop + finals feed
+  if (!isFinal) connect(); // prelims add the WS push layer on top
   keepAwake();
 })();

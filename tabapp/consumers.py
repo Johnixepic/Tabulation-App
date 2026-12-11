@@ -2,9 +2,12 @@
 
 Judges write via plain HTTP (idempotent); the fan-out of fresh leaderboards
 lives in `tabapp.broadcast` (debounced, failure-reported). This consumer only
-receives and forwards: it gates access on connect and relays group messages
-to each client. Uses the default InMemoryChannelLayer (one ASGI process, fine
-for LAN).
+gates access and forwards group messages to clients. It deliberately does NOT
+override `receive_json`: the Channels base class no-ops inbound frames, so a
+stray or malicious frame costs nothing instead of triggering an unthrottled
+leaderboard recompute that any anonymous LAN client could spam (the board is
+push-only — the client never sends anything). Uses the default
+InMemoryChannelLayer (one ASGI process, fine for LAN).
 """
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from asgiref.sync import sync_to_async
@@ -46,11 +49,8 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
         if group_name is not None:
             await self.channel_layer.group_discard(group_name, self.channel_name)
 
-    async def receive_json(self, data, **kwargs):
-        # Client can request an immediate snapshot on connect.
-        from tabapp.services import compute_leaderboard
-        leaderboard = await sync_to_async(compute_leaderboard)()
-        await self.send_json({"leaderboard": leaderboard})
+    # No receive_json override on purpose: stray inbound frames are no-ops
+    # (Channels base class), not recompute triggers. See module docstring.
 
     async def board_message(self, event):
         """Forward a leaderboard broadcast to this client."""

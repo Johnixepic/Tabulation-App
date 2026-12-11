@@ -80,24 +80,27 @@ class BoardConsumerGatingTests(SimpleTestCase):
 
 
 class BoardConsumerSnapshotTests(SimpleTestCase):
-    def test_receive_json_requests_fresh_snapshot(self):
-        payloads = [[], [{"name": "Alice", "rank": 1}]]
-
+    def test_stray_frames_produce_no_output_and_no_recompute(self):
+        # The board is push-only (board.js never sends). With no receive_json
+        # override, a stray client frame — even from an anonymous LAN device —
+        # must not trigger a leaderboard recompute or produce any output; the
+        # Channels base class no-ops it for free.
         async def go():
             comm = WebsocketCommunicator(BoardConsumer.as_asgi(), "/ws/board/")
             comm.scope["user"] = Mock(is_authenticated=True)
-            with patch("tabapp.services.compute_leaderboard") as board_mock:
-                board_mock.side_effect = payloads
+            with patch("tabapp.services.compute_leaderboard", return_value=[]) as board_mock:
                 connected, _ = await comm.connect()
                 self.assertTrue(connected)
-                await comm.receive_output(1)  # the connect snapshot
-                await comm.send_json_to({"action": "refresh"})
-                pushed = await comm.receive_output(1)
-                await comm.disconnect()
-            return json.loads(pushed["text"])
+                snapshot = await comm.receive_output(1)  # the connect snapshot
+                self.assertEqual(json.loads(snapshot["text"]), {"leaderboard": []})
+                self.assertEqual(board_mock.call_count, 1)  # only the connect snapshot
 
-        message = run(go())
-        self.assertEqual(message, {"leaderboard": payloads[1]})
+                await comm.send_json_to({"action": "refresh"})  # stray frame
+                self.assertTrue(await comm.receive_nothing(timeout=0.5))
+                self.assertEqual(board_mock.call_count, 1)  # no recompute from the stray frame
+                await comm.disconnect()
+
+        run(go())
 
 
 class BroadcastBoardTests(SimpleTestCase):

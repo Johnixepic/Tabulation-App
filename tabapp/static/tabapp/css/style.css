@@ -573,6 +573,9 @@ td.best { font-weight: 800; background: rgba(249,115,22,.18); box-shadow: inset 
 /* Live indicator */
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
 .live-dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); animation: pulse 1.6s infinite; }
+/* Stale feed (board.js: consecutive snapshot failures). Literal amber so it
+   reads on every theme, like the medal tints below. */
+.live-dot.warn { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; animation: pulse 1.6s infinite; }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* Score input grid for judges */
