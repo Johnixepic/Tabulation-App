@@ -547,6 +547,35 @@ class BrandingTests(TestCase):
         self.brand.refresh_from_db()
         self.assertEqual(self.brand.palette, old)
 
+    def test_theme_save_with_non_dict_palette_is_rejected(self):
+        # Regression (#5): a bare number/list saved as-is poisoned every render
+        # (serialize_palette calls .items() on it) -> instance-wide 500s.
+        client = staff_client()
+        old = dict(self.brand.palette)
+        for raw in ("5", "[1, 2]", '"str"', "null"):
+            with self.subTest(palette=raw):
+                resp = client.post(self.url, {"theme": "1", "palette": raw})
+                self.assertRedirects(resp, self.url)
+                self.brand.refresh_from_db()
+                self.assertEqual(self.brand.palette, old)
+
+    def test_theme_save_with_non_string_values_is_rejected(self):
+        client = staff_client()
+        old = dict(self.brand.palette)
+        resp = client.post(self.url, {"theme": "1", "palette": '{"primary": 5}'})
+        self.assertRedirects(resp, self.url)
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.palette, old)
+
+    def test_theme_save_with_missing_palette_keeps_previous(self):
+        # A POST carrying "theme" but no palette field must not wipe the palette.
+        client = staff_client()
+        old = dict(self.brand.palette)
+        resp = client.post(self.url, {"theme": "1"})
+        self.assertRedirects(resp, self.url)
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.palette, old)
+
     def test_save_theme_endpoint_filters_keys_and_requires_staff(self):
         url = reverse("tabapp:save_theme")
         client = staff_client()
@@ -575,6 +604,30 @@ class BrandingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resp.status_code, 400)
+
+    def test_save_theme_malformed_or_non_object_json_is_400(self):
+        # Regression (#4/#5): the "invalid JSON" handler used to be dead —
+        # _read_json swallowed malformed text — and non-object shapes crashed
+        # at data.items(). Both now land on the honest 400.
+        client = staff_client()
+        for raw in ("{not json", "[1, 2]", '"str"', "5", "null"):
+            with self.subTest(body=raw):
+                resp = client.post(
+                    reverse("tabapp:save_theme"),
+                    data=raw,
+                    content_type="application/json",
+                )
+                self.assertEqual(resp.status_code, 400)
+                self.assertEqual(resp.json()["error"], "invalid JSON")
+
+    def test_save_theme_empty_body_is_no_valid_keys(self):
+        # Lenient-empty contract: no payload -> {} -> fair "no valid palette keys".
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:save_theme"), data="", content_type="application/json"
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "no valid palette keys")
 
     @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
     def test_upload_background_saves_and_returns_url(self):

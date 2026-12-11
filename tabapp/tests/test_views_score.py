@@ -5,6 +5,7 @@ from unittest import mock
 from django.test import TestCase
 from django.urls import reverse
 
+from tabapp import views
 from tabapp.models import Score
 
 from .helpers import (
@@ -191,6 +192,43 @@ class ScoreSubmitTests(TestCase):
         self.client.force_login(self.judge_user)
         resp = post_json(self.client, self.url, {"round": self.rnd.pk})
         self.assertEqual(resp.status_code, 400)
+
+    def test_malformed_json_body_is_400_not_missing_field(self):
+        # Regression (#4): corrupt JSON used to silently become {} and report
+        # "missing field" — a lie about what the client actually sent.
+        self.client.force_login(self.judge_user)
+        resp = self.client.post(
+            self.url, data="{not json", content_type="application/json"
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "invalid request body")
+        self.assertEqual(Score.objects.count(), 0)
+
+    def test_non_object_json_bodies_are_400_not_500(self):
+        # Regression (#4): valid non-object JSON used to crash on .get() -> 500.
+        self.client.force_login(self.judge_user)
+        for raw in ("[1, 2]", '"str"', "5", "null", "true"):
+            with self.subTest(body=raw):
+                resp = self.client.post(
+                    self.url, data=raw, content_type="application/json"
+                )
+                self.assertEqual(resp.status_code, 400)
+                self.assertEqual(resp.json()["error"], "invalid request body")
+
+    def test_empty_json_body_still_reports_missing_field(self):
+        # Lenient-empty contract (#4): no payload at all -> {} -> fair field errors.
+        self.client.force_login(self.judge_user)
+        resp = self.client.post(self.url, data="", content_type="application/json")
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "missing field")
+
+    def test_body_is_parsed_once_per_request(self):
+        # Regression (#4): score_submit used to call _read_json 4x per request.
+        self.client.force_login(self.judge_user)
+        with mock.patch("tabapp.views._read_json", wraps=views._read_json) as read:
+            resp = post_json(self.client, self.url, self.payload())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(read.call_count, 1)
 
     def test_invalid_round_or_candidate_is_404(self):
         self.client.force_login(self.judge_user)

@@ -364,7 +364,14 @@ def score_submit(request):
                 orphan.user = request.user
                 orphan.save(update_fields=["user"])
                 authed_judge = orphan
-    judge_email = _read_json(request).get("judge_email")
+    # One parse per request (was four): the envelope is validated before any
+    # field is interpreted, so garbage bodies get an honest 400 instead of a
+    # misleading "missing field" or a .get() crash on a non-object.
+    try:
+        data = _read_json(request)
+    except ValueError:
+        return JsonResponse({"error": "invalid request body"}, status=400)
+    judge_email = data.get("judge_email")
     if authed_judge:
         judge = authed_judge
     elif judge_email:
@@ -380,9 +387,9 @@ def score_submit(request):
     else:
         return JsonResponse({"error": "missing judge"}, status=400)
 
-    round_id = _read_json(request).get("round")
-    candidate_id = _read_json(request).get("candidate")
-    value = _read_json(request).get("value")
+    round_id = data.get("round")
+    candidate_id = data.get("candidate")
+    value = data.get("value")
 
     if None in (round_id, candidate_id, value):
         return JsonResponse({"error": "missing field"}, status=400)
@@ -454,12 +461,25 @@ def score_submit(request):
 
 
 def _read_json(request):
+    """Parse the request body as a JSON object, or raise ``ValueError``.
+
+    Form posts return ``request.POST.dict()``. For JSON bodies an empty
+    payload is treated as {} (nothing sent — callers fairly report missing
+    fields); malformed or non-object payloads raise ValueError so callers can
+    answer 400 with an honest message instead of guessing from a silent {}.
+    """
     import json
     if request.content_type == "application/json":
-        try:
-            return json.loads(request.body or b"{}")
-        except Exception:
+        raw = request.body or b""
+        if not raw.strip():
             return {}
+        try:
+            data = json.loads(raw)
+        except ValueError as exc:
+            raise ValueError("malformed JSON body") from exc
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
     return request.POST.dict()
 
 
@@ -1082,13 +1102,25 @@ def admin_settings(request):
         # Handle theme save
         if "theme" in request.POST:
             import json
+            raw = request.POST.get("palette", "")
             try:
-                palette = json.loads(request.POST.get("palette", "{}"))
+                palette = json.loads(raw) if raw else None
+            except ValueError:
+                palette = None
+            # Shape guard: the palette must be a non-empty object of string
+            # values. Anything else (a bare number, a list, non-string values)
+            # would poison every render — serialize_palette calls .items() on
+            # it — so reject and keep the previous palette instead.
+            if (
+                not isinstance(palette, dict)
+                or not palette
+                or not all(isinstance(v, str) for v in palette.values())
+            ):
+                msgs.error(request, "Invalid palette; the previous one was kept.")
+            else:
                 brand.palette = palette
                 brand.save()
                 msgs.success(request, "Theme saved!")
-            except Exception as e:
-                msgs.error(request, f"Invalid palette: {e}")
         # Handle event identity (name / slogan / board visibility)
         elif "pageant_name" in request.POST:
             name = (request.POST.get("pageant_name") or "").strip()
@@ -1133,9 +1165,13 @@ def save_theme(request):
         return JsonResponse({"error": "POST only"}, status=405)
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
+    # Strict body parse (see _read_json): malformed or non-object JSON raises
+    # ValueError here, so this handler is the honest 400 it looks like. It used
+    # to be dead — _read_json swallowed malformed text — and the shapes that
+    # slipped through crashed later at data.items().
     try:
-        data = _read_json(request) or {}
-    except Exception:
+        data = _read_json(request)
+    except ValueError:
         return JsonResponse({"error": "invalid JSON"}, status=400)
     allowed = {"primary", "accent", "bg", "surface"}
     palette = {k: v for k, v in data.items() if k in allowed and isinstance(v, str)}
