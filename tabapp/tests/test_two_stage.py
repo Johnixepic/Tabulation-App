@@ -10,6 +10,7 @@ that clears the cast along with the scores, plus ``SingleStageModeTests",
 which pins the single-stage behavior when the toggle is off.
 """
 import json
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -202,6 +203,10 @@ class FinalsScoringRestrictionTests(TestCase):
         Candidate.objects.filter(pk=self.finalist.pk).update(is_finalist=True)
         self.outsider = make_candidate(number=2, name="Bea")
         self.client.force_login(self.user)
+        # Broadcast seam mocked: no debounce timer outlives the test.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _submit(self, candidate_id, round_obj):
         return post_json(self.client, reverse("tabapp:score_submit"), {
@@ -402,6 +407,10 @@ class SingleStageModeTests(TestCase):
         self.final_rnd = make_round(name="Coronation", max_score=25, order=9, stage=Round.STAGE_FINAL)
         self.cand = make_candidate(number=1, name="Alice")
         self.judge = make_judge()
+        # Broadcast seam mocked: no debounce timer outlives the test.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     # --- engine ---------------------------------------------------------
 

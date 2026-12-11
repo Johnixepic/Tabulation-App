@@ -11,7 +11,8 @@ from unittest.mock import Mock, patch
 from channels.testing import WebsocketCommunicator
 from django.test import SimpleTestCase
 
-from tabapp.consumers import BoardConsumer, broadcast_board
+from tabapp.broadcast import broadcast_board
+from tabapp.consumers import BoardConsumer
 
 
 def run(coro):

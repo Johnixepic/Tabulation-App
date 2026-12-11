@@ -1,5 +1,6 @@
 """Judge-facing flows: login routing, brand JSON, scoring screens, score submit."""
 import json
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -161,6 +162,12 @@ class ScoreSubmitTests(TestCase):
         self.judge_user = make_user(username="jane")
         self.judge = make_judge(name="Jane", email="jane@event.local", user=self.judge_user)
         self.url = reverse("tabapp:score_submit")
+        # Keep the broadcast seam out of these view tests: no debounce timers
+        # crossing test boundaries. The fan-out machinery itself is covered in
+        # test_debounce.py and the failure policy in test_broadcast.py.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def payload(self, **over):
         data = {"round": self.rnd.pk, "candidate": self.cand.pk, "value": 8}
@@ -332,6 +339,10 @@ class MinScoreTests(TestCase):
         self.judge_user = make_user(username="jane")
         make_judge(name="Jane", email="jane@event.local", user=self.judge_user)
         self.url = reverse("tabapp:score_submit")
+        # Broadcast seam mocked so no debounce timer outlives the test.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def payload(self, value):
         return {"round": self.rnd.pk, "candidate": self.cand.pk, "value": value}

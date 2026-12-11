@@ -36,7 +36,7 @@ class DebouncedBroadcastTests(TestCase):
         })
 
     def test_rapid_submissions_produce_a_single_broadcast(self):
-        with mock.patch("tabapp.consumers.broadcast_board") as broadcast:
+        with mock.patch("tabapp.broadcast.broadcast_board") as broadcast:
             for i in range(5):
                 resp = self._submit(self.cand_a, 5 + i)
                 self.assertEqual(resp.status_code, 200)
@@ -46,7 +46,7 @@ class DebouncedBroadcastTests(TestCase):
             self.assertEqual(broadcast.call_count, 1)
 
     def test_the_single_broadcast_carries_the_latest_leaderboard(self):
-        with mock.patch("tabapp.consumers.broadcast_board") as broadcast:
+        with mock.patch("tabapp.broadcast.broadcast_board") as broadcast:
             self._submit(self.cand_a, 7)
             last = self._submit(self.cand_b, 9)
             time.sleep(0.6)
@@ -59,7 +59,7 @@ class DebouncedBroadcastTests(TestCase):
     def test_submitting_judge_gets_fresh_leaderboard_in_response(self):
         # Debounce only delays the fan-out to OTHER devices; the HTTP response
         # stays synchronous so the submitting judge sees their change at once.
-        with mock.patch("tabapp.consumers.broadcast_board"):
+        with mock.patch("tabapp.broadcast.broadcast_board"):
             resp = self._submit(self.cand_a, 8)
         body = resp.json()
         self.assertTrue(body["ok"])
@@ -67,11 +67,11 @@ class DebouncedBroadcastTests(TestCase):
         self.assertEqual(float(row["grand_total"]), 8.0)
 
     def test_debounce_helper_never_drops_the_final_state(self):
-        from tabapp.views import _debounced_broadcast
+        from tabapp.broadcast import schedule_broadcast
 
-        with mock.patch("tabapp.consumers.broadcast_board") as broadcast:
+        with mock.patch("tabapp.broadcast.broadcast_board") as broadcast:
             for i in range(4):
-                _debounced_broadcast([{"grand_total": i}], delay=0.3)
+                schedule_broadcast([{"grand_total": i}], delay=0.3)
             self.assertEqual(broadcast.call_count, 0)
             time.sleep(0.7)
         self.assertEqual(broadcast.call_count, 1)

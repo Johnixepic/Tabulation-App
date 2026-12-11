@@ -1,14 +1,15 @@
 """WebSocket consumer for the live board.
 
-Judges write via plain HTTP (idempotent). Whenever a score changes, views broadcast
-the recomputed leaderboard to every device on the `board` channel group here.
-Uses the default InMemoryChannelLayer (one ASGI process, fine for LAN).
+Judges write via plain HTTP (idempotent); the fan-out of fresh leaderboards
+lives in `tabapp.broadcast` (debounced, failure-reported). This consumer only
+receives and forwards: it gates access on connect and relays group messages
+to each client. Uses the default InMemoryChannelLayer (one ASGI process, fine
+for LAN).
 """
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
-from channels.layers import get_channel_layer
-from asgiref.sync import async_to_sync, sync_to_async
+from asgiref.sync import sync_to_async
 
-CHANNEL_GROUP = "board"
+from tabapp.broadcast import CHANNEL_GROUP
 
 
 class BoardConsumer(AsyncJsonWebsocketConsumer):
@@ -54,14 +55,3 @@ class BoardConsumer(AsyncJsonWebsocketConsumer):
     async def board_message(self, event):
         """Forward a leaderboard broadcast to this client."""
         await self.send_json({"leaderboard": event["leaderboard"]})
-
-
-def broadcast_board(leaderboard):
-    """Push a fresh leaderboard to all connected board clients."""
-    layer = get_channel_layer()
-    if layer is None:
-        return
-    async_to_sync(layer.group_send)(
-        CHANNEL_GROUP,
-        {"type": "board.message", "leaderboard": leaderboard},
-    )

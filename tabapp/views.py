@@ -1,6 +1,5 @@
 """Views for the Local Tabulation app."""
 import secrets
-import threading
 
 from django.contrib import messages as msgs
 from django.contrib.auth import authenticate, logout
@@ -16,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, reverse, render
 
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from tabapp.broadcast import health, schedule_broadcast
 from tabapp.models import Brand, Candidate, Judge, Round, Score, User
 from tabapp.services import (
     compute_finalist_board,
@@ -24,51 +24,6 @@ from tabapp.services import (
     serialize_palette,
 )
 from django.utils import timezone
-
-
-# --- Debounced WebSocket broadcast (ticket #18) -----------------------------
-# Every score write recomputes the leaderboard and fans it out over WebSockets.
-# When many judges submit at once that is a thundering herd: N submissions ->
-# N full recomputes + broadcasts. Debouncing batches rapid writes into ONE
-# broadcast `BROADCAST_DEBOUNCE_SECONDS` after the last one, so the board
-# refreshes with the final state and nothing is dropped. The submitting judge
-# still gets the fresh leaderboard in their HTTP response immediately.
-# Caveat (accepted): the timer lives in this process's memory, so a restart
-# simply loses pending broadcasts, which the polling fallback covers.
-
-BROADCAST_DEBOUNCE_SECONDS = 0.2
-
-_broadcast_lock = threading.Lock()
-_broadcast_timer = None
-
-
-def _flush_broadcast(leaderboard):
-    """Send one debounced broadcast (runs on the timer thread)."""
-    global _broadcast_timer
-    with _broadcast_lock:
-        _broadcast_timer = None
-    try:
-        from tabapp.consumers import broadcast_board
-
-        broadcast_board(leaderboard)
-    except Exception:
-        # Interpreter shutdown or a channel-layer hiccup: drop this one
-        # broadcast. The board's polling fallback keeps clients fresh, and
-        # the next score write schedules a new broadcast anyway.
-        pass
-
-
-def _debounced_broadcast(leaderboard, delay=None):
-    """Schedule a broadcast, cancelling any still-pending one."""
-    global _broadcast_timer
-    if delay is None:
-        delay = BROADCAST_DEBOUNCE_SECONDS
-    with _broadcast_lock:
-        if _broadcast_timer is not None:
-            _broadcast_timer.cancel()
-        timer = threading.Timer(delay, _flush_broadcast, args=(leaderboard,))
-        _broadcast_timer = timer
-        timer.start()
 
 
 def index(request):
@@ -491,8 +446,10 @@ def score_submit(request):
 
     leaderboard = compute_leaderboard()
     # Debounced fan-out to other devices; this judge's response carries the
-    # fresh leaderboard synchronously either way.
-    _debounced_broadcast(leaderboard)
+    # fresh leaderboard synchronously either way. Broadcast failures are
+    # reported (logged + dashboard banner), never absorbed silently — see
+    # tabapp.broadcast for the delivery contract.
+    schedule_broadcast(leaderboard)
     return JsonResponse({"ok": True, "created": is_new, "leaderboard": leaderboard})
 
 
@@ -832,6 +789,8 @@ def admin_dashboard(request):
         "judge_count": judge_count,
         "round_count": round_count,
         "candidate_count": candidate_count,
+        # Broadcast health for the failure banner; healthy = no banner.
+        "broadcast_health": health(),
     })
 
 

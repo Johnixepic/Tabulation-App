@@ -40,6 +40,15 @@
     <p class="muted">Manage your tabulation system</p>
   </div>
 
+  {% if broadcast_health.failing %}
+  {# Broadcast failures are never silent: see tabapp.broadcast's contract. #}
+  <div class="msg error" role="alert">
+    Live board updates failing — {{ broadcast_health.consecutive }} consecutive,
+    last at {{ broadcast_health.last_failure|time:"H:i:s" }}. Scores are still saving;
+    the board refreshes on the next submission.
+  </div>
+  {% endif %}
+
   <!-- Stats Cards -->
   <div class="grid g3" style="margin: 24px 0;">
     <div class="card stat-card">
