@@ -17,8 +17,9 @@ No internet is required at runtime.
 * Best-per-round and best-total highlighting on the board and results sheet; top-3 medal tints.
 
 **Live board & results**
-* Live leaderboard pushed to every device over WebSockets, with polling fallback and fast
-  recovery from sleep/network drops.
+* Live leaderboard pushed to every device over WebSockets, backed by an always-on HTTP
+  freshness poll with an honest live/stale status chip and fast recovery from
+  sleep/network drops.
 * Anonymous public screens (auditorium displays) via a visibility toggle; authenticated judge
   accounts are always blocked from standings.
 * Printable final results (`/results/`): top-3 podium + full ranked table, print-ready.

@@ -105,13 +105,14 @@ serialize_palette(palette: dict) -> str
 
 ```python
 class BoardConsumer(AsyncJsonWebsocketConsumer):
-    connect()   # Auth guard → reject unauthenticated; join "board" group
+    connect()    # Auth guard → reject unauthenticated; join "board" group; send snapshot
     disconnect() # Leave group
-    receive_json() # On connect, request immediate snapshot
     board_message() # Forward leaderboard event to client
 ```
 
-**Fan-out** lives in `tabapp/broadcast.py` (next section); the consumer only receives and forwards.
+**Fan-out** lives in `tabapp/broadcast.py` (next section); the consumer only gates and forwards.
+No `receive_json` override: stray inbound frames are no-ops (Channels base class), never
+recompute triggers — the board is push-only.
 
 **Channel layer:** Uses Django's default `InMemoryChannelLayer` (fine for single-process LAN deployment). For multi-process later, swap to Redis.
 
@@ -175,10 +176,12 @@ which the healing model covers.
 
 Self-contained WebSocket client. No dependencies.
 
-- Connects to `ws://<host>/ws/board/`
-- On connect: requests initial snapshot
-- On message: re-renders the leaderboard table
-- On close: exponential backoff reconnect (500ms → 1s → 2s → 5s max)
+- Connects to `ws://<host>/ws/board/` (prelim board; the finals board polls only)
+- Always-on HTTP freshness poll (`/board/data/`) in **both** modes: prelims 10s as a
+  backstop under the WS feed, finals 2.5s as their feed — self-heals silently dead sockets
+- Honest status chip: green "live" on any successful render (WS or poll), amber
+  "stale — retrying" after 3 consecutive failures, auto-recovers; transition-only console logs
+- On close: exponential backoff reconnect (500ms → 1s → 2s → 5s max) + immediate snapshot refresh
 - Uses Wake Lock API to keep tablets awake
 
 ---
