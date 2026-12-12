@@ -184,9 +184,18 @@ class ScoreSubmitTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(resp.json()["error"], "missing judge")
 
-    def test_unknown_judge_email_is_404(self):
+    def test_anonymous_payload_cannot_impersonate_via_judge_email(self):
+        # Regression (R1): the judge_email fallback let any anonymous LAN client
+        # submit as any judge by typing their address. The field is ignored now,
+        # and an unknown address gets the same honest 400 — no 404 oracle for
+        # guessing which emails belong to real judges.
+        resp = post_json(self.client, self.url, self.payload(judge_email=self.judge.email))
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "missing judge")
+        self.assertEqual(Score.objects.count(), 0)
         resp = post_json(self.client, self.url, self.payload(judge_email="ghost@event.local"))
-        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(Score.objects.count(), 0)
 
     def test_missing_fields_is_400(self):
         self.client.force_login(self.judge_user)
@@ -266,23 +275,16 @@ class ScoreSubmitTests(TestCase):
         self.assertIsNotNone(score.edited_at)
         self.assertEqual(score.edited_by, self.judge_user)
 
-    def test_token_submit_without_user_does_not_stamp_edited_by(self):
-        add_score(self.rnd, self.cand, self.judge, 5)
-        resp = post_json(
-            self.client, self.url, self.payload(judge_email="jane@event.local", value=7)
-        )
-        self.assertEqual(resp.status_code, 200)
-        score = Score.objects.get()
-        self.assertEqual(str(score.value), "7.000")
-        self.assertIsNotNone(score.edited_at)
-        self.assertIsNone(score.edited_by)
-
-    def test_authenticated_judge_takes_precedence_over_payload_email(self):
+    def test_payload_judge_email_is_ignored_for_authenticated_judge(self):
+        # R1 follow-through: with the fallback gone, a judge_email in the body is
+        # dead weight — the score always belongs to the logged-in account's Judge.
         other = make_judge(name="Other", email="other@event.local")
         self.client.force_login(self.judge_user)
-        post_json(self.client, self.url, self.payload(judge_email="other@event.local"))
-        self.assertEqual(Score.objects.get().judge, self.judge)
-        self.assertNotEqual(Score.objects.get().judge, other)
+        resp = post_json(self.client, self.url, self.payload(judge_email="other@event.local"))
+        self.assertTrue(resp.json()["ok"])
+        score = Score.objects.get()
+        self.assertEqual(score.judge, self.judge)
+        self.assertNotEqual(score.judge, other)
 
     def test_unlinked_account_self_heals_from_orphan_judge(self):
         # Regression: an account created outside seed_event can lose its Judge

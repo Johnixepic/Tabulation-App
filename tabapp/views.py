@@ -13,7 +13,7 @@ from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
 
-from django.views.decorators.csrf import csrf_exempt
+
 from django.views.decorators.http import require_POST
 from tabapp.broadcast import health, schedule_broadcast
 from tabapp.models import (
@@ -346,14 +346,16 @@ def final_results(request):
     )
 
 
-@csrf_exempt  # Idempotent upsert of a single judge input.
 def score_submit(request):
     """Idempotent upsert of a single judge input + recompute leaderboard snapshot."""
     if request.method != "POST":
         return JsonResponse({"error": "POST only"}, status=405)
 
-    # Resolve the submitting judge from the authenticated account first (audit trail),
-    # then fall back to an explicit judge_email for token/script based submits.
+    # The submitting judge is always the authenticated account (audit trail).
+    # The old judge_email fallback was removed: no token system ever existed
+    # behind it, so it was pure impersonation surface — any anonymous LAN
+    # client could submit as any judge by typing their address. Anonymous posts
+    # die on "missing judge" below; a stray judge_email in the payload is ignored.
     authed_judge = getattr(request.user, "judge_profile", None)
     if authed_judge is None and request.user.is_authenticated:
         # Self-heal: a manually created account can end up without its Judge
@@ -374,14 +376,8 @@ def score_submit(request):
         data = _read_json(request)
     except ValueError:
         return JsonResponse({"error": "invalid request body"}, status=400)
-    judge_email = data.get("judge_email")
     if authed_judge:
         judge = authed_judge
-    elif judge_email:
-        try:
-            judge = Judge.objects.get(email=judge_email)
-        except Judge.DoesNotExist:
-            return JsonResponse({"error": "unknown judge"}, status=404)
     elif request.user.is_authenticated:
         return JsonResponse(
             {"error": "no judge profile is linked to this account; ask an admin to link it in /manage/judges/"},
