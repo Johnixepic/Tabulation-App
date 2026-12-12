@@ -1,10 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block navbar_actions %}
-  <button class="btn btn-ghost btn-sm" onclick="saveTheme()">Save Theme</button>
-{% endblock %}
-
 {% block sidebar_content %}
   <a href="{% url 'tabapp:board' %}" class="sidebar-link">
     <span class="icon" aria-hidden="true">&#xF20C;</span> <span>Scoreboard</span>
@@ -81,49 +77,65 @@
     </form>
   </div>
 
-  <!-- Theme Palette -->
+  <!-- Theme Manager -->
   <div class="card" style="margin-bottom: 24px;">
-    <h2>Color Palette</h2>
-    <p class="muted">Customize your dashboard colors</p>
-    
-    <div class="grid g2" style="margin-top: 16px;">
-      <!-- Pre-selected Palettes -->
-      <div>
-        <h3>Pre-selected Palettes</h3>
-        <div class="palette-grid">
-          <div class="palette-option" data-palette="default" style="background: linear-gradient(135deg, #1f6feb, #f97316);">
-            <span>Default</span>
-          </div>
-          <div class="palette-option" data-palette="dark" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
-            <span>Dark</span>
-          </div>
-          <div class="palette-option" data-palette="green" style="background: linear-gradient(135deg, #2d5016, #4a7c2e);">
-            <span>Green</span>
-          </div>
-          <div class="palette-option" data-palette="purple" style="background: linear-gradient(135deg, #5b21b6, #7c3aed);">
-            <span>Purple</span>
-          </div>
-        </div>
-      </div>
+    <h2>Color Themes</h2>
+    <p class="muted">Saved palettes for the event brand. <strong>Apply</strong> copies a theme's colors onto the live brand (big screens and default-theme users); editing or deleting a theme afterwards never changes what is already applied.</p>
 
-      <!-- Custom Color Picker -->
-      <div>
-        <h3>Custom Colors</h3>
-        <div class="color-picker-group">
-          <label>Primary Color</label>
-          <input type="color" id="primary-color" value="#1f6feb" class="color-input">
-          
-          <label>Accent Color</label>
-          <input type="color" id="accent-color" value="#f97316" class="color-input">
-          
-          <label>Background</label>
-          <input type="color" id="bg-color" value="#0b1020" class="color-input">
-          
-          <label>Surface</label>
-          <input type="color" id="surface-color" value="#141b2e" class="color-input">
+    {% for row in themes %}
+    <div class="theme-row">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="theme_id" value="{{ row.theme.pk }}">
+        <div class="theme-head">
+          <span class="swatch-strip">
+            {% for key, value in row.chips %}<span class="swatch-chip" style="background: {{ value }};" title="{{ key }}: {{ value }}"></span>{% endfor %}
+          </span>
+          <strong>{{ row.theme.name }}</strong>
+          <details>
+            <summary>Edit</summary>
+            <div class="swatch-grid">
+              <label>Name
+                <input type="text" name="theme_name" value="{{ row.theme.name }}" maxlength="60" required
+                       style="padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);">
+              </label>
+              {% for key, value in row.chips %}
+              <label>{{ key }}
+                <input type="color" name="pal_{{ key }}" value="{{ value }}" class="swatch-color">
+              </label>
+              {% endfor %}
+            </div>
+          </details>
+          <span class="theme-actions">
+            <button type="submit" name="theme_action" value="apply" class="btn btn-primary btn-sm">Apply</button>
+            <button type="submit" name="theme_action" value="update" class="btn btn-ghost btn-sm">Save colors</button>
+            <button type="submit" name="theme_action" value="delete" class="btn btn-danger btn-sm"
+                    onclick="return confirm('Delete this theme? Any palette already applied to the event stays.');">Delete</button>
+          </span>
         </div>
-      </div>
+      </form>
     </div>
+    {% empty %}
+    <p class="muted" style="margin-top: 12px;">No themes saved yet — create one below.</p>
+    {% endfor %}
+
+    <form method="post" class="theme-create">
+      {% csrf_token %}
+      <input type="hidden" name="theme_action" value="create">
+      <div class="swatch-grid">
+        <label>Name
+          <input type="text" name="theme_name" maxlength="60" placeholder="New theme name" required
+                 style="padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);">
+        </label>
+        <label>primary<input type="color" name="pal_primary" value="#111827" class="swatch-color"></label>
+        <label>accent<input type="color" name="pal_accent" value="#f97316" class="swatch-color"></label>
+        <label>bg<input type="color" name="pal_bg" value="#f5f6f8" class="swatch-color"></label>
+        <label>surface<input type="color" name="pal_surface" value="#ffffff" class="swatch-color"></label>
+        <label>surface-2<input type="color" name="pal_surface-2" value="#f3f4f6" class="swatch-color"></label>
+        <label>text<input type="color" name="pal_text" value="#111827" class="swatch-color"></label>
+      </div>
+      <button type="submit" class="btn btn-accent btn-sm" style="margin-top: 12px;">Create theme</button>
+    </form>
   </div>
 
   <!-- Background Image -->
@@ -142,35 +154,65 @@
 </div>
 
 <style>
-.palette-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+.theme-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
   margin-top: 12px;
 }
-.palette-option {
-  padding: 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: center;
-  color: white;
-  font-weight: 600;
-  transition: transform 0.2s;
+.theme-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-.palette-option:hover {
-  transform: scale(1.05);
+.swatch-strip {
+  display: inline-flex;
+  gap: 5px;
+}
+.swatch-chip {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  display: inline-block;
+}
+.theme-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+}
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.swatch-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.swatch-color {
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.theme-create {
+  margin-top: 16px;
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
 }
 .color-picker-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.color-input {
-  width: 100%;
-  height: 40px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
 }
 .file-input {
   padding: 12px;
@@ -182,56 +224,8 @@
 </style>
 
 <script>
-// Palette selection
-document.querySelectorAll('.palette-option').forEach(option => {
-  option.addEventListener('click', function() {
-    const palette = this.dataset.palette;
-    applyPalette(palette);
-  });
-});
-
-function applyPalette(palette) {
-  // Apply pre-selected palette colors
-  const colors = {
-    default: { primary: '#1f6feb', accent: '#f97316', bg: '#0b1020', surface: '#141b2e' },
-    dark: { primary: '#6366f1', accent: '#8b5cf6', bg: '#1a1a2e', surface: '#16213e' },
-    green: { primary: '#2d5016', accent: '#4a7c2e', bg: '#0a1f0a', surface: '#142914' },
-    purple: { primary: '#5b21b6', accent: '#7c3aed', bg: '#1e1b4b', surface: '#2e2a5e' }
-  };
-  
-  const c = colors[palette];
-  document.getElementById('primary-color').value = c.primary;
-  document.getElementById('accent-color').value = c.accent;
-  document.getElementById('bg-color').value = c.bg;
-  document.getElementById('surface-color').value = c.surface;
-  
-  // Update CSS variables
-  document.documentElement.style.setProperty('--primary', c.primary);
-  document.documentElement.style.setProperty('--accent', c.accent);
-  document.documentElement.style.setProperty('--bg', c.bg);
-  document.documentElement.style.setProperty('--surface', c.surface);
-}
-
 function csrftoken() {
   return document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-}
-
-function saveTheme() {
-  // Save theme settings to server
-  const theme = {
-    primary: document.getElementById('primary-color').value,
-    accent: document.getElementById('accent-color').value,
-    bg: document.getElementById('bg-color').value,
-    surface: document.getElementById('surface-color').value
-  };
-  
-  fetch('{% url 'tabapp:save_theme' %}', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken() },
-    body: JSON.stringify(theme)
-  }).then(r => {
-    if (r.ok) alert('Theme saved!'); else alert('Save failed (' + r.status + ')');
-  });
 }
 
 function uploadBackground() {

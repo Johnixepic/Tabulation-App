@@ -1,6 +1,5 @@
 """Staff/admin flows: board gating, finalize, CRUD screens, export, reset, branding."""
 import base64
-import json
 import tempfile
 from decimal import Decimal
 from unittest import mock
@@ -376,6 +375,33 @@ class AdminRoundsTests(TestCase):
         rnd.refresh_from_db()
         self.assertFalse(rnd.judges.exists())
 
+    def test_staff_linked_judges_hidden_from_picker(self):
+        """Admin accounts that keep a Judge identity are not scoring judges."""
+        staff_user = make_user(username="boss2", role="admin", is_staff=True)
+        staff_judge = make_judge(name="Staffy", email="staffy@event.local", user=staff_user)
+        plain_judge = make_judge(name="Plain", email="plain@event.local")  # unlinked stays
+        linked_user = make_user(username="realjudge")
+        real_judge = make_judge(name="Real", email="real@event.local", user=linked_user)
+
+        resp = staff_client().get(self.url)
+        offered = list(resp.context["judges"])
+        self.assertNotIn(staff_judge, offered)
+        self.assertIn(plain_judge, offered)
+        self.assertIn(real_judge, offered)
+
+    def test_crafted_post_cannot_assign_staff_linked_judge(self):
+        staff_user = make_user(username="boss2", role="admin", is_staff=True)
+        staff_judge = make_judge(name="Staffy", email="staffy@event.local", user=staff_user)
+        client = staff_client()
+        client.post(
+            self.url,
+            {"name": "Talent", "max_score": 10, "order": 1, "judge_ids": [staff_judge.pk]},
+        )
+        rnd = Round.objects.get(name="Talent")
+        # The picker no longer offers the staff row, so a hand-crafted POST
+        # lands on the same filtered set: nothing assigned.
+        self.assertFalse(rnd.judges.exists())
+
     def test_create_round_stores_min_score(self):
         client = staff_client()
         client.post(
@@ -556,105 +582,6 @@ class BrandingTests(TestCase):
         client.post(self.url, {"pageant_name": "X" * 300})
         self.brand.refresh_from_db()
         self.assertEqual(len(self.brand.pageant_name), 120)
-
-    def test_theme_save_via_form_updates_palette(self):
-        client = staff_client()
-        client.post(
-            self.url,
-            {"theme": "1", "palette": json.dumps({"primary": "#123456"})},
-        )
-        self.brand.refresh_from_db()
-        self.assertEqual(self.brand.palette["primary"], "#123456")
-
-    def test_theme_save_with_invalid_palette_json_reports_error(self):
-        client = staff_client()
-        old = dict(self.brand.palette)
-        resp = client.post(self.url, {"theme": "1", "palette": "{not json"})
-        self.assertRedirects(resp, self.url)  # no crash
-        self.brand.refresh_from_db()
-        self.assertEqual(self.brand.palette, old)
-
-    def test_theme_save_with_non_dict_palette_is_rejected(self):
-        # Regression (#5): a bare number/list saved as-is poisoned every render
-        # (serialize_palette calls .items() on it) -> instance-wide 500s.
-        client = staff_client()
-        old = dict(self.brand.palette)
-        for raw in ("5", "[1, 2]", '"str"', "null"):
-            with self.subTest(palette=raw):
-                resp = client.post(self.url, {"theme": "1", "palette": raw})
-                self.assertRedirects(resp, self.url)
-                self.brand.refresh_from_db()
-                self.assertEqual(self.brand.palette, old)
-
-    def test_theme_save_with_non_string_values_is_rejected(self):
-        client = staff_client()
-        old = dict(self.brand.palette)
-        resp = client.post(self.url, {"theme": "1", "palette": '{"primary": 5}'})
-        self.assertRedirects(resp, self.url)
-        self.brand.refresh_from_db()
-        self.assertEqual(self.brand.palette, old)
-
-    def test_theme_save_with_missing_palette_keeps_previous(self):
-        # A POST carrying "theme" but no palette field must not wipe the palette.
-        client = staff_client()
-        old = dict(self.brand.palette)
-        resp = client.post(self.url, {"theme": "1"})
-        self.assertRedirects(resp, self.url)
-        self.brand.refresh_from_db()
-        self.assertEqual(self.brand.palette, old)
-
-    def test_save_theme_endpoint_filters_keys_and_requires_staff(self):
-        url = reverse("tabapp:save_theme")
-        client = staff_client()
-        resp = client.post(
-            url,
-            data=json.dumps({"primary": "#abcdef", "evil": "<script>", "num": 5}),
-            content_type="application/json",
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.brand.refresh_from_db()
-        self.assertEqual(self.brand.palette["primary"], "#abcdef")
-        self.assertNotIn("evil", self.brand.palette)
-        self.assertNotIn("num", self.brand.palette)
-
-        # Non-staff -> 403 JSON; GET -> 405.
-        judge_user = make_user(username="jane")
-        self.client.force_login(judge_user)
-        self.assertEqual(self.client.post(url, data="{}", content_type="application/json").status_code, 403)
-        self.assertEqual(self.client.get(url).status_code, 405)
-
-    def test_save_theme_without_valid_keys_is_400(self):
-        client = staff_client()
-        resp = client.post(
-            reverse("tabapp:save_theme"),
-            data=json.dumps({"nope": "x"}),
-            content_type="application/json",
-        )
-        self.assertEqual(resp.status_code, 400)
-
-    def test_save_theme_malformed_or_non_object_json_is_400(self):
-        # Regression (#4/#5): the "invalid JSON" handler used to be dead —
-        # _read_json swallowed malformed text — and non-object shapes crashed
-        # at data.items(). Both now land on the honest 400.
-        client = staff_client()
-        for raw in ("{not json", "[1, 2]", '"str"', "5", "null"):
-            with self.subTest(body=raw):
-                resp = client.post(
-                    reverse("tabapp:save_theme"),
-                    data=raw,
-                    content_type="application/json",
-                )
-                self.assertEqual(resp.status_code, 400)
-                self.assertEqual(resp.json()["error"], "invalid JSON")
-
-    def test_save_theme_empty_body_is_no_valid_keys(self):
-        # Lenient-empty contract: no payload -> {} -> fair "no valid palette keys".
-        client = staff_client()
-        resp = client.post(
-            reverse("tabapp:save_theme"), data="", content_type="application/json"
-        )
-        self.assertEqual(resp.status_code, 400)
-        self.assertEqual(resp.json()["error"], "no valid palette keys")
 
     @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
     def test_upload_background_saves_and_returns_url(self):

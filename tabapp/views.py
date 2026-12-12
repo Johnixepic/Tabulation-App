@@ -8,7 +8,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.db.utils import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
@@ -16,7 +16,10 @@ from django.shortcuts import get_object_or_404, redirect, reverse, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from tabapp.broadcast import health, schedule_broadcast
-from tabapp.models import Brand, Candidate, Judge, Round, Score, User
+from tabapp.models import (
+    Brand, Candidate, ColorTheme, Judge, Round, Score, User,
+    HEX_COLOR_RE, THEME_PALETTE_KEYS,
+)
 from tabapp.services import (
     compute_finalist_board,
     compute_leaderboard,
@@ -582,6 +585,18 @@ def advance_finalists(request):
     return redirect("tabapp:board")
 
 
+def _assignable_judges():
+    """Judge rows eligible for round assignment and progress tracking.
+
+    Staff-linked rows (admin accounts that keep a Judge identity) are staff,
+    not scoring judges — excluded from the round picker and the progress
+    matrix so both stay honest about who is actually scoring. Their existing
+    scores still count on the leaderboard via the Score log. Unlinked rows
+    (user=None, seeded before accounts existed) stay visible.
+    """
+    return Judge.objects.filter(Q(user__isnull=True) | Q(user__is_staff=False))
+
+
 @login_required
 def admin_rounds(request):
     """Admin view to manage rounds."""
@@ -624,14 +639,16 @@ def admin_rounds(request):
             rnd.description = description
             rnd.stage = stage
             rnd.save()
-            rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
+            # Re-filter through _assignable_judges so a crafted POST can't
+            # assign a staff-linked row the picker no longer offers.
+            rnd.judges.set(_assignable_judges().filter(pk__in=judge_ids))
         else:
             rnd = Round.objects.create(
                 name=name, max_score=max_score, min_score=min_score, order=order,
                 description=description, stage=stage,
             )
             if judge_ids:
-                rnd.judges.set(Judge.objects.filter(pk__in=judge_ids))
+                rnd.judges.set(_assignable_judges().filter(pk__in=judge_ids))
         return redirect("tabapp:admin_rounds")
 
     rounds = list(Round.objects.all())
@@ -652,7 +669,7 @@ def admin_rounds(request):
     next_order = (Round.objects.aggregate(m=Max("order"))["m"] or 0) + 1
     return render(
         request, "admin_rounds.html",
-        {"rounds": rounds, "judges": Judge.objects.all(),
+        {"rounds": rounds, "judges": _assignable_judges(),
          "assigned_names": assigned_names, "assigned_ids_json": assigned_ids,
          "rounds_json": rounds_json, "next_order": next_order},
     )
@@ -837,7 +854,9 @@ def admin_progress(request):
 
     from django.db.models import Count
 
-    judges = list(Judge.objects.order_by("name"))
+    # Staff-linked Judge rows are excluded (see _assignable_judges): admins
+    # are not scoring judges, and the matrix is the event-night coverage view.
+    judges = list(_assignable_judges().order_by("name"))
     rounds = list(Round.objects.order_by("order", "id"))
     active_count = Candidate.objects.filter(active=True).count()
 
@@ -1097,6 +1116,23 @@ def reset_judge_password(request, judge_id):
     return redirect("tabapp:admin_judges")
 
 
+def _theme_palette_from_post(post):
+    """Collect the six swatch inputs from a theme form.
+
+    Returns (palette, None) when every key holds a valid 3/6-digit hex color
+    (normalized to lowercase), or (None, error_message) on the first bad one.
+    """
+    palette = {}
+    for key in THEME_PALETTE_KEYS:
+        value = (post.get(f"pal_{key}") or "").strip().lower()
+        if not HEX_COLOR_RE.match(value):
+            return None, f"'{key}' must be a hex color like #1f6feb."
+        if len(value) == 4:  # expand shorthand (#abc → #aabbcc) so the
+            value = "#" + "".join(ch * 2 for ch in value[1:])  # <input type=color> round-trips safely
+        palette[key] = value
+    return palette, None
+
+
 @login_required
 def admin_settings(request):
     """Admin view for brand settings and theme."""
@@ -1107,28 +1143,59 @@ def admin_settings(request):
     brand = current_brand()
     
     if request.method == "POST":
-        # Handle theme save
-        if "theme" in request.POST:
-            import json
-            raw = request.POST.get("palette", "")
-            try:
-                palette = json.loads(raw) if raw else None
-            except ValueError:
-                palette = None
-            # Shape guard: the palette must be a non-empty object of string
-            # values. Anything else (a bare number, a list, non-string values)
-            # would poison every render — serialize_palette calls .items() on
-            # it — so reject and keep the previous palette instead.
-            if (
-                not isinstance(palette, dict)
-                or not palette
-                or not all(isinstance(v, str) for v in palette.values())
-            ):
-                msgs.error(request, "Invalid palette; the previous one was kept.")
-            else:
-                brand.palette = palette
-                brand.save()
-                msgs.success(request, "Theme saved!")
+        # Theme manager: every row form (create/update/delete/apply) carries
+        # theme_action; the event-identity and logo forms don't, so the three
+        # branches stay mutually exclusive on one route.
+        if "theme_action" in request.POST:
+            action = request.POST.get("theme_action")
+            if action == "create":
+                name = (request.POST.get("theme_name") or "").strip()[:60]
+                palette, err = _theme_palette_from_post(request.POST)
+                if not name:
+                    msgs.error(request, "Theme name is required.")
+                elif err:
+                    msgs.error(request, err)
+                elif ColorTheme.objects.filter(name=name).exists():
+                    msgs.error(request, f"A theme named '{name}' already exists.")
+                else:
+                    ColorTheme.objects.create(name=name, palette=palette)
+                    msgs.success(
+                        request,
+                        f"Theme '{name}' created — press Apply to put it on the event.",
+                    )
+            elif action == "update":
+                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                name = (request.POST.get("theme_name") or "").strip()[:60]
+                palette, err = _theme_palette_from_post(request.POST)
+                if not name:
+                    msgs.error(request, "Theme name is required.")
+                elif err:
+                    msgs.error(request, err)
+                elif ColorTheme.objects.filter(name=name).exclude(pk=theme.pk).exists():
+                    msgs.error(request, f"A theme named '{name}' already exists.")
+                else:
+                    theme.name = name
+                    theme.palette = palette
+                    theme.save()
+                    msgs.success(request, f"Theme '{name}' updated.")
+            elif action == "apply":
+                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                # Shape guard: Apply copies the theme's palette onto the brand;
+                # a hand-mangled DB row must not poison every render. The copy
+                # (not a reference) keeps Brand.palette the source of truth and
+                # makes deleting the theme later delete-safe.
+                palette = theme.palette if isinstance(theme.palette, dict) else None
+                if not palette or not all(isinstance(v, str) for v in palette.values()):
+                    msgs.error(request, "That theme's palette is malformed; nothing was applied.")
+                else:
+                    brand.palette = dict(palette)
+                    brand.save(update_fields=["palette"])
+                    msgs.success(request, f"Applied theme '{theme.name}' to the event brand.")
+            elif action == "delete":
+                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                deleted_name = theme.name
+                theme.delete()  # no FK: the live brand palette is untouched
+                msgs.success(request, f"Theme '{deleted_name}' deleted; the event palette is untouched.")
         # Handle event identity (name / slogan / board visibility)
         elif "pageant_name" in request.POST:
             name = (request.POST.get("pageant_name") or "").strip()
@@ -1162,33 +1229,11 @@ def admin_settings(request):
             msgs.success(request, "Logo updated!")
         
         return redirect("tabapp:admin_settings")
-    
-    return render(request, "admin_settings.html", {"brand": brand})
 
-
-@login_required
-def save_theme(request):
-    """Persist palette keys from the settings page (JSON POST)."""
-    if request.method != "POST":
-        return JsonResponse({"error": "POST only"}, status=405)
-    if not request.user.is_staff:
-        return JsonResponse({"error": "Staff only"}, status=403)
-    # Strict body parse (see _read_json): malformed or non-object JSON raises
-    # ValueError here, so this handler is the honest 400 it looks like. It used
-    # to be dead — _read_json swallowed malformed text — and the shapes that
-    # slipped through crashed later at data.items().
-    try:
-        data = _read_json(request)
-    except ValueError:
-        return JsonResponse({"error": "invalid JSON"}, status=400)
-    allowed = {"primary", "accent", "bg", "surface"}
-    palette = {k: v for k, v in data.items() if k in allowed and isinstance(v, str)}
-    if not palette:
-        return JsonResponse({"error": "no valid palette keys"}, status=400)
-    brand = current_brand()
-    brand.palette.update(palette)
-    brand.save(update_fields=["palette"])
-    return JsonResponse({"ok": True})
+    # Chips are pre-built as (key, value) pairs: hyphenated keys like
+    # "surface-2" can't be reached by dot lookup in a template.
+    themes = [{"theme": t, "chips": t.palette_items()} for t in ColorTheme.objects.all()]
+    return render(request, "admin_settings.html", {"brand": brand, "themes": themes})
 
 
 @login_required

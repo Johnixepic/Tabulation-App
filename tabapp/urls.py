@@ -34,8 +34,7 @@ urlpatterns = [
     path("manage/judges/delete/<int:judge_id>/", views.delete_judge, name="delete_judge"),
     path("manage/candidates/delete/<int:candidate_id>/", views.delete_candidate, name="delete_candidate"),
     path("manage/rounds/delete/<int:round_id>/", views.delete_round, name="delete_round"),
-    # Settings JSON endpoints (theme + board background)
-    path("manage/theme/save/", views.save_theme, name="save_theme"),
+    # Settings JSON endpoints (board background)
     path("manage/background/upload/", views.upload_background, name="upload_background"),
     # Export/Reset
     path("export/", views.export_scores, name="export_scores"),

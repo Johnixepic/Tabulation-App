@@ -65,6 +65,21 @@ class AdminProgressTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "No judges configured")
 
+    def test_staff_linked_judges_excluded_from_matrix(self):
+        """Admin accounts keeping a Judge identity are not scoring judges."""
+        make_round(max_score=10)
+        staff_user = make_user(username="bossjudge", role="admin", is_staff=True)
+        make_judge(name="Staffy", user=staff_user)          # staff-linked: hidden
+        make_judge(name="Plain")                            # unlinked: stays
+        linked_user = make_user(username="realjudge")
+        make_judge(name="RealJudge", user=linked_user)      # non-staff linked: stays
+
+        resp = staff_client().get(reverse("tabapp:admin_progress"))
+        names = [r["judge"].name for r in resp.context["rows"]]
+        self.assertNotIn("Staffy", names)
+        self.assertIn("Plain", names)
+        self.assertIn("RealJudge", names)
+
     def test_inactive_candidates_excluded_from_denominator(self):
         rnd = make_round(max_score=10)
         active = make_candidate(number=1, name="Active", active=True)

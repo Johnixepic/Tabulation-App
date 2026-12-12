@@ -8,6 +8,8 @@ Scoring model (from Miss Totolan.xlsx):
 Live-board concurrency: writes are append-only + idempotent (unique round/candidate/judge);
 aggregates are recomputed from the Score log so reads never scan it under load.
 """
+import re
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
@@ -144,6 +146,16 @@ def _default_brand_palette():
     }
 
 
+# The six palette keys every ColorTheme swatch carries (CSS custom-property
+# names without the leading "--"). Order is canonical: structure first, then
+# canvas/surfaces, then text.
+THEME_PALETTE_KEYS = ("primary", "accent", "bg", "surface", "surface-2", "text")
+
+# 3- or 6-digit hex colors (#abc / #a1b2c3), the only shapes a CSS custom
+# property may carry here — anything else could break out of the declaration.
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})$")
+
+
 class Brand(models.Model):
     """Singleton: per-event branding + board visibility. Admin-configurable."""
 
@@ -202,6 +214,72 @@ class Brand(models.Model):
                 "palette": (
                     "Palette must be a JSON object of string values, e.g. "
                     '{"primary": "#111827", "accent": "#f97316"}.'
+                )
+            })
+
+
+class ColorTheme(models.Model):
+    """A saved color palette the admin can apply to the event brand.
+
+    Apply *copies* the palette onto Brand.palette — there is no foreign key,
+    so deleting a theme never touches the live brand and the event palette
+    stays the source of truth for anonymous big screens and default-theme
+    users. Per-user personal themes (User.theme) still override it on each
+    logged-in user's own screens.
+    """
+
+    name = models.CharField(max_length=60, unique=True)
+    palette = models.JSONField(
+        default=dict,
+        help_text=(
+            "JSON object with the six swatch keys: " + ", ".join(THEME_PALETTE_KEYS)
+            + ". Every value must be a hex color."
+        ),
+    )
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "color theme"
+        verbose_name_plural = "color themes"
+
+    def __str__(self):
+        return self.name
+
+    def palette_items(self):
+        """(key, value) pairs for all six swatches, in canonical order.
+
+        Poison-resistant: a non-dict palette (hand-edited DB row) yields empty
+        values instead of crashing the settings page that renders the chips.
+        """
+        palette = self.palette if isinstance(self.palette, dict) else {}
+        return [(key, palette.get(key, "")) for key in THEME_PALETTE_KEYS]
+
+    def clean(self):
+        """Require all six swatch keys with hex values (Django admin validates forms).
+
+        The theme manager UI always submits the full set; this guard exists so
+        a hand-pasted palette in Django's admin gets an honest error instead of
+        landing half-empty on the event brand after Apply.
+        """
+        super().clean()
+        if not isinstance(self.palette, dict):
+            raise ValidationError({"palette": "Palette must be a JSON object."})
+        missing = [key for key in THEME_PALETTE_KEYS if key not in self.palette]
+        if missing:
+            raise ValidationError({
+                "palette": f"Missing swatch key(s): {', '.join(missing)}."
+            })
+        bad = [
+            key for key, value in self.palette.items()
+            if key in THEME_PALETTE_KEYS and not (
+                isinstance(value, str) and HEX_COLOR_RE.match(value)
+            )
+        ]
+        if bad:
+            raise ValidationError({
+                "palette": (
+                    f"Swatch value(s) must be hex colors like #1f6feb: "
+                    f"{', '.join(sorted(bad))}."
                 )
             })
 

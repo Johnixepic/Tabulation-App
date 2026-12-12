@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group
 from django.db import models
 from django import forms
 
-from tabapp.models import Brand, Candidate, Judge, Round, Score, User
+from tabapp.models import Brand, Candidate, ColorTheme, Judge, Round, Score, User
 
 
 
@@ -33,6 +33,16 @@ admin.site.unregister(Group)  # roles handled via the `role` field; keep it simp
 @admin.register(Brand)
 class BrandAdmin(admin.ModelAdmin):
     list_display = ("pageant_name", "slogan", "board_public")
+
+
+@admin.register(ColorTheme)
+class ColorThemeAdmin(admin.ModelAdmin):
+    list_display = ("name", "palette_summary")
+
+    @admin.display(description="Palette")
+    def palette_summary(self, obj):
+        # Compact "key=value" trail of the six swatches for the list view.
+        return ", ".join(f"{key}={value}" for key, value in obj.palette_items())
 
 
 @admin.register(Candidate)
