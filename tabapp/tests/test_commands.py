@@ -171,6 +171,41 @@ class SeedEventTests(TestCase):
         self.assertEqual(Round.objects.count(), 0)
         Path(path).unlink()
 
+    def test_rounds_file_rejects_empty_name(self):
+        # ",10" would seed an unnamed round (blank board column); refuse loudly.
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(",10\n")
+            path = fh.name
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", rounds_file=path)
+        self.assertIn("empty round name", str(ctx.exception))
+        # Atomic handler: no default five rounds land either.
+        self.assertEqual(Round.objects.count(), 0)
+        Path(path).unlink()
+
+    def test_duplicate_candidate_number_raises(self):
+        # Last-wins would silently drop the earlier entry's name.
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", candidates="1=Alice;1=Bea")
+        self.assertIn("duplicate candidate number 1", str(ctx.exception))
+        self.assertEqual(Candidate.objects.count(), 0)
+
+    def test_duplicate_candidate_number_across_sources_raises(self):
+        # --candidates and the roster file merge into one dict; a collision
+        # between the two sources is just as silent.
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write("1,Alice\n2,Bea\n")
+            path = fh.name
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", candidates="1=Alice Santos", file=path)
+        self.assertIn("duplicate candidate number 1", str(ctx.exception))
+        self.assertEqual(Candidate.objects.count(), 0)
+        Path(path).unlink()
+
 
 class ResetScoresCommandTests(TestCase):
     def setUp(self):

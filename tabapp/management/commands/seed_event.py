@@ -62,6 +62,9 @@ def parse_candidates(opts):
                 raise CommandError(f"candidate number must be an integer: {num_s!r}")
             if not name.strip():
                 raise CommandError(f"empty name for candidate {num}")
+            if num in out:
+                # Last-wins would silently drop the earlier entry's intent.
+                raise CommandError(f"duplicate candidate number {num} in seeding input")
             out[num] = name.strip()
     if opts["file"]:
         with open(opts["file"], encoding="utf-8") as fh:
@@ -77,6 +80,8 @@ def parse_candidates(opts):
                 if not name.strip():
                     # Same contract as --candidates: a blank-named candidate is useless.
                     raise CommandError(f"empty name for candidate {num}")
+                if num in out:
+                    raise CommandError(f"duplicate candidate number {num} in seeding input")
                 out[num] = name.strip()
     return out
 
@@ -197,6 +202,10 @@ class Command(BaseCommand):
                 except ValueError:
                     raise CommandError(f"bad rounds line (want 'NAME,MAX_SCORE'): {line!r}")
                 name = name_s.strip()
+                if not name:
+                    # Same contract as candidates: an unnamed round is useless
+                    # (and would render as a blank board column).
+                    raise CommandError(f"empty round name in {rounds_file!r}: {line!r}")
                 if max_score <= 0:
                     # A zero/negative cap makes the round unscoreable (every value
                     # fails min<=value<=max); refuse loudly at setup time.
