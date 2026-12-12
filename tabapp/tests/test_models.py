@@ -1,6 +1,7 @@
 """Model-layer tests: constraints, ordering, defaults, singleton behaviour."""
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
@@ -21,6 +22,23 @@ class UserModelTests(TestCase):
 
 
 class BrandTests(TestCase):
+    def test_clean_rejects_non_dict_palette(self):
+        # Regression (#7 write path): Django admin validates forms with
+        # full_clean(); a bare string/list palette must fail at the source.
+        for poisoned in ("oops", [1, 2], 5, None):
+            with self.subTest(palette=poisoned):
+                brand = Brand(palette=poisoned)
+                with self.assertRaises(ValidationError):
+                    brand.clean()
+
+    def test_clean_accepts_object_of_strings(self):
+        Brand(palette={"primary": "#111827"}).clean()  # no raise
+        Brand(palette={}).clean()  # empty is harmless: renders :root defaults
+
+    def test_clean_rejects_non_string_values(self):
+        with self.assertRaises(ValidationError):
+            Brand(palette={"primary": 5}).clean()
+
     def test_default_palette_is_not_shared_between_instances(self):
         # The default must be a callable, not a module-level dict literal:
         # otherwise every Brand would mutate the same object.

@@ -28,12 +28,6 @@ def app_version() -> str:
 
 
 @register.filter
-def palette_vars(palette):
-    """Return a CSS custom-property string from a brand palette dict."""
-    return " ".join(f"{k}:{v}" for k, v in (palette or {}).items())
-
-
-@register.filter
 def theme_is_dark(theme) -> bool:
     """True when the theme is a dark one (Midnight or any "<hue>-night")."""
     return User.is_dark_theme(theme)

@@ -508,6 +508,18 @@ class ExportResetTests(TestCase):
         self.assertTrue(all(r["grand_total"] == 0 for r in rows))
 
 
+class PalettePoisonRenderTests(TestCase):
+    """Regression (#7): a poisoned Brand.palette degrades to defaults, never 500s."""
+
+    def test_poisoned_palette_still_renders_login(self):
+        # JSONField happily stores any JSON value; simulate the poison directly.
+        Brand.objects.update(palette="oops")
+        resp = self.client.get(reverse("tabapp:login"))
+        self.assertEqual(resp.status_code, 200)
+        # Defaults are emitted inline so the page keeps its brand look.
+        self.assertContains(resp, "--primary:#111827")
+
+
 class BrandingTests(TestCase):
     def setUp(self):
         self.brand = Brand.objects.get_or_create(pk=1)[0]

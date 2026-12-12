@@ -164,6 +164,32 @@ class BrandUtilTests(TestCase):
     def test_serialize_palette_empty(self):
         self.assertEqual(serialize_palette({}), "")
 
+    def test_serialize_palette_poisoned_falls_back_to_defaults(self):
+        # Regression (#7): a non-dict palette (Django admin JSON, DB surgery)
+        # used to AttributeError on .items() — the context processor renders on
+        # every page, so one bad save 500'd the whole instance.
+        from tabapp.models import _default_brand_palette
+
+        expected = " ".join(f"--{k}:{v}" for k, v in _default_brand_palette().items())
+        for poisoned in ("oops", [1, 2], None, 5):
+            with self.subTest(palette=poisoned):
+                self.assertEqual(serialize_palette(poisoned), expected)
+
+    def test_serialize_palette_skips_entries_that_could_break_css(self):
+        # Keys/values are inlined into <style> via |safe: anything that could
+        # escape the custom-property declaration is dropped, not rendered.
+        palette = {
+            "accent": "#f97316",                    # clean entry survives
+            "evil": "red; } body { display:none",   # breakout characters
+            "bad key": "blue",                      # key with a space
+            "count": 5,                             # non-string value
+        }
+        self.assertEqual(serialize_palette(palette), "--accent:#f97316")
+
+    def test_serialize_palette_all_entries_unusable_is_empty(self):
+        # Empty result -> "" (no inline block; style.css :root defaults apply).
+        self.assertEqual(serialize_palette({"bad key": "red"}), "")
+
 
 class RoundActiveTests(TestCase):
     def test_round_active_mirrors_not_finalized(self):

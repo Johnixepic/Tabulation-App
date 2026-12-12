@@ -7,9 +7,12 @@ Rule (from Miss Totolan.xlsx):
 
 Computed from the Score log on demand; never stored under load (reads never scan).
 """
+import logging
+import re
 from decimal import Decimal
+
 from django.db.models import Avg, Q
-from tabapp.models import Brand, Candidate, Round, Score
+from tabapp.models import Brand, Candidate, Round, Score, _default_brand_palette
 
 
 def _round_averages(candidate):
@@ -169,11 +172,56 @@ def current_brand():
     return brand
 
 
+logger = logging.getLogger(__name__)
+
+# Palette entries are inlined into <style>:root { ... } via |safe: keys become
+# custom-property names and values are raw CSS declarations. Anything that could
+# break out of the declaration (braces, semicolons, whitespace) or isn't a sane
+# identifier is skipped rather than rendered.
+_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_VALUE_BAD_RE = re.compile(r"[\s{};]")
+
+_palette_warned = False
+
+
+def _warn_palette_once(message, *args):
+    """Log a palette problem at most once per process (renders are frequent)."""
+    global _palette_warned
+    if not _palette_warned:
+        _palette_warned = True
+        logger.warning(message, *args)
+
+
 def serialize_palette(palette):
-    """CSS custom properties from the palette for template use."""
-    css_vars = {f"--{k}": v for k, v in palette.items()}
-    vars_str = " ".join(f"{k}:{v}" for k, v in css_vars.items())
-    return vars_str
+    """CSS custom properties from the palette for template use.
+
+    Poison-resistant read path: whatever poisoned Brand.palette (Django admin
+    JSON entry, DB surgery), a non-dict value is replaced with the module
+    defaults so no screen 500s — the context processor renders on every page.
+    Entries that could break out of a CSS custom-property declaration are
+    skipped. An empty result yields "" (style.css :root defaults apply).
+    """
+    if not isinstance(palette, dict):
+        _warn_palette_once(
+            "Brand.palette is not an object (got %s); rendering default palette.",
+            type(palette).__name__,
+        )
+        palette = _default_brand_palette()
+    css_vars = {}
+    for key, value in palette.items():
+        if (
+            not isinstance(key, str)
+            or not _KEY_RE.match(key)
+            or not isinstance(value, str)
+            or _VALUE_BAD_RE.search(value)
+        ):
+            _warn_palette_once(
+                "Brand.palette entry %r: %r is unusable as a CSS variable; skipped.",
+                key, value,
+            )
+            continue
+        css_vars[f"--{key}"] = value
+    return " ".join(f"{k}:{v}" for k, v in css_vars.items())
 
 
 def round_active(rnd):

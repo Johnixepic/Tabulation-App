@@ -10,6 +10,7 @@ aggregates are recomputed from the Score log so reads never scan it under load.
 """
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -184,6 +185,25 @@ class Brand(models.Model):
 
     def __str__(self):
         return self.pageant_name or "Brand"
+
+    def clean(self):
+        """Reject non-object palettes at the source (Django admin validates forms).
+
+        The palette feeds every render as CSS custom properties; a bare string
+        or list would poison them all. An empty object is allowed — it renders
+        with the stylesheet defaults. Runtime save() paths don't validate, so
+        services.serialize_palette remains the last-resort read guard.
+        """
+        super().clean()
+        if not isinstance(self.palette, dict) or not all(
+            isinstance(v, str) for v in self.palette.values()
+        ):
+            raise ValidationError({
+                "palette": (
+                    "Palette must be a JSON object of string values, e.g. "
+                    '{"primary": "#111827", "accent": "#f97316"}.'
+                )
+            })
 
 
 class Candidate(models.Model):
