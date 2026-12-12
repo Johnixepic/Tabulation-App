@@ -156,9 +156,11 @@ Judge device ──HTTP POST──► score_submit (views.py)
 
 ### Changing the brand palette
 
-1. Via Django admin: Brand settings → edit palette JSON.
-2. Via MCP server: `set_palette(primary="#...", accent="#...")` tools.
-3. CSS variables (`--primary`, `--accent`, etc.) update live on all screens; no restart needed.
+1. Via the UI: Event Settings (`/manage/settings/`) → theme manager → **Apply** on a saved
+   `ColorTheme` (copies its palette onto `Brand.palette`).
+2. Via Django admin: Brand settings → edit palette JSON.
+3. Via MCP server: `set_palette(primary="#...", accent="#...")` tools.
+4. CSS variables (`--primary`, `--accent`, etc.) update live on all screens; no restart needed.
 
 ### Running locally
 
@@ -238,8 +240,11 @@ Key decisions:
   pages are all they need; Django's console stays untouched). Unrecognized role values fall back to
   judge, so a crafted POST can't invent privileges. Self-lockout guards: an account cannot change its
   own role or delete its own row; the root superuser cannot be deleted from that page. Admins keep a
-  Judge identity (that's how the page lists them), so they can appear in round assignments and the
-  progress matrix like any other account. **Unlinked entries** (Judge rows with `user=None`, e.g.
+  Judge identity (that's how the page lists them), but staff-linked Judge rows are **not scoring
+  judges**: `_assignable_judges()` in views.py excludes them (`user__is_staff=True`) from the round
+  picker, the progress matrix, and both `rnd.judges.set()` paths (a crafted POST can't re-add them);
+  unlinked rows (`user=None`) stay visible, and an admin's existing scores still count on the board.
+  **Unlinked entries** (Judge rows with `user=None`, e.g.
   seeded before accounts existed) now surface a "No login" pill; granting Admin to one requires a
   password — the save creates the linked account with the chosen role instead of silently dropping the
   pick (old bug), and any password on such a row links it at judge level. Tested
@@ -306,6 +311,16 @@ Key decisions:
   text/muted/good/bad, surface-colored navbar); hue blocks only override palette vars. The
   `body_classes` tag emits both classes for every non-default theme, so each user's pick overrides
   the brand palette per account. Inter bundled locally (`fonts/`); no CDNs.
+- **Event colors are manageable theme rows, not hardcoded presets**: `ColorTheme` (name + six-swatch
+  hex palette: primary/accent/bg/surface/surface-2/text; migration 0013) lives on Event Settings with
+  create/edit/apply/delete dispatched by `theme_action` on the existing `admin_settings` POST route.
+  Migration 0014 seeds Guild/Midnight/Emerald/Royal with honest style.css values (the old "Default"
+  swatch was actually Midnight's colors). **Apply copies** the palette onto `Brand.palette` — no FK, so
+  deleting or editing a theme never mutates an applied event; `Brand` stays the source of truth for
+  anonymous screens and default-theme users. Per-swatch hex validation (3/6-digit accepted, lowercased,
+  shorthand expanded so `<input type=color>` round-trips); `clean()` + poison-resistant
+  `palette_items()` guard hand-mangled rows. The old preset-swatch JS and the `save_theme` JSON
+  endpoint were removed wholesale. Tested (`test_theme_manager.py`).
 - **Brand chrome is injected, not passed**: `tabapp/context_processors.py` puts `brand` + `css_vars` on
   every render, so the navbar event name and palette can't be forgotten on a screen (admin pages used to
   drift to "Pageant Tabulation"). Views passing them explicitly override with the same data. Buttons share

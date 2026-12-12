@@ -47,7 +47,7 @@ For server operations, see `RUNBOOK.md`.
 | Manage judge accounts and identities, and add **extra admin operators** | Judges (`/manage/judges/`) |
 | See which judges have scored which rounds (coverage matrix) | Progress (`/manage/progress/`) |
 | Audit trail of every score entry/edit, newest first | Activity (`/manage/activity/`) |
-| **Event Name**, slogan, logo, color palette, board background, **two-stage toggle**, **finalist count** and **carryover %**; change the Event Name for each new event | Event Settings (`/manage/settings/`) |
+| **Event Name**, slogan, logo, **color themes** (create/edit/apply event palettes), board background, **two-stage toggle**, **finalist count** and **carryover %**; change the Event Name for each new event | Event Settings (`/manage/settings/`) |
 | Make the live board visible to anonymous devices (auditorium screens) | Event Settings → board visibility toggle |
 | Download all scores as CSV | Export (`/export/`) |
 | Wipe all entered scores (destructive: double confirmation) | Reset (`/reset/scores/`) |
@@ -73,6 +73,14 @@ Click **Reset** on that judge's row. The old password can't be shown (it's store
 this sets a new one: type it, or leave the field blank and a readable password is generated and
 shown **once** in the green message — write it down and hand it to the judge. It stops working for
 everyone else the moment you submit; ask the judge to change it in **My Settings** after logging in.
+
+### Event colors (theme manager)
+Event Settings carries a list of color themes — four presets are seeded (*Guild*, *Midnight*,
+*Emerald*, *Royal*), and you can create, edit, and delete your own. Each theme is six swatches
+(primary, accent, background, surface, surface-2, text); click a swatch to pick its color.
+**Apply** copies a theme onto the event: anonymous auditorium screens and everyone whose personal
+theme is *Guild* immediately see the new colors. Applying is a copy, not a link — deleting or
+editing the theme afterwards never changes what's already applied.
 
 ### Live scoreboard
 The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
@@ -153,8 +161,8 @@ Open **My Settings** in the sidebar:
   a judge's password is changed only by an admin (**Judges** → Reset, or Django admin → Users).
   Other devices stay logged in until they log out; only the *next* login uses the new password.
 
-The admin's event palette (Event Settings) colors the default theme; your personal theme choice
-overrides it per user. Changes take effect immediately after saving.
+The admin's event colors (Event Settings → theme manager **Apply**) color the default theme; your
+personal theme choice overrides it per user. Changes take effect immediately after saving.
 
 ## 5. Troubleshooting (event day)
 

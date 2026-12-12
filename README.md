@@ -35,7 +35,8 @@ No internet is required at runtime.
   auto-generated, shown once).
 
 **Event tooling**
-* Brandable UI: event name, slogan, logo, and a live-recoloring color palette (Event Settings).
+* Brandable UI: event name, slogan, logo, and a theme manager — saved color themes you create,
+  edit, and apply to the whole event with one click (Event Settings).
 * CSV score export, a confirmed score-reset action, and a post-event archive command
   (`archive_event`: read-only JSON + CSV snapshot incl. final standings).
 * Judge progress matrix (`/manage/progress/`) and a newest-first activity feed (`/manage/activity/`).
