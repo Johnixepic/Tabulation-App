@@ -68,8 +68,10 @@ _round_averages(candidate) -> dict[int, Decimal]
 current_brand() -> Brand
     # Returns Brand.objects.get(pk=1), creates default if missing
 
-serialize_palette(palette: dict) -> str
-    # Converts palette JSON to CSS variable string for template injection
+serialize_palette(palette) -> str
+    # Converts palette JSON to a CSS variable string for template injection.
+    # Poison-proof: non-dict input falls back to the default palette; entries
+    # that could break out of a CSS declaration are skipped (warn once).
 ```
 
 **Rule:** When modifying scoring logic, edit only this file. Views and templates consume the output; they do not compute rankings themselves.
