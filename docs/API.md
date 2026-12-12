@@ -99,15 +99,14 @@ Log out the current user.
 
 **POST** `/score/submit/`
 
-Submit one judge input for one candidate in one round. Idempotent upsert: re-submitting the same (judge, candidate, round) updates the existing score — it is never duplicated, and an actual value change stamps the audit trail (`edited_at`, `edited_by`). The submitting judge is resolved from the authenticated account first; an explicit `judge_email` is only a fallback for token/script-based submits.
+Submit one judge input for one candidate in one round. Idempotent upsert: re-submitting the same (judge, candidate, round) updates the existing score — it is never duplicated, and an actual value change stamps the audit trail (`edited_at`, `edited_by`). The submitting judge is always the authenticated account: requests must carry the session cookie and the `X-CSRFToken` header. An old `judge_email` body field was once a fallback for "token/script" submits, but no token system ever backed it — anonymous clients could submit as any judge by typing their address — so it was removed; a stray `judge_email` is ignored.
 
 **Request Body (JSON or form-encoded — same field names):**
 ```json
 {
   "round": 1,
   "candidate": 5,
-  "value": 8.5,
-  "judge_email": "optional — token/script submits only"
+  "value": 8.5
 }
 ```
 
@@ -115,7 +114,7 @@ Malformed or non-object JSON gets `400 {"error": "invalid request body"}`; an em
 
 **Responses:**
 - `200 OK`: `{"ok": true, "created": bool, "leaderboard": [...]}` — the fresh leaderboard rides along in the response
-- `400 Bad Request`: invalid data (`missing field`, `invalid request body`, `invalid score value`, out of range) or round finalized
+- `400 Bad Request`: invalid data (`missing field`, `invalid request body`, `invalid score value`, out of range), round finalized, or no judge identity (anonymous / account without a linked Judge profile)
 - `403 Forbidden`: judge not assigned to this round; finals scoring restricted to the announced cast
 - `404 Not Found`: unknown round or candidate
 - `405 Method Not Allowed`: non-POST
