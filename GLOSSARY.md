@@ -7,7 +7,7 @@ Real-time pageant scoring for a single event on a LAN: judges enter scores, and 
 ### Live board delivery
 
 **Broadcast**:
-The pushed delivery of a fresh leaderboard to every connected board screen after scores change. Rapid score submissions coalesce into one broadcast after a brief quiet window, not one per submission. Delivery is best-effort; reporting a failure is not.
+The pushed delivery of a fresh leaderboard to every connected board screen after scores or competition state change (score edits, the announced cast, a full reset). Rapid score submissions coalesce into one broadcast after a brief quiet window, not one per submission. Delivery is best-effort; reporting a failure is not.
 _Avoid_: push, fan-out, WS update
 
 **Snapshot**:
