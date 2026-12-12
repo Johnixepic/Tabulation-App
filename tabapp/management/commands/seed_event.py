@@ -71,9 +71,13 @@ def parse_candidates(opts):
                     continue
                 num_s, _, name = line.partition(",")
                 try:
-                    out[int(num_s.strip())] = name.strip()
+                    num = int(num_s.strip())
                 except ValueError:
                     raise CommandError(f"bad roster line (want 'NUMBER,Name'): {line!r}")
+                if not name.strip():
+                    # Same contract as --candidates: a blank-named candidate is useless.
+                    raise CommandError(f"empty name for candidate {num}")
+                out[num] = name.strip()
     return out
 
 
@@ -181,6 +185,7 @@ class Command(BaseCommand):
         if not rounds_file:
             return DEFAULT_ROUNDS
         out = []
+        seen_names = set()
         with open(rounds_file, encoding="utf-8") as fh:
             for line in fh:
                 line = line.split("#", 1)[0].strip()
@@ -188,9 +193,20 @@ class Command(BaseCommand):
                     continue
                 name_s, _, max_s = line.partition(",")
                 try:
-                    out.append((name_s.strip(), float(max_s.strip())))
+                    max_score = float(max_s.strip())
                 except ValueError:
                     raise CommandError(f"bad rounds line (want 'NAME,MAX_SCORE'): {line!r}")
+                name = name_s.strip()
+                if max_score <= 0:
+                    # A zero/negative cap makes the round unscoreable (every value
+                    # fails min<=value<=max); refuse loudly at setup time.
+                    raise CommandError(f"max score must be positive: {line!r}")
+                if name in seen_names:
+                    # The same name twice would collapse via get_or_create, one
+                    # round's intent silently overwritten by the other's.
+                    raise CommandError(f"duplicate round name in {rounds_file!r}: {name!r}")
+                seen_names.add(name)
+                out.append((name, max_score))
         if not out:
             raise CommandError(f"rounds file produced no rounds: {rounds_file!r}")
         return out

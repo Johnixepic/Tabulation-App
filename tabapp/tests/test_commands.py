@@ -131,6 +131,46 @@ class SeedEventTests(TestCase):
             call_command("seed_event", rounds_file=path)
         Path(path).unlink()
 
+    def test_roster_file_rejects_empty_name(self):
+        # Same contract as --candidates: a blank name is refused, loudly.
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write("5,\n")
+            path = fh.name
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", file=path)
+        self.assertIn("empty name", str(ctx.exception))
+        self.assertEqual(Candidate.objects.count(), 0)
+        Path(path).unlink()
+
+    def test_rounds_file_rejects_non_positive_max(self):
+        # A zero cap would make the round unscoreable; refuse at setup time.
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write("Talent,0\n")
+            path = fh.name
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", rounds_file=path)
+        self.assertIn("must be positive", str(ctx.exception))
+        # Atomic handler: nothing partial lands.
+        self.assertEqual(Round.objects.count(), 0)
+        Path(path).unlink()
+
+    def test_rounds_file_rejects_duplicate_names(self):
+        # Two lines with one name would silently collapse via get_or_create.
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write("Talent,10\nTalent,20\n")
+            path = fh.name
+        with self.assertRaises(CommandError) as ctx:
+            call_command("seed_event", rounds_file=path)
+        self.assertIn("duplicate round name", str(ctx.exception))
+        self.assertEqual(Round.objects.count(), 0)
+        Path(path).unlink()
+
 
 class ResetScoresCommandTests(TestCase):
     def setUp(self):
