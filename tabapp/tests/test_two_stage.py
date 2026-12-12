@@ -135,6 +135,11 @@ class AdvanceFinalistsViewTests(TestCase):
         add_score(rnd, self.mid, judge, 7)
         add_score(rnd, self.high, judge, 9)
         self.client.force_login(self.admin)
+        # The view now broadcasts the fresh cast; keep real debounce timers out
+        # of the suite (convention: patch the views seam).
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        self.broadcast = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _advance(self):
         return self.client.post(
@@ -146,6 +151,14 @@ class AdvanceFinalistsViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         finalists = set(Candidate.objects.filter(is_finalist=True).values_list("name", flat=True))
         self.assertEqual(finalists, {"High", "Mid", "Low"})
+
+    def test_advance_broadcasts_fresh_cast(self):
+        """The announced cast reaches live boards immediately, not just via poll."""
+        self._advance()
+        self.assertTrue(self.broadcast.called)
+        rows = self.broadcast.call_args[0][0]
+        flagged = {r["name"] for r in rows if r["is_finalist"]}
+        self.assertEqual(flagged, {"High", "Mid", "Low"})
 
     def test_finalist_count_respected(self):
         self.brand.finalist_count = 1
@@ -351,6 +364,10 @@ class ResetClearsCastTests(TestCase):
         self.client.force_login(self.admin)
         cand = make_candidate(number=1, name="Alice")
         Candidate.objects.filter(pk=cand.pk).update(is_finalist=True)
+        # The reset view now broadcasts; keep real debounce timers out of the suite.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_reset_view_clears_finalists(self):
         self.client.post(reverse("tabapp:reset_scores"), follow=True)

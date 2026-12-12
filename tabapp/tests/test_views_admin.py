@@ -3,6 +3,7 @@ import base64
 import json
 import tempfile
 from decimal import Decimal
+from unittest import mock
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -457,6 +458,10 @@ class ExportResetTests(TestCase):
         self.cand = make_candidate(number=1, name="Alice")
         self.judge = make_judge(name="Jane", email="jane@event.local")
         add_score(self.rounds[0], self.cand, self.judge, Decimal("8.5"))
+        # The reset view now broadcasts; keep real debounce timers out of the suite.
+        patcher = mock.patch("tabapp.views.schedule_broadcast")
+        self.broadcast = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_export_csv_content_for_staff(self):
         client = staff_client()
@@ -491,6 +496,16 @@ class ExportResetTests(TestCase):
         resp = client.get(reverse("tabapp:reset_scores"))
         self.assertRedirects(resp, reverse("tabapp:admin_dashboard"))
         self.assertEqual(Score.objects.count(), 1)
+
+    def test_reset_view_broadcasts_zeroed_board(self):
+        """A reset fans out immediately so screens don't linger on ghost scores."""
+        client = staff_client()
+        client.post(reverse("tabapp:reset_scores"))
+        self.assertTrue(self.broadcast.called)
+        rows = self.broadcast.call_args[0][0]
+        # Roster survives a reset, so Alice is still listed — at zero.
+        self.assertEqual([r["name"] for r in rows], ["Alice"])
+        self.assertTrue(all(r["grand_total"] == 0 for r in rows))
 
 
 class BrandingTests(TestCase):

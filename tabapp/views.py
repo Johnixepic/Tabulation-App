@@ -568,6 +568,11 @@ def advance_finalists(request):
     Candidate.objects.update(is_finalist=False)
     Candidate.objects.filter(pk__in=advancing).update(is_finalist=True)
 
+    # Push the fresh cast to live boards right away — recomputed after the
+    # flags land so rows carry updated is_finalist values. The board's
+    # freshness poll stays as a backstop.
+    schedule_broadcast(compute_leaderboard())
+
     names = ", ".join(row["name"] for row in board[:n])
     msgs.success(
         request,
@@ -790,6 +795,9 @@ def reset_scores(request):
         Score.objects.all().delete()
         # A reset wipes the competition state too: no cast survives a reset.
         Candidate.objects.update(is_finalist=False)
+        # Fan out the zeroed board so screens don't linger on ghost scores;
+        # the freshness poll stays as a backstop.
+        schedule_broadcast(compute_leaderboard())
         msgs.success(request, "All scores have been reset.")
     return redirect("tabapp:admin_dashboard")
 
