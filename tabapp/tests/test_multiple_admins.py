@@ -7,6 +7,9 @@ as it needs. Covers creation/promotion/demotion, the self-lockout guards
 (can't change your own role, can't delete your own account), unrecognized
 role values falling back to judge, and login routing for either staff flag.
 """
+from unittest import mock
+
+from django.db.utils import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -71,6 +74,27 @@ class AdminRoleTests(TestCase):
         user = User.objects.get(username="jane@event.local")
         self.assertEqual(user.role, User.ROLE_JUDGE)
         self.assertFalse(user.is_staff)
+
+    def test_failed_link_creation_leaves_no_orphan_account(self):
+        """Regression: creating the login account and its Judge row was not one
+        transaction; a failure between them orphaned an account no page could
+        manage. Both writes now share a transaction — a failed save rolls the
+        account back too."""
+        with mock.patch.object(
+            Judge.objects, "create", side_effect=IntegrityError("boom")
+        ):
+            resp = staff_client().post(
+                self.url,
+                {
+                    "name": "Ghost",
+                    "email": "ghost@event.local",
+                    "username": "ghost",
+                    "password": "phantom-pass-1",
+                },
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(User.objects.filter(username="ghost").exists())
+        self.assertFalse(Judge.objects.filter(email="ghost@event.local").exists())
 
     def test_unrecognized_role_falls_back_to_judge(self):
         """A crafted role value can't invent privileges — only 'admin' counts."""

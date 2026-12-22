@@ -1009,20 +1009,40 @@ def admin_judges(request):
                     return redirect("tabapp:admin_judges")
                 judge.name = name
                 judge.email = email
-                judge.save()
-                # Update linked user if exists
-                if judge.user:
-                    user = judge.user
-                    user.username = login_name
-                    user.role = role
-                    user.is_staff = (role == User.ROLE_ADMIN)
-                    if password:
-                        user.set_password(password)
-                    user.save()
-                else:
-                    # First save for an unlinked entry: create the login
-                    # account with the chosen role and link it, so the role
-                    # pick actually takes effect.
+                # Judge row + login account are one unit of work: a failure
+                # between them must not leave a half-saved pair.
+                with transaction.atomic():
+                    judge.save()
+                    # Update linked user if exists
+                    if judge.user:
+                        user = judge.user
+                        user.username = login_name
+                        user.role = role
+                        user.is_staff = (role == User.ROLE_ADMIN)
+                        if password:
+                            user.set_password(password)
+                        user.save()
+                    else:
+                        # First save for an unlinked entry: create the login
+                        # account with the chosen role and link it, so the role
+                        # pick actually takes effect.
+                        user = User.objects.create_user(
+                            username=login_name,
+                            email=email,
+                            password=password,
+                            role=role,
+                            is_staff=(role == User.ROLE_ADMIN),
+                        )
+                        judge.user = user
+                        judge.save()
+            else:
+                # Create new account with linked identity (tabapp.User;
+                # auth.User is swapped out). Role Admin = additional staff
+                # operator; never a superuser — the app's /manage/ pages are
+                # all they need, and Django's console stays untouched.
+                # Account + Judge row share one transaction: a failure between
+                # them used to leave an orphan account no page could manage.
+                with transaction.atomic():
                     user = User.objects.create_user(
                         username=login_name,
                         email=email,
@@ -1030,21 +1050,7 @@ def admin_judges(request):
                         role=role,
                         is_staff=(role == User.ROLE_ADMIN),
                     )
-                    judge.user = user
-                    judge.save()
-            else:
-                # Create new account with linked identity (tabapp.User;
-                # auth.User is swapped out). Role Admin = additional staff
-                # operator; never a superuser — the app's /manage/ pages are
-                # all they need, and Django's console stays untouched.
-                user = User.objects.create_user(
-                    username=login_name,
-                    email=email,
-                    password=password,
-                    role=role,
-                    is_staff=(role == User.ROLE_ADMIN),
-                )
-                Judge.objects.create(name=name, email=email, user=user)
+                    Judge.objects.create(name=name, email=email, user=user)
         except IntegrityError:
             msgs.error(request, "A judge with that email or login username already exists.")
         return redirect("tabapp:admin_judges")
