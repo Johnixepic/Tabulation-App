@@ -196,8 +196,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | - | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
 | - | Django test suite | P1 | Done: 272 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
-| - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the sidebar becomes a fixed bottom bar (icon-over-label, scrollable); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
-| - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one subtle hover (lift + shadow, brightness/tint per variant) and never underline — `a:hover` no longer out-specifies `.btn`; ≤900px navbar rebalances to `auto minmax(0, 1fr) auto` with compact `.btn` so actions can't overlap the event name; tested (`test_page_chrome.py`) |
+| - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the chrome switches to G · Drawer (compact top strip with burger; the masthead slides in off-canvas behind a backdrop, Escape/backdrop closes — `nav.js`); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
+| - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one subtle hover (lift + shadow, brightness/tint per variant) and never underline — `a:hover` no longer out-specifies `.btn`; chrome is D · Split Masthead (desktop: full-height left brand panel with nav + user/theme footer, no top bar) + G · Drawer (mobile); per-page actions (Logout/Print/Advance Finalists) render in a `.page-actions` row above content; tested (`test_page_chrome.py`) |
 | - | Empty-state board UI | P2 | Done: empty-state row in board.js render + results/activity empty states; tested |
 | - | Broadcast debouncing | P2 | Done (~200ms debounce timer in `tabapp/broadcast.py`); submitter gets fresh board synchronously; tested (`test_debounce.py`) |
 | - | Broadcast failure reporting | P2 | Done: failed broadcasts never go silent — logged at ERROR + counted in `health()`, banner on `/manage/dashboard/`, auto-clears on next success; no retry queue (board heals via next write / WS reconnect / finals polling); tested (`test_broadcast.py`) |
@@ -322,11 +322,20 @@ Key decisions:
   `palette_items()` guard hand-mangled rows. The old preset-swatch JS and the `save_theme` JSON
   endpoint were removed wholesale. Tested (`test_theme_manager.py`).
 - **Brand chrome is injected, not passed**: `tabapp/context_processors.py` puts `brand` + `css_vars` on
-  every render, so the navbar event name and palette can't be forgotten on a screen (admin pages used to
+  every render, so the event name and palette can't be forgotten on a screen (admin pages used to
   drift to "Pageant Tabulation"). Views passing them explicitly override with the same data. Buttons share
   one hover language — subtle lift + shadow, brightness for solid variants, surface tint for ghost — and
-  never underline; ≤900px the navbar grid re-balances to `auto minmax(0, 1fr) auto` so a long action row
-  makes the title ellipsis instead of overlapping it.
+  never underline.
+- **Chrome = D · Split Masthead (desktop) + G · Drawer (mobile)** (chosen from an A–H prototype
+  round, Dec 2026): desktop renders a full-height sticky left `.masthead` panel (logo, event name,
+  slogan, accent rule, nav links via the existing `sidebar_content` blocks, My Settings link, and a
+  footer with the username + light/dark toggle) beside `.main-content` — no top bar. Per-page
+  actions (the existing `navbar_actions` blocks: Logout, Print, Advance Finalists, live status) move
+  to a right-aligned `.page-actions` row at the top of the content column. ≤900px the same masthead
+  element becomes an off-canvas drawer opened by a burger in a sticky `.mobile-strip` (event name
+  ellipses); `nav.js` toggles `body.nav-open`, backdrop/Escape close it. Login/connect use
+  `.auth-shell` and render a branding-only masthead (empty `sidebar_content`). Print CSS hides
+  `.masthead`, `.mobile-strip`, `.backdrop` and `.no-print`.
 - **UI icons are bundled Material Symbols Rounded, not emoji**: every interface glyph (sidebars,
   buttons, medals, crown badges) renders from `fonts/material-symbols-rounded.woff2` — a pyftsubset
   of the full font cut to the 17 codepoints in use (~3KB vs 385KB). Direct PUA codepoints only

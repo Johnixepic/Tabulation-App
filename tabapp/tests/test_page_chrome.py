@@ -2,12 +2,13 @@
 
 Covers the post-event polish batch:
 - every render gets `brand` + `css_vars` via the context processor, so the
-  navbar event name and palette can't be forgotten on a screen (the admin
+  event name and palette can't be forgotten on a screen (the admin
   screens used to fall back to "Pageant Tabulation");
 - /results/ carries the sidebar nav (staff menu; Scoreboard-only anonymous);
 - My Settings highlights itself as the active sidebar link;
-- buttons never underline on hover and every variant has a subtle hover;
-- the mobile navbar grid lets the title shrink so actions can't overlap it.
+- D · Split Masthead desktop chrome + G · Drawer mobile chrome: the masthead
+  carries brand, nav and the user footer; pages with actions get a page-actions
+  row; the ≤900px strip can shrink/ellipse the event name.
 """
 import re
 from os.path import join, dirname
@@ -103,9 +104,44 @@ class ChromeCssTests(SimpleTestCase):
         for variant in (".btn-primary", ".btn-accent", ".btn-ghost", ".btn-danger"):
             self.assertRegex(self.css, re.escape(variant) + r":hover")
 
-    def test_mobile_navbar_title_can_shrink(self):
-        # Shrinkable middle slot: actions can't overflow back over the title.
-        self.assertIn("auto minmax(0, 1fr) auto", self.css)
+    def test_mobile_drawer_css(self):
+        # G · Drawer: the strip's event name can shrink/ellipse and the
+        # off-canvas masthead slides in when body.nav-open is set.
+        self.assertIn("body.nav-open .masthead", self.css)
+        self.assertIn("text-overflow: ellipsis", self.css)
+
+
+class SplitMastheadChromeTests(TestCase):
+    """D · desktop split masthead + G · mobile drawer markup guards."""
+
+    def setUp(self):
+        self.brand, _ = Brand.objects.get_or_create(pk=1)
+        self.admin = make_user(username="admin", role="admin", is_staff=True)
+
+    def test_masthead_carries_brand_nav_and_user_footer(self):
+        self.client.force_login(self.admin)
+        body = self.client.get(reverse("tabapp:admin_dashboard")).content.decode()
+        self.assertIn('class="masthead', body)
+        self.assertIn("masthead-brand", body)
+        self.assertIn("masthead-foot", body)
+        # The mobile strip + burger exist in every render; CSS hides them on
+        # desktop and shows them ≤900px.
+        self.assertIn('id="nav-burger"', body)
+        self.assertIn("mobile-strip", body)
+        # The old top navbar / left rail are gone.
+        self.assertNotIn('class="navbar"', body)
+        self.assertNotIn('class="sidebar"', body)
+
+    def test_page_actions_live_in_the_content_column(self):
+        self.client.force_login(self.admin)
+        body = self.client.get(reverse("tabapp:admin_dashboard")).content.decode()
+        self.assertIn("page-actions", body)
+        self.assertIn("Logout", body)
+
+    def test_nav_script_is_loaded(self):
+        self.client.force_login(self.admin)
+        body = self.client.get(reverse("tabapp:score_home")).content.decode()
+        self.assertIn("tabapp/js/nav.js", body)
 
 
 class PrintFormatTests(SimpleTestCase):
@@ -136,5 +172,5 @@ class PrintFormatTests(SimpleTestCase):
         self.assertIn("td.best { box-shadow: none;", self.print_css)
 
     def test_chrome_and_controls_stripped(self):
-        for selector in (".navbar", ".sidebar", ".no-print"):
+        for selector in (".masthead", ".mobile-strip", ".no-print"):
             self.assertIn(selector, self.print_css)

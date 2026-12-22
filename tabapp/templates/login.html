@@ -3,7 +3,7 @@
 {% block sidebar_content %}{% endblock %}
 
 {% block content %}
-<div style="min-height:calc(100vh - var(--navbar-height));display:flex;align-items:center;justify-content:center;">
+<div class="auth-shell">
   <div class="card" style="width:min(420px,94vw);">
     {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo" style="margin:0 auto 16px;display:block;">{% endif %}
     <h1 style="text-align:center;margin:8px 0;">{{ brand.pageant_name }}</h1>

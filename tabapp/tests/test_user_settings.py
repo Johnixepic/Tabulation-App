@@ -211,14 +211,14 @@ class ThemeCatalogTests(TestCase):
                 self.assertIn(f"body.theme-{slug} ", css)
                 self.assertIn(f".swatch-{slug} ", css)
 
-    def test_shared_dark_chrome_and_navbar_ghost_cover_the_family(self):
+    def test_shared_dark_chrome_covers_the_family(self):
         from os.path import join, dirname
         css_path = join(dirname(dirname(__file__)), "static", "tabapp", "css", "style.css")
         with open(css_path, encoding="utf-8") as fh:
             css = fh.read()
         self.assertIn("body.theme-night ", css)
-        # The neutral navbar ghost-button treatment keys off the shared class.
-        self.assertIn("body.theme-night .navbar .btn-ghost", css)
+        # The split-masthead chrome is theme-var driven (no accent top bar left).
+        self.assertIn(".masthead {", css)
 
 
 class ScorePagesCarryBrandVarsTests(TestCase):
@@ -444,7 +444,7 @@ class ModeToggleTests(TestCase):
         self.judge.refresh_from_db()
         self.assertEqual(self.judge.theme, User.THEME_RUBY)
 
-    def test_navbar_carries_the_toggle_for_logged_in_users(self):
+    def test_masthead_carries_the_toggle_for_logged_in_users(self):
         resp = self.client.get(reverse("tabapp:score_home"))
         self.assertContains(resp, 'name="toggle_mode"')
         self.assertContains(resp, "mode-toggle")

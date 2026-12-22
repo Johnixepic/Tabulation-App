@@ -8,35 +8,28 @@
   <link rel="stylesheet" href="{% static 'tabapp/css/style.css' %}">
 </head>
 <body class="{% body_classes %}">
-  <!-- Navbar -->
-  <nav class="navbar">
-    <div class="navbar-side">
-      {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-      {# Greeting lives in the left corner, next to the logo (hidden on phones). #}
-      {% if user.is_authenticated %}<span class="navbar-welcome">Welcome, <strong>{{ user.get_username }}</strong></span>{% endif %}
-    </div>
-    <div class="navbar-title">{{ brand.pageant_name|default:"Pageant Tabulation" }}</div>
-    <div class="navbar-actions">
-      {% if user.is_authenticated %}
-      <form method="post" action="{% url 'tabapp:user_settings' %}" class="mode-toggle-form">
-        {% csrf_token %}
-        <input type="hidden" name="toggle_mode" value="1">
-        <input type="hidden" name="next" value="{{ request.path }}">
-        <button type="submit" class="btn btn-ghost mode-toggle"
-                title="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}"
-                aria-label="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}">
-          {% if user.theme|theme_is_dark %}<span class="icon" aria-hidden="true">&#xE518;</span><span class="mode-label">Light</span>{% else %}<span class="icon" aria-hidden="true">&#xE51C;</span><span class="mode-label">Dark</span>{% endif %}
-        </button>
-      </form>
-      {% endif %}
-      {% block navbar_actions %}{% endblock %}
-    </div>
-  </nav>
+  {# Mobile chrome (G · Drawer): compact top strip carrying the menu button. ≤900px only. #}
+  <header class="mobile-strip no-print">
+    <button type="button" class="nav-burger" id="nav-burger"
+            aria-label="Open navigation" aria-controls="masthead" aria-expanded="false">
+      <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    </button>
+    <span class="mobile-event">{{ brand.pageant_name|default:"Pageant Tabulation" }}</span>
+  </header>
 
-  <div class="app-container">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <nav class="sidebar-nav">
+  <div class="app-shell">
+    {% comment %}
+      Desktop chrome (D · Split Masthead): full-height brand panel + nav, no
+      top bar. On ≤900px this same element slides in as G's drawer.
+    {% endcomment %}
+    <aside class="masthead no-print" id="masthead">
+      <div class="masthead-brand">
+        {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
+        <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
+        {% if brand.slogan %}<p>{{ brand.slogan }}</p>{% endif %}
+        <div class="masthead-rule" aria-hidden="true"></div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Main navigation">
         {% block sidebar_content %}{% endblock %}
         {% if user.is_authenticated %}
         <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link{% if request.resolver_match.url_name == 'user_settings' %} active{% endif %}">
@@ -44,10 +37,28 @@
         </a>
         {% endif %}
       </nav>
+      {% if user.is_authenticated %}
+      <div class="masthead-foot">
+        <span class="masthead-user">Welcome, <strong>{{ user.get_username }}</strong></span>
+        <form method="post" action="{% url 'tabapp:user_settings' %}" class="mode-toggle-form">
+          {% csrf_token %}
+          <input type="hidden" name="toggle_mode" value="1">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="btn btn-ghost mode-toggle"
+                  title="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}"
+                  aria-label="{% if user.theme|theme_is_dark %}Switch to light mode{% else %}Switch to dark mode{% endif %}">
+            {% if user.theme|theme_is_dark %}<span class="icon" aria-hidden="true">&#xE518;</span><span class="mode-label">Light</span>{% else %}<span class="icon" aria-hidden="true">&#xE51C;</span><span class="mode-label">Dark</span>{% endif %}
+          </button>
+        </form>
+      </div>
+      {% endif %}
     </aside>
+    <div class="nav-backdrop no-print" id="nav-backdrop" aria-hidden="true"></div>
 
     <!-- Main Content -->
     <main class="main-content">
+      {# Per-page actions (logout, print, live status…): right-aligned row above the page. #}
+      <div class="page-actions no-print">{% block navbar_actions %}{% endblock %}</div>
       {% if messages %}
       <div class="messages">
         {% for message in messages %}
@@ -58,6 +69,7 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+  <script src="{% static 'tabapp/js/nav.js' %}"></script>
   <script src="{% static 'tabapp/js/tablesort.js' %}"></script>
 </body>
 </html>
