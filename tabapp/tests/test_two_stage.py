@@ -188,6 +188,31 @@ class AdvanceFinalistsViewTests(TestCase):
         # No cast change happened.
         self.assertEqual(Candidate.objects.filter(is_finalist=True).count(), 0)
 
+    def test_mid_swap_crash_leaves_previous_cast_intact(self):
+        """Regression: wiping and re-flagging the cast was not one transaction;
+        a crash between the two erased the announced finalists. The swap is now
+        atomic — a simulated failure mid-swap rolls the wipe back."""
+        from django.db.models.query import QuerySet
+
+        # An earlier announce left "Low" flagged; this run must not lose it.
+        Candidate.objects.filter(pk=self.low.pk).update(is_finalist=True)
+
+        real_update = QuerySet.update
+
+        def crash_on_reflag(queryset, **kwargs):
+            if kwargs.get("is_finalist") is True:
+                raise RuntimeError("simulated crash mid-swap")
+            return real_update(queryset, **kwargs)
+
+        with mock.patch.object(QuerySet, "update", crash_on_reflag):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("tabapp:advance_finalists"))
+
+        finalists = set(
+            Candidate.objects.filter(is_finalist=True).values_list("name", flat=True)
+        )
+        self.assertEqual(finalists, {"Low"})
+
     def test_non_staff_rejected(self):
         self.client.force_login(self.judge_user)
         resp = self.client.post(reverse("tabapp:advance_finalists"), follow=False)

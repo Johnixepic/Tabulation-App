@@ -564,8 +564,12 @@ def advance_finalists(request):
 
     n = max(1, brand.finalist_count)
     advancing = {row["candidate"] for row in board[:n]}
-    Candidate.objects.update(is_finalist=False)
-    Candidate.objects.filter(pk__in=advancing).update(is_finalist=True)
+    # The wipe + re-flag must be one transaction: a crash between the two
+    # (or a DB error on the second update) would otherwise erase the
+    # previously announced cast.
+    with transaction.atomic():
+        Candidate.objects.update(is_finalist=False)
+        Candidate.objects.filter(pk__in=advancing).update(is_finalist=True)
 
     # Push the fresh cast to live boards right away — recomputed after the
     # flags land so rows carry updated is_finalist values. The board's
