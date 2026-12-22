@@ -287,7 +287,7 @@ class AdminCandidatesTests(TestCase):
     def test_delete_candidate_endpoint(self):
         cand = make_candidate(number=3)
         client = staff_client()
-        resp = client.post(reverse("tabapp:delete_candidate", args=[cand.pk]))
+        resp = client.delete(reverse("tabapp:delete_candidate", args=[cand.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.json()["ok"])
         self.assertFalse(Candidate.objects.filter(pk=cand.pk).exists())
@@ -625,7 +625,7 @@ class DeleteGuardsTests(TestCase):
         add_score(rnd, cand, judge, 8)
 
         client = staff_client()
-        resp = client.post(reverse("tabapp:delete_judge", args=[judge.pk]))
+        resp = client.delete(reverse("tabapp:delete_judge", args=[judge.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.json()["ok"])
         self.assertFalse(Judge.objects.filter(pk=judge.pk).exists())
@@ -638,7 +638,7 @@ class DeleteGuardsTests(TestCase):
         judge = make_judge()
         add_score(rnd, cand, judge, 8)
         client = staff_client()
-        client.post(reverse("tabapp:delete_round", args=[rnd.pk]))
+        client.delete(reverse("tabapp:delete_round", args=[rnd.pk]))
         self.assertEqual(Score.objects.count(), 0)
 
     def test_delete_endpoints_require_staff(self):
@@ -654,6 +654,30 @@ class DeleteGuardsTests(TestCase):
             with self.subTest(view=name):
                 resp = self.client.post(reverse(name, args=args))
                 self.assertEqual(resp.status_code, 403)
+
+
+class DeleteMethodGuardTests(TestCase):
+    """Regression: the delete endpoints answered to *any* method, so a stray
+    <img src> or link-prefetch could destroy data for a logged-in admin (and
+    CASCADE took the scores with it). Only DELETE is accepted now."""
+
+    def test_only_delete_accepted(self):
+        rnd = make_round()
+        cand = make_candidate(number=3)
+        judge = make_judge()
+        client = staff_client()
+        endpoints = (
+            ("tabapp:delete_judge", judge.pk, Judge),
+            ("tabapp:delete_candidate", cand.pk, Candidate),
+            ("tabapp:delete_round", rnd.pk, Round),
+        )
+        for name, pk, model in endpoints:
+            url = reverse(name, args=[pk])
+            for method in ("get", "post"):
+                with self.subTest(view=name, method=method):
+                    resp = getattr(client, method)(url)
+                    self.assertEqual(resp.status_code, 405)
+                    self.assertTrue(model.objects.filter(pk=pk).exists())
 
 
 class SafeJsonInlineScriptTests(TestCase):

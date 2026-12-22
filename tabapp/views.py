@@ -1252,9 +1252,14 @@ def upload_background(request):
 
 @login_required
 def delete_judge(request, judge_id):
-    """Delete a judge."""
+    """Delete a judge. DELETE only: any other method is rejected so a stray
+    link prefetch / <img> can never destroy data."""
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
+    if request.method != "DELETE":
+        resp = JsonResponse({"error": "Method not allowed"}, status=405)
+        resp["Allow"] = "DELETE"
+        return resp
     judge = get_object_or_404(Judge, pk=judge_id)
     # Self-lockout guard: never let an operator delete the account they are
     # signed in with (their session dies mid-event), and never touch the root
@@ -1272,9 +1277,13 @@ def delete_judge(request, judge_id):
 
 @login_required
 def delete_candidate(request, candidate_id):
-    """Delete a candidate (and their portrait from disk, if any)."""
+    """Delete a candidate (and their portrait from disk, if any). DELETE only."""
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
+    if request.method != "DELETE":
+        resp = JsonResponse({"error": "Method not allowed"}, status=405)
+        resp["Allow"] = "DELETE"
+        return resp
     candidate = get_object_or_404(Candidate, pk=candidate_id)
     if candidate.photo:
         candidate.photo.delete(save=False)
@@ -1284,9 +1293,13 @@ def delete_candidate(request, candidate_id):
 
 @login_required
 def delete_round(request, round_id):
-    """Delete a round."""
+    """Delete a round. DELETE only."""
     if not request.user.is_staff:
         return JsonResponse({"error": "Staff only"}, status=403)
+    if request.method != "DELETE":
+        resp = JsonResponse({"error": "Method not allowed"}, status=405)
+        resp["Allow"] = "DELETE"
+        return resp
     round_obj = get_object_or_404(Round, pk=round_id)
     round_obj.delete()
     return JsonResponse({"ok": True})
