@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max, Q
 from django.db.utils import IntegrityError
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, reverse, render
 
 
@@ -27,6 +27,14 @@ from tabapp.services import (
     serialize_palette,
 )
 from django.utils import timezone
+
+
+def _pk_or_404(value):
+    """Coerce a request-supplied pk to int; malformed values are a 404, never a 500."""
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        raise Http404("Not found")
 
 
 def index(request):
@@ -396,7 +404,7 @@ def score_submit(request):
     try:
         rnd = Round.objects.get(pk=round_id)
         cand = Candidate.objects.get(pk=candidate_id)
-    except (Round.DoesNotExist, Candidate.DoesNotExist):
+    except (Round.DoesNotExist, Candidate.DoesNotExist, ValueError, TypeError):
         return JsonResponse({"error": "invalid round/candidate"}, status=404)
 
     if rnd.finalized:
@@ -631,7 +639,7 @@ def admin_rounds(request):
             return redirect("tabapp:admin_rounds")
 
         if round_id:
-            rnd = get_object_or_404(Round, pk=round_id)
+            rnd = get_object_or_404(Round, pk=_pk_or_404(round_id))
             rnd.name = name
             rnd.max_score = max_score
             rnd.min_score = min_score
@@ -722,7 +730,7 @@ def admin_candidates(request):
 
         duplicate = Candidate.objects.filter(number=number)
         if candidate_id:
-            duplicate = duplicate.exclude(pk=candidate_id)
+            duplicate = duplicate.exclude(pk=_pk_or_404(candidate_id))
         if duplicate.exists():
             taken = duplicate.first()
             msgs.error(request, f"Candidate number {number} is already used by {taken.name}. Pick a different number.")
@@ -740,7 +748,7 @@ def admin_candidates(request):
 
         try:
             if candidate_id:
-                cand = get_object_or_404(Candidate, pk=candidate_id)
+                cand = get_object_or_404(Candidate, pk=_pk_or_404(candidate_id))
                 old_photo = cand.photo   # handle kept so a replaced file can be dropped from disk
                 cand.name = name
                 cand.number = number
@@ -966,12 +974,12 @@ def admin_judges(request):
         problems = []
         dup = Judge.objects.filter(email=email)
         if judge_id:
-            dup = dup.exclude(pk=judge_id)
+            dup = dup.exclude(pk=_pk_or_404(judge_id))
         if dup.exists():
             problems.append("that email is already used by another judge")
         dup_users = User.objects.filter(username=login_name)
         if judge_id:
-            linked_user_id = Judge.objects.filter(pk=judge_id).values_list("user_id", flat=True).first()
+            linked_user_id = Judge.objects.filter(pk=_pk_or_404(judge_id)).values_list("user_id", flat=True).first()
             dup_users = dup_users.exclude(pk=linked_user_id)
         if dup_users.exists():
             problems.append(f'the login username "{login_name}" is already taken')
@@ -989,7 +997,7 @@ def admin_judges(request):
         try:
             if judge_id:
                 # Update existing judge
-                judge = get_object_or_404(Judge, pk=judge_id)
+                judge = get_object_or_404(Judge, pk=_pk_or_404(judge_id))
                 # Self-lockout guard: an account may edit its own name/email/
                 # password, but never demote or promote itself — that's how a
                 # staff operator would lock themselves out mid-event.
@@ -1170,7 +1178,7 @@ def admin_settings(request):
                         f"Theme '{name}' created — press Apply to put it on the event.",
                     )
             elif action == "update":
-                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                theme = get_object_or_404(ColorTheme, pk=_pk_or_404(request.POST.get("theme_id")))
                 name = (request.POST.get("theme_name") or "").strip()[:60]
                 palette, err = _theme_palette_from_post(request.POST)
                 if not name:
@@ -1185,7 +1193,7 @@ def admin_settings(request):
                     theme.save()
                     msgs.success(request, f"Theme '{name}' updated.")
             elif action == "apply":
-                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                theme = get_object_or_404(ColorTheme, pk=_pk_or_404(request.POST.get("theme_id")))
                 # Shape guard: Apply copies the theme's palette onto the brand;
                 # a hand-mangled DB row must not poison every render. The copy
                 # (not a reference) keeps Brand.palette the source of truth and
@@ -1198,7 +1206,7 @@ def admin_settings(request):
                     brand.save(update_fields=["palette"])
                     msgs.success(request, f"Applied theme '{theme.name}' to the event brand.")
             elif action == "delete":
-                theme = get_object_or_404(ColorTheme, pk=request.POST.get("theme_id"))
+                theme = get_object_or_404(ColorTheme, pk=_pk_or_404(request.POST.get("theme_id")))
                 deleted_name = theme.name
                 theme.delete()  # no FK: the live brand palette is untouched
                 msgs.success(request, f"Theme '{deleted_name}' deleted; the event palette is untouched.")

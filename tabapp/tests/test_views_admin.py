@@ -1,5 +1,6 @@
 """Staff/admin flows: board gating, finalize, CRUD screens, export, reset, branding."""
 import base64
+import json
 import tempfile
 from decimal import Decimal
 from unittest import mock
@@ -749,3 +750,54 @@ class SafeJsonInlineScriptTests(TestCase):
         resp = client.delete(reverse("tabapp:delete_round", args=[rnd.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(Round.objects.filter(pk=rnd.pk).exists())
+
+class MalformedPkTests(TestCase):
+    """M1: a non-integer pk in a POST/JSON payload is a 404, never an uncaught 500."""
+
+    def test_admin_rounds_bad_id_is_404(self):
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:admin_rounds"),
+            {"id": "not-a-number", "name": "Talent", "max_score": 10, "order": 1},
+        )
+        self.assertEqual(resp.status_code, 404)
+
+    def test_admin_candidates_bad_id_is_404(self):
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:admin_candidates"),
+            {"id": "abc", "name": "Alice", "number": "1", "active": "true"},
+        )
+        self.assertEqual(resp.status_code, 404)
+
+    def test_admin_judges_bad_id_is_404(self):
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:admin_judges"),
+            {"id": "abc", "name": "Jane", "email": "jane@event.local", "role": "judge"},
+        )
+        self.assertEqual(resp.status_code, 404)
+
+    def test_admin_settings_theme_bad_id_is_404(self):
+        client = staff_client()
+        resp = client.post(
+            reverse("tabapp:admin_settings"),
+            {"theme_action": "apply", "theme_id": "nope"},
+        )
+        self.assertEqual(resp.status_code, 404)
+
+    def test_score_submit_bad_round_or_candidate_is_404_json(self):
+        judge_user = make_user(username="jane")
+        make_judge(name="Jane", email="jane@event.local", user=judge_user)
+        self.client.force_login(judge_user)
+        url = reverse("tabapp:score_submit")
+        for payload in (
+            {"round": "abc", "candidate": 1, "value": 8},
+            {"round": 1, "candidate": "abc", "value": 8},
+        ):
+            with self.subTest(payload=payload):
+                resp = self.client.post(
+                    url, data=json.dumps(payload), content_type="application/json"
+                )
+                self.assertEqual(resp.status_code, 404)
+                self.assertIn("error", resp.json())
