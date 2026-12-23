@@ -688,10 +688,10 @@ def admin_rounds(request):
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
 
-def _validate_upload_photo(photo):
-    """Return an error message for a bad upload, or None when it's fine."""
+def _validate_upload_photo(photo, label="Photo"):
+    """Return an error message for a bad image upload, or None when it's fine."""
     if photo.size > MAX_PHOTO_BYTES:
-        return f"Photo is too large ({photo.size // (1024 * 1024)} MB). Keep it under {MAX_PHOTO_BYTES // (1024 * 1024)} MB."
+        return f"{label} is too large ({photo.size // (1024 * 1024)} MB). Keep it under {MAX_PHOTO_BYTES // (1024 * 1024)} MB."
     from PIL import Image, UnidentifiedImageError
     try:
         with Image.open(photo) as img:
@@ -1236,9 +1236,14 @@ def admin_settings(request):
                 pass
             brand.save()
             msgs.success(request, "Event settings saved!")
-        # Handle logo upload
+        # Handle logo upload (validated like every other image upload).
         elif "logo" in request.FILES:
-            brand.logo = request.FILES["logo"]
+            logo = request.FILES["logo"]
+            logo_err = _validate_upload_photo(logo, label="Logo")
+            if logo_err:
+                msgs.error(request, logo_err)
+                return redirect("tabapp:admin_settings")
+            brand.logo = logo
             brand.save()
             msgs.success(request, "Logo updated!")
         
@@ -1260,6 +1265,9 @@ def upload_background(request):
     f = request.FILES.get("background")
     if not f:
         return JsonResponse({"error": "no file"}, status=400)
+    upload_err = _validate_upload_photo(f, label="Background")
+    if upload_err:
+        return JsonResponse({"error": upload_err}, status=400)
     brand = current_brand()
     brand.background = f
     brand.save(update_fields=["background"])

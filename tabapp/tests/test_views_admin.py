@@ -628,6 +628,54 @@ class BrandingTests(TestCase):
         c2.force_login(staff)
         self.assertEqual(c2.post(url).status_code, 400)
 
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
+    def test_upload_background_rejects_non_image(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        client = staff_client()
+        upload = SimpleUploadedFile("notes.txt", b"not an image", content_type="text/plain")
+        resp = client.post(reverse("tabapp:upload_background"), {"background": upload})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("not a valid image", resp.json()["error"])
+        self.brand.refresh_from_db()
+        self.assertFalse(self.brand.background)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
+    def test_upload_background_rejects_oversized_image(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from tabapp.views import MAX_PHOTO_BYTES
+
+        client = staff_client()
+        big = SimpleUploadedFile("big.png", TINY_PNG + b"\0" * MAX_PHOTO_BYTES, content_type="image/png")
+        resp = client.post(reverse("tabapp:upload_background"), {"background": big})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("too large", resp.json()["error"])
+        self.brand.refresh_from_db()
+        self.assertFalse(self.brand.background)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
+    def test_logo_upload_rejects_non_image_and_keeps_previous(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        client = staff_client()
+        bad = SimpleUploadedFile("logo.png", b"plain text", content_type="image/png")
+        resp = client.post(self.url, {"logo": bad}, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "not a valid image")
+        self.brand.refresh_from_db()
+        self.assertFalse(self.brand.logo)
+
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="tabapp_test_media_"))
+    def test_logo_upload_accepts_valid_image(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        client = staff_client()
+        good = SimpleUploadedFile("logo.png", TINY_PNG, content_type="image/png")
+        resp = client.post(self.url, {"logo": good})
+        self.assertEqual(resp.status_code, 302)
+        self.brand.refresh_from_db()
+        self.assertTrue(self.brand.logo)
+
 
 class DeleteGuardsTests(TestCase):
     def test_delete_judge_removes_linked_user_and_cascades_scores(self):

@@ -256,9 +256,14 @@ function uploadBackground() {
     method: 'POST',
     headers: { 'X-CSRFToken': csrftoken() },
     body: formData
-  }).then(r => {
-    if (r.ok) alert('Background uploaded!'); else alert('Upload failed (' + r.status + ')');
-  });
+  }).then(r => r.json().catch(() => ({})).then(body => {
+    if (r.ok) {
+      alert('Background uploaded!');
+      location.reload();
+    } else {
+      alert(body.error || ('Upload failed (' + r.status + ')'));
+    }
+  }));
 }
 </script>
 {% endblock %}
