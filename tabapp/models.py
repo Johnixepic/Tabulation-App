@@ -379,13 +379,3 @@ class Score(models.Model):
 
     def __str__(self):
         return f"{self.judge} -> {self.candidate} ({self.round_field.name})"
-
-
-class GrandTotalLog(models.Model):
-    """Snapshot of the leaderboard, recomputed on each score write / board refresh."""
-
-    computed_at = models.DateTimeField(default=timezone.now, unique=True)
-    data = models.JSONField()
-
-    class Meta:
-        ordering = ["-computed_at"]

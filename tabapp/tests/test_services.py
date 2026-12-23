@@ -189,13 +189,3 @@ class BrandUtilTests(TestCase):
     def test_serialize_palette_all_entries_unusable_is_empty(self):
         # Empty result -> "" (no inline block; style.css :root defaults apply).
         self.assertEqual(serialize_palette({"bad key": "red"}), "")
-
-
-class RoundActiveTests(TestCase):
-    def test_round_active_mirrors_not_finalized(self):
-        from tabapp.services import round_active
-
-        rnd = make_round()
-        self.assertTrue(round_active(rnd))
-        rnd.finalized = True
-        self.assertFalse(round_active(rnd))

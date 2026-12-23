@@ -222,8 +222,3 @@ def serialize_palette(palette):
             continue
         css_vars[f"--{key}"] = value
     return " ".join(f"{k}:{v}" for k, v in css_vars.items())
-
-
-def round_active(rnd):
-    """A round is active (scoreable) while not finalized."""
-    return not rnd.finalized
