@@ -363,7 +363,8 @@ Key decisions:
   `_boot.log`, and the orphan root `tabulation.db`. Because `tabulation_rust/target/` build artifacts
   (~1.4GB across 3,534 files) had been committed historically, git history was rewritten with
   `git filter-branch` to strip only that path — every commit hash and tag (v1.0.0–v1.2.0) changed, so a
-  force-push of master + tags is required once network returns. The app remains pure Django + Channels;
+  force-push of master + tags was completed 2026-12-23 (master `944507e`; stale
+  v1.0.0–v1.2.0 Windows release assets deleted). The app remains pure Django + Channels;
   nothing in Python code, scripts, or CI ever referenced the Rust tree.
 
 - **Post-event polish sprint (2026-12-23):** Event Settings now hosts Export CSV +

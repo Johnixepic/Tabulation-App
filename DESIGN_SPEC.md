@@ -82,8 +82,8 @@ resilience/debounce/health) are recorded in `CODEBASE_REVIEW.md` and `AGENTS.md`
 - Real-hardware LAN verification (P0-3 in `MISSING_FEATURES.md`).
 - Live `.env`: flip `DJANGO_DEBUG=0` before the event (dev machine currently has 1).
 - Login has no rate limiting (acceptable for trusted LAN).
-- GitHub release assets v1.0.0–v1.2.0 carry stale Windows zips; delete once network
-  returns (`git push -f origin master && git push -f --tags` also pending offline).
+- GitHub release assets v1.0.0–v1.2.0 stale Windows zips were deleted 2026-12-23;
+  rewritten `master` + tags force-pushed. Future releases build fresh binaries via CI.
 - MCP server requires `fastmcp` installed separately.
 
 ---

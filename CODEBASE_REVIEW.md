@@ -52,8 +52,9 @@ notes at the end:
 
 Operational follow-ups still open:
 - Real-hardware LAN test (P0-3 in `MISSING_FEATURES.md`).
-- Offline network: force-push rewritten `master` + tags and delete stale v1.0.0–v1.2.0
-  Windows release assets once connectivity returns.
+- ~~Offline network: force-push rewritten `master` + tags and delete stale
+  v1.0.0–v1.2.0 Windows release assets~~ — **Done 2026-12-23** (master `944507e`
+  pushed; all three old release zips deleted; tags re-pointed).
 
 ---
 
