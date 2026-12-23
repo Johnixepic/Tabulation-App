@@ -533,6 +533,18 @@ class ExportResetTests(TestCase):
         self.assertEqual([r["name"] for r in rows], ["Alice"])
         self.assertTrue(all(r["grand_total"] == 0 for r in rows))
 
+    def test_event_settings_exposes_export_and_confirm_guarded_reset(self):
+        client = staff_client()
+        resp = client.get(reverse("tabapp:admin_settings"))
+        html = resp.content.decode()
+        export_url = reverse("tabapp:export_scores")
+        reset_url = reverse("tabapp:reset_scores")
+        self.assertIn(f'href="{export_url}"', html)
+        # Reset is a POST form (never a naked link) with a confirm() guard.
+        self.assertIn(f'action="{reset_url}"', html)
+        self.assertRegex(html, rf'<form method="post" action="{reset_url}"[^>]*onsubmit="return confirm\(')
+        self.assertIn(reverse("tabapp:reset_scores"), html)
+
 
 class PalettePoisonRenderTests(TestCase):
     """Regression (#7): a poisoned Brand.palette degrades to defaults, never 500s."""

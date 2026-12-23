@@ -151,6 +151,22 @@
       {% endif %}
     </div>
   </div>
+
+  <!-- Data: Export & Reset -->
+  <div class="card" style="margin-top: 24px;">
+    <h2>Data</h2>
+    <p class="muted">Download every score as a CSV file, or wipe the event back to zero. Reset deletes all scores and clears the announced finalist cast — this cannot be undone.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;">
+      <a class="btn btn-primary" href="{% url 'tabapp:export_scores' %}">Export Scores (CSV)</a>
+      <form method="post" action="{% url 'tabapp:reset_scores' %}" style="display:inline;margin-left:auto;"
+            onsubmit="return confirm('Reset ALL scores? This deletes every judge score and clears the announced finalists. This cannot be undone.');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+          <span class="icon" aria-hidden="true">&#xE73C;</span> Reset All Scores
+        </button>
+      </form>
+    </div>
+  </div>
 </div>
 
 <style>
