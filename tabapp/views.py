@@ -1,6 +1,7 @@
 """Views for the Local Tabulation app."""
 import secrets
 
+from django.conf import settings
 from django.contrib import messages as msgs
 from django.contrib.auth import authenticate, logout
 from django.contrib.auth.decorators import login_required
@@ -27,6 +28,14 @@ from tabapp.services import (
     serialize_palette,
 )
 from django.utils import timezone
+
+
+def _setup_variant(request):
+    """Throwaway setup-prototype variant from ?variant= (None unless flag on)."""
+    if not getattr(settings, "SETUP_PROTOTYPE", False):
+        return None
+    raw = (request.GET.get("variant") or "").upper()
+    return raw if raw in {"A", "B", "C", "D"} else None
 
 
 def _pk_or_404(value):
@@ -690,12 +699,14 @@ def admin_rounds(request):
     }
     # Next sequential order for the add-round modal (auto-numbering).
     next_order = (Round.objects.aggregate(m=Max("order"))["m"] or 0) + 1
-    return render(
-        request, "admin_rounds.html",
-        {"rounds": rounds, "judges": _assignable_judges(),
-         "assigned_names": assigned_names, "assigned_ids_json": assigned_ids,
-         "rounds_json": rounds_json, "next_order": next_order},
-    )
+    ctx = {"rounds": rounds, "judges": _assignable_judges(),
+           "assigned_names": assigned_names, "assigned_ids_json": assigned_ids,
+           "rounds_json": rounds_json, "next_order": next_order}
+    if _setup_variant(request) == "C":
+        from tabapp.setup_prototype import build_blueprint_data
+        ctx["proto_c_data"] = build_blueprint_data()
+        return render(request, "admin_rounds_proto_c.html", ctx)
+    return render(request, "admin_rounds.html", ctx)
 
 
 # Portrait uploads for candidates: size cap + real-image check. PIL's parser is
@@ -789,7 +800,16 @@ def admin_candidates(request):
     candidates = list(Candidate.objects.all())
     # Next sequential number for the add-candidate modal (auto-numbering).
     next_number = (Candidate.objects.aggregate(m=Max("number"))["m"] or 0) + 1
-    return render(request, "admin_candidates.html", {"candidates": candidates, "next_number": next_number})
+    ctx = {"candidates": candidates, "next_number": next_number}
+    if _setup_variant(request) == "B":
+        ctx["proto_b_data"] = {
+            "used": {str(c.number): c.name for c in candidates},
+            "next_number": next_number,
+            "total": len(candidates),
+            "active": sum(1 for c in candidates if c.active),
+        }
+        return render(request, "admin_candidates_proto_b.html", ctx)
+    return render(request, "admin_candidates.html", ctx)
 
 
 @login_required
@@ -853,13 +873,18 @@ def admin_dashboard(request):
     round_count = Round.objects.count()
     candidate_count = Candidate.objects.count()
     
-    return render(request, "admin_dashboard.html", {
+    ctx = {
         "judge_count": judge_count,
         "round_count": round_count,
         "candidate_count": candidate_count,
         # Broadcast health for the failure banner; healthy = no banner.
         "broadcast_health": health(),
-    })
+    }
+    if _setup_variant(request) == "A":
+        from tabapp.setup_prototype import build_readiness
+        ctx["proto_a"] = build_readiness()
+        return render(request, "admin_dashboard_proto_a.html", ctx)
+    return render(request, "admin_dashboard.html", ctx)
 
 
 @login_required
@@ -922,11 +947,12 @@ def admin_progress(request):
             "last": last_activity.get(judge.id),
         })
 
-    return render(request, "admin_progress.html", {
-        "rows": rows,
-        "rounds": rounds,
-        "active_count": active_count,
-    })
+    ctx = {"rows": rows, "rounds": rounds, "active_count": active_count}
+    if _setup_variant(request) == "D":
+        from tabapp.setup_prototype import build_fairness
+        ctx["proto_d"] = build_fairness()
+        return render(request, "admin_progress_proto_d.html", ctx)
+    return render(request, "admin_progress.html", ctx)
 
 
 ACTIVITY_FEED_LIMIT = 100

@@ -23,6 +23,12 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
+# PROTOTYPE (throwaway setup-workflow exploration, ?variant=A|B|C|D): only
+# active when this explicit env flag is set. Never on by default / in
+# production. See tabapp/context_processors.py, setup_prototype.py and the
+# setup_proto.css/js + admin_*_proto_*.html files.
+SETUP_PROTOTYPE = os.environ.get("TABULATION_SETUP_PROTO") == "1"
+
 # LAN-only: accept any host on the local network.
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 

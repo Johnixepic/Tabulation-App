@@ -1,0 +1,86 @@
+{% extends "admin_rounds.html" %}
+{% load static tabapp_tags %}
+
+{% block content %}
+<div class="main-content sp-page">
+  <section class="sp-hero sp-hero-compact">
+    <div class="sp-hero-copy">
+      <span class="sp-eyebrow">Setup prototype C · Round blueprint matrix</span>
+      <h1>Plan every round on one grid</h1>
+      <p class="sp-hero-lead">Start from a proven round template, tune names, score ranges, order, stage and judges in one spreadsheet-like pass, and see the scoring weight and judge workload recompute before anything is saved.</p>
+    </div>
+  </section>
+
+  <section class="sp-template-bar" aria-label="Round blueprint templates">
+    <span class="sp-template-label">Start from a blueprint:</span>
+    <button type="button" class="btn btn-ghost btn-sm sp-template-btn" data-preset="pageant5">Pageant · 5 rounds</button>
+    <button type="button" class="btn btn-ghost btn-sm sp-template-btn" data-preset="twoStage">Prelims + Finals · 4 rounds</button>
+    <button type="button" class="btn btn-ghost btn-sm sp-template-btn" data-preset="talent">Talent show · 3 rounds</button>
+    <button type="button" class="btn btn-ghost btn-sm sp-template-btn" data-preset="custom">Reset to event’s rounds</button>
+  </section>
+
+  <div class="sp-workspace sp-workspace-c">
+    <section class="card sp-pane sp-matrix-pane">
+      <div class="sp-pane-head">
+        <h2><span class="sp-step-num">1</span> Round matrix</h2>
+        <span class="pill" id="sp-c-count">0 rounds</span>
+      </div>
+      <div class="table-wrap">
+        <div class="sp-preview-scroll">
+          <table class="sp-table sp-matrix-table" id="sp-c-matrix">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Round name</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Stage</th>
+                <th>Judges</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sp-c-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sp-matrix-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="sp-c-add">+ Add round</button>
+        <span class="sp-grow"></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="sp-c-validate">Validate blueprint</button>
+        <button type="button" class="btn btn-primary btn-sm" id="sp-c-save">Save blueprint</button>
+      </div>
+    </section>
+
+    <aside class="sp-matrix-side">
+      <section class="card sp-side-card">
+        <h2><span class="sp-step-num">2</span> Scoring preview</h2>
+        <div class="sp-budget">
+          <div>
+            <strong id="sp-c-total-max">0</strong>
+            <span>max grand total</span>
+          </div>
+          <div>
+            <strong id="sp-c-entry-count">0</strong>
+            <span>judge entries required</span>
+          </div>
+        </div>
+        <p class="muted sp-preview-note" id="sp-c-workload-note"></p>
+        <h3 class="sp-subhead">Round weight in the grand total</h3>
+        <div class="sp-weights" id="sp-c-weights"></div>
+        <p class="muted sp-preview-note">Each round average is added directly to the grand total. A round’s max score is how many points it can contribute.</p>
+      </section>
+
+      <section class="card sp-side-card">
+        <h2>Fairness guardrails</h2>
+        <ul class="sp-checklist sp-checklist-compact" id="sp-c-checks"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <section class="sp-tip-card sp-tip-wide">
+    <strong>What this fixes</strong>
+    <p>Multi-round events are where setup errors hide: accidentally unequal weights, duplicate order numbers, or a “Finals” round created while two-stage mode is off. The blueprint catches all three and gives a one-click template so a five-round pageant does not take five modals to build.</p>
+  </section>
+</div>
+<script type="application/json" id="sp-c-data">{{ proto_c_data|safejson }}</script>
+{% endblock %}

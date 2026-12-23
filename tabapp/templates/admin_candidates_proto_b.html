@@ -1,0 +1,84 @@
+{% extends "admin_candidates.html" %}
+{% load static tabapp_tags %}
+
+{% block content %}
+<div class="main-content sp-page">
+  <section class="sp-hero sp-hero-compact">
+    <div class="sp-hero-copy">
+      <span class="sp-eyebrow">Setup prototype B · Bulk roster workspace</span>
+      <h1>Paste the whole cast at once</h1>
+      <p class="sp-hero-lead">For events with dozens of candidates: paste a list, watch it validate live, fix conflicts in place, then import in one action instead of opening the “Add Candidate” modal 68 times.</p>
+      <div class="sp-hero-stats">
+        <span><strong>{{ proto_b_data.total }}</strong> already in event</span>
+        <span><strong>{{ proto_b_data.active }}</strong> active</span>
+        <span>Next number <strong>{{ proto_b_data.next_number }}</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="sp-workspace sp-workspace-b">
+    <section class="card sp-pane sp-pane-input">
+      <div class="sp-pane-head">
+        <h2><span class="sp-step-num">1</span> Paste roster</h2>
+        <div class="sp-format-row">
+          <label class="sp-inline-label" for="sp-format">Format</label>
+          <select id="sp-format" class="sp-select" aria-label="Paste format">
+            <option value="num-name">Number + Name</option>
+            <option value="names">Names only (auto-number)</option>
+            <option value="csv">CSV (Number, Name)</option>
+          </select>
+        </div>
+      </div>
+      <textarea id="sp-b-input" class="sp-textarea" spellcheck="false" rows="18"
+                aria-label="Roster paste area"
+                placeholder="101, Maria Clara&#10;102, Ana Reyes&#10;103, Jose Rizal"></textarea>
+      <div class="sp-input-foot">
+        <p class="muted sp-hint">One candidate per line. Accepts commas, tabs, semicolons or dashes between number and name. Blank lines are ignored.</p>
+        <div class="sp-input-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="sp-b-example">Load example</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="sp-b-clear">Clear</button>
+        </div>
+      </div>
+      <div class="sp-summary-grid">
+        <div><strong id="sp-b-valid">0</strong><span>ready to import</span></div>
+        <div><strong id="sp-b-errors">0</strong><span>need fixing</span></div>
+        <div><strong id="sp-b-lines">0</strong><span>rows parsed</span></div>
+      </div>
+    </section>
+
+    <section class="card sp-pane sp-pane-preview">
+      <div class="sp-pane-head">
+        <h2><span class="sp-step-num">2</span> Preview &amp; validate</h2>
+        <span class="pill" id="sp-b-status">Waiting for pasted rows</span>
+      </div>
+      <div class="table-wrap">
+        <div class="sp-preview-scroll">
+          <table class="sp-table" id="sp-b-preview-table">
+            <thead>
+              <tr>
+                <th>Line</th>
+                <th>Number</th>
+                <th>Name</th>
+                <th>Validation</th>
+              </tr>
+            </thead>
+            <tbody id="sp-b-preview-body">
+              <tr><td colspan="4" class="sp-empty">Paste candidates on the left — rows appear here with duplicate and numbering checks.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sp-import-bar">
+        <p class="muted" id="sp-b-import-note">Nothing is saved in this prototype — the button only demonstrates the flow.</p>
+        <button type="button" class="btn btn-primary" id="sp-b-import" disabled>Import candidates</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="sp-tip-card sp-tip-wide">
+    <strong>What this fixes</strong>
+    <p>Typing 68 candidates one modal at a time invites duplicate numbers, typos and missing names. The live preview catches all of them before a single row is written, and names-only mode fills the lowest free candidate numbers automatically.</p>
+  </section>
+</div>
+<script type="application/json" id="sp-b-data">{{ proto_b_data|safejson }}</script>
+{% endblock %}

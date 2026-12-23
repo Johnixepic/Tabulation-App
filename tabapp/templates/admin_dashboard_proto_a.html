@@ -1,0 +1,92 @@
+{% extends "admin_dashboard.html" %}
+{% load static tabapp_tags %}
+
+{% block content %}
+<div class="main-content sp-page">
+  <section class="sp-hero">
+    <div class="sp-hero-copy">
+      <span class="sp-eyebrow">Setup prototype A · Guided wizard</span>
+      <h1>Get the event ready to score</h1>
+      <p class="sp-hero-lead">Everything an admin must set up, in the order that prevents mistakes — branding, rounds, roster, judges and fairness rules — with live pre-flight checks before scoring opens.</p>
+      <div class="sp-hero-actions">
+        <a class="btn btn-primary" href="{% url 'tabapp:admin_candidates' %}?variant=B">Try bulk roster <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="{% url 'tabapp:admin_rounds' %}?variant=C">Round blueprint</a>
+        <a class="btn btn-ghost" href="{% url 'tabapp:admin_progress' %}?variant=D">Fairness audit</a>
+      </div>
+      <div class="sp-hero-stats">
+        <span><strong>{{ proto_a.active_count }}</strong> active candidate{{ proto_a.active_count|pluralize }}</span>
+        <span><strong>{{ proto_a.round_count }}</strong> round{{ proto_a.round_count|pluralize }}</span>
+        <span><strong>{{ proto_a.judge_count }}</strong> scoring judge{{ proto_a.judge_count|pluralize }}</span>
+      </div>
+    </div>
+    <div class="sp-ring-wrap" aria-label="{{ proto_a.done }} of {{ proto_a.total }} setup steps ready">
+      <div class="sp-ring" style="--pct: {{ proto_a.pct }};">
+        <div class="sp-ring-inner">
+          <strong>{{ proto_a.pct }}%</strong>
+          <span>{{ proto_a.done }} / {{ proto_a.total }} steps</span>
+        </div>
+      </div>
+      <span class="sp-ring-caption">Setup readiness</span>
+    </div>
+  </section>
+
+  <div class="sp-wizard-grid">
+    <section class="sp-wizard-main">
+      <div class="sp-section-head">
+        <h2>Setup sequence</h2>
+        <span class="muted">Follow the numbered steps top to bottom; each opens the real admin screen.</span>
+      </div>
+      <ol class="sp-steps">
+        {% for s in proto_a.steps %}
+        <li class="sp-step sp-step-{{ s.status }}">
+          <span class="sp-step-num">{{ forloop.counter }}</span>
+          <div class="sp-step-body">
+            <div class="sp-step-head">
+              <h3>{{ s.title }}</h3>
+              <span class="sp-badge sp-badge-{{ s.status }}">
+                {% if s.status == "done" %}Ready{% elif s.status == "warn" %}Review{% else %}To do{% endif %}
+              </span>
+            </div>
+            <p class="sp-step-metric">{{ s.metric }}</p>
+            <p class="muted sp-step-desc">{{ s.desc }}</p>
+            <a class="btn btn-ghost btn-sm" href="{{ s.href }}">{{ s.cta }} <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <aside class="sp-wizard-side">
+      <section class="card sp-checks-card">
+        <div class="sp-section-head sp-section-head-tight">
+          <h2>Pre-flight checks</h2>
+          <span class="pill {% if proto_a.warn_count %}off{% else %}on{% endif %}">
+            {% if proto_a.warn_count %}{{ proto_a.warn_count }} to review{% else %}All clear{% endif %}
+          </span>
+        </div>
+        <p class="muted sp-checks-intro">These run against the real event data — nothing here is saved or changed by the prototype.</p>
+        <ul class="sp-checklist">
+          {% for c in proto_a.checks %}
+          <li class="sp-check sp-check-{{ c.status }}">
+            <span class="sp-check-dot" aria-hidden="true"></span>
+            <div class="sp-check-body">
+              <strong>{{ c.label }}</strong>
+              <p>{{ c.detail }}</p>
+              {% if c.href %}<a href="{{ c.href }}">{{ c.action }} <span aria-hidden="true">→</span></a>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <button type="button" class="btn btn-primary sp-run-check" id="sp-a-run">Run go-live check</button>
+        <div class="sp-run-result" id="sp-a-result" hidden></div>
+      </section>
+
+      <section class="sp-tip-card">
+        <strong>Why this speeds setup up</strong>
+        <p>Admins stop hunting across six screens and guessing what is missing. Each step reports the exact next action, and the checklist catches unfair or incomplete configurations before judges ever see a score sheet.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<script type="application/json" id="sp-a-data">{{ proto_a|safejson }}</script>
+{% endblock %}

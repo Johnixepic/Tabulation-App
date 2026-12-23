@@ -196,8 +196,8 @@ DJANGO_ALLOWED_HOSTS=<LAN-IP>,127.0.0.1
 | - | Data export (CSV) | P1 | Done (`export_scores` view); tested |
 | - | Reset all scores button | P1 | Done (view + `reset_scores --yes` command); resets the finalist cast too; tested |
 | - | Django test suite | P1 | Done: 272 tests in `tabapp/tests/`; run `python manage.py test tabapp` |
-| - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the chrome switches to G · Drawer (compact top strip with burger; the masthead slides in off-canvas behind a backdrop, Escape/backdrop closes — `nav.js`); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`) |
-| - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one subtle hover (lift + shadow, brightness/tint per variant) and never underline — `a:hover` no longer out-specifies `.btn`; chrome is D · Split Masthead (desktop: full-height left brand panel with nav + user/theme footer, no top bar) + G · Drawer (mobile); per-page actions (Logout/Print/Advance Finalists) render in a `.page-actions` row above content; tested (`test_page_chrome.py`) |
+| - | Responsive design (phone/tablet/desktop) | P2 | Done: ≤900px the chrome switches to the Icon Rail + Dock's mobile form — a persistent bottom dock plus a compact top strip whose burger opens the full "All pages" grid sheet (backdrop, close button, Escape and choosing a page close it — `nav.js`); every table sits in a `.table-wrap` horizontal scroller; pinch-zoom allowed (viewport meta); modals capped at 86vh; safe-area insets for notched phones; tested (`ResponsiveLayoutTests`, `test_page_chrome.py`) |
+| - | Page chrome consistency | P2 | Done: `brand` + `css_vars` injected app-wide via `tabapp/context_processors.py` (admin screens used to fall back to "Pageant Tabulation" and drop the palette); `/results/` carries the sidebar nav (staff menu; Scoreboard-only for anonymous big screens); My Settings link highlights `active` on its own page; buttons share one control sizing system (42px primary / 34px compact desktop, 44px touch targets ≤900px; `.btn-sm` defined; matching inputs/board tabs/mode toggle), one subtle hover (lift + shadow, brightness/tint per variant) and never underline; chrome is Icon Rail + Dock (desktop: 74px fixed icon rail expanding on hover/focus to 254px with two-line clamped title + tooltip, nav labels, user/theme footer; mobile: bottom dock + All pages sheet); per-page actions (Logout/Print/Advance Finalists) render in a `.page-actions` row above content; tested (`test_page_chrome.py`) |
 | - | Empty-state board UI | P2 | Done: empty-state row in board.js render + results/activity empty states; tested |
 | - | Broadcast debouncing | P2 | Done (~200ms debounce timer in `tabapp/broadcast.py`); submitter gets fresh board synchronously; tested (`test_debounce.py`) |
 | - | Broadcast failure reporting | P2 | Done: failed broadcasts never go silent — logged at ERROR + counted in `health()`, banner on `/manage/dashboard/`, auto-clears on next success; no retry queue (board heals via next write / WS reconnect / finals polling); tested (`test_broadcast.py`) |
@@ -326,16 +326,23 @@ Key decisions:
   drift to "Pageant Tabulation"). Views passing them explicitly override with the same data. Buttons share
   one hover language — subtle lift + shadow, brightness for solid variants, surface tint for ghost — and
   never underline.
-- **Chrome = D · Split Masthead (desktop) + G · Drawer (mobile)** (chosen from an A–H prototype
-  round, Dec 2026): desktop renders a full-height sticky left `.masthead` panel (logo, event name,
-  slogan, accent rule, nav links via the existing `sidebar_content` blocks, My Settings link, and a
-  footer with the username + light/dark toggle) beside `.main-content` — no top bar. Per-page
-  actions (the existing `navbar_actions` blocks: Logout, Print, Advance Finalists, live status) move
-  to a right-aligned `.page-actions` row at the top of the content column. ≤900px the same masthead
-  element becomes an off-canvas drawer opened by a burger in a sticky `.mobile-strip` (event name
-  ellipses); `nav.js` toggles `body.nav-open`, backdrop/Escape close it. Login/connect use
-  `.auth-shell` and render a branding-only masthead (empty `sidebar_content`). Print CSS hides
-  `.masthead`, `.mobile-strip`, `.backdrop` and `.no-print`.
+- **Chrome = Icon Rail + Dock** (chosen from the A/B/C chrome prototype round, Dec 2026; replaced
+  the earlier D+G Split Masthead/Drawer): desktop renders a fixed 74px left `.masthead` icon rail
+  (logo, nav links via the existing `sidebar_content` blocks, My Settings, and a footer with the
+  username + light/dark toggle) that expands to 254px on hover/focus. The brand text column is
+  locked to the expanded 226px width and clamped to two lines (`-webkit-line-clamp: 2`) with the
+  full name in a `title` tooltip, so the rail reveals pre-laid-out text as it opens — long event
+  titles never reflow/snap mid-animation. Per-page actions (the existing `navbar_actions` blocks:
+  Logout, Print, Advance Finalists, live status) stay in a right-aligned `.page-actions` row at
+  the top of the content column. ≤900px the nav becomes a persistent bottom dock; a compact sticky
+  `.mobile-strip` carries the burger + ellipsised event name and opens the two-column "All pages"
+  grid sheet over the dock (backdrop, close button, Escape, resize or choosing a link closes it;
+  `nav.js` toggles `body.nav-open`). Pages with no nav destinations (login/connect) hide the burger
+  and empty dock via `nav.js`. Login/connect use `.auth-shell` and render a branding-only rail
+  (empty `sidebar_content`). Print CSS hides `.masthead`, `.mobile-strip`, `.nav-backdrop` and
+  `.no-print`. This round also folded in the shared control sizing system: `.btn` 42px / `.btn-sm`
+  34px / inputs 42px on pointer screens, all 44px on ≤900px; `.btn-sm` was previously undefined so
+  table row actions rendered oversized.
 - **UI icons are bundled Material Symbols Rounded, not emoji**: every interface glyph (sidebars,
   buttons, medals, crown badges) renders from `fonts/material-symbols-rounded.woff2` — a pyftsubset
   of the full font cut to the 17 codepoints in use (~3KB vs 385KB). Direct PUA codepoints only
@@ -366,6 +373,18 @@ Key decisions:
   force-push of master + tags was completed 2026-12-23 (master `944507e`; stale
   v1.0.0–v1.2.0 Windows release assets deleted). The app remains pure Django + Channels;
   nothing in Python code, scripts, or CI ever referenced the Rust tree.
+
+- **Setup-workflow prototypes (round 2, throwaway, 2026-12-23):** four read-only explorations of
+  faster event setup + fairness auditing, gated behind `TABULATION_SETUP_PROTO=1`
+  (`settings.SETUP_PROTOTYPE`) and `?variant=A|B|C|D` — A Guided Setup Wizard
+  (`/manage/dashboard/?variant=A`), B Bulk Roster Paste (`/manage/candidates/?variant=B`),
+  C Round Blueprint Matrix (`/manage/rounds/?variant=C`), D Fairness & Integrity Audit
+  (`/manage/progress/?variant=D`). No writes; flag off (default) renders the normal production
+  pages with zero prototype markup/static. Files: `tabapp/setup_prototype.py`,
+  `tabapp/static/tabapp/css/setup_proto.css`, `tabapp/static/tabapp/js/setup_proto.js`,
+  `tabapp/templates/admin_*_proto_*.html`, `setup_proto_variant` in
+  `tabapp/context_processors.py`, `_setup_variant()` branches in `tabapp/views.py`, switcher/static
+  hooks in `base.html`. Delete all of these when the winning direction is folded into production.
 
 - **Post-event polish sprint (2026-12-23):** Event Settings now hosts Export CSV +
   confirm-guarded Reset; logo/background uploads PIL-validated with 8 MB cap; invalid

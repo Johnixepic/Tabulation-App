@@ -6,30 +6,33 @@
   <title>{% block title %}{{ brand.pageant_name|default:"Tabulation" }}{% endblock %}</title>
   {% if css_vars %}<style>:root { {{ css_vars|safe }}; }</style>{% endif %}
   <link rel="stylesheet" href="{% static 'tabapp/css/style.css' %}">
+  {% if setup_proto_variant %}<link rel="stylesheet" href="{% static 'tabapp/css/setup_proto.css' %}">{% endif %}
 </head>
-<body class="{% body_classes %}">
-  {# Mobile chrome (G · Drawer): compact top strip carrying the menu button. ≤900px only. #}
+<body class="{% body_classes %}{% if setup_proto_variant %} setup-proto-active{% endif %}">
+  {# Mobile chrome (Icon Rail + Dock): compact top strip carrying the menu button. ≤900px only. #}
   <header class="mobile-strip no-print">
     <button type="button" class="nav-burger" id="nav-burger"
-            aria-label="Open navigation" aria-controls="masthead" aria-expanded="false">
+            aria-label="Open navigation" aria-controls="masthead-nav" aria-expanded="false">
       <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
     </button>
-    <span class="mobile-event">{{ brand.pageant_name|default:"Pageant Tabulation" }}</span>
+    <span class="mobile-event" title="{{ brand.pageant_name|default:'Pageant Tabulation' }}">{{ brand.pageant_name|default:"Pageant Tabulation" }}</span>
   </header>
 
   <div class="app-shell">
     {% comment %}
-      Desktop chrome (D · Split Masthead): full-height brand panel + nav, no
-      top bar. On ≤900px this same element slides in as G's drawer.
+      Desktop chrome (Icon Rail + Dock): 74px icon rail that expands on
+      hover/focus. On ≤900px the nav becomes a persistent bottom dock and the
+      strip's burger opens the full "all pages" sheet.
     {% endcomment %}
     <aside class="masthead no-print" id="masthead">
       <div class="masthead-brand">
         {% if brand.logo %}<img class="brandlogo" src="{{ brand.logo.url }}" alt="logo">{% endif %}
-        <h1>{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
-        {% if brand.slogan %}<p>{{ brand.slogan }}</p>{% endif %}
+        <h1 title="{{ brand.pageant_name|default:'Pageant Tabulation' }}">{{ brand.pageant_name|default:"Pageant Tabulation" }}</h1>
+        {% if brand.slogan %}<p title="{{ brand.slogan }}">{{ brand.slogan }}</p>{% endif %}
         <div class="masthead-rule" aria-hidden="true"></div>
       </div>
-      <nav class="sidebar-nav" aria-label="Main navigation">
+      <nav class="sidebar-nav" id="masthead-nav" aria-label="Main navigation">
+        <button type="button" class="nav-sheet-close" id="nav-sheet-close" aria-label="Close navigation menu">&times;</button>
         {% block sidebar_content %}{% endblock %}
         {% if user.is_authenticated %}
         <a href="{% url 'tabapp:user_settings' %}" class="sidebar-link{% if request.resolver_match.url_name == 'user_settings' %} active{% endif %}">
@@ -69,6 +72,20 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+  {% if setup_proto_variant %}
+  {# PROTOTYPE — throwaway setup-workflow exploration (delete with setup_proto.* + setup_prototype.py). #}
+  <div class="sp-switcher" id="sp-switcher" role="region" aria-label="Setup prototype switcher">
+    <span class="sp-switch-tag">Setup prototype</span>
+    <nav class="sp-switch-links" aria-label="Setup prototype variants">
+      <a class="sp-switch-btn{% if setup_proto_variant == 'A' %} active{% endif %}" href="{% url 'tabapp:admin_dashboard' %}?variant=A" title="A · Guided Setup Wizard"><b>A</b><span>Wizard</span></a>
+      <a class="sp-switch-btn{% if setup_proto_variant == 'B' %} active{% endif %}" href="{% url 'tabapp:admin_candidates' %}?variant=B" title="B · Bulk Roster Paste"><b>B</b><span>Roster</span></a>
+      <a class="sp-switch-btn{% if setup_proto_variant == 'C' %} active{% endif %}" href="{% url 'tabapp:admin_rounds' %}?variant=C" title="C · Round Blueprint Matrix"><b>C</b><span>Blueprint</span></a>
+      <a class="sp-switch-btn{% if setup_proto_variant == 'D' %} active{% endif %}" href="{% url 'tabapp:admin_progress' %}?variant=D" title="D · Fairness & Integrity Audit"><b>D</b><span>Fairness</span></a>
+    </nav>
+    <a class="sp-switch-exit" href="{{ request.path }}" title="Exit prototype (return to production page)" aria-label="Exit prototype">&times;</a>
+  </div>
+  <script src="{% static 'tabapp/js/setup_proto.js' %}"></script>
+  {% endif %}
   <script src="{% static 'tabapp/js/nav.js' %}"></script>
   <script src="{% static 'tabapp/js/tablesort.js' %}"></script>
 </body>

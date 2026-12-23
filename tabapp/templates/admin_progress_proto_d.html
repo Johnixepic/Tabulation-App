@@ -1,0 +1,145 @@
+{% extends "admin_progress.html" %}
+{% load static %}
+
+{% block content %}
+<div class="main-content sp-page">
+  <section class="sp-hero sp-hero-compact sp-hero-audit">
+    <div class="sp-hero-copy">
+      <span class="sp-eyebrow">Setup prototype D · Fairness &amp; integrity audit</span>
+      <h1>Prove the tabulation is fair before the winner is called</h1>
+      <p class="sp-hero-lead">One audit screen for the questions a pageant chair will ask: is anything missing, are locked rounds safe, does every judge see the same fields, are any scores out of range, and could a tie or unequal round weight decide the crown?</p>
+      <div class="sp-hero-stats">
+        <span><strong>{{ proto_d.active_count }}</strong> active candidate{{ proto_d.active_count|pluralize }}</span>
+        <span><strong>{{ proto_d.round_count }}</strong> round{{ proto_d.round_count|pluralize }}</span>
+        <span><strong>{{ proto_d.judge_count }}</strong> scoring judge{{ proto_d.judge_count|pluralize }}</span>
+        <span><strong>{{ proto_d.actual }}</strong> / {{ proto_d.expected }} entries</span>
+      </div>
+    </div>
+    <div class="sp-audit-summary {% if proto_d.warnings %}has-warn{% endif %}">
+      <span class="sp-audit-kicker">Audit status</span>
+      {% if proto_d.warnings %}
+      <strong>{{ proto_d.warnings }} item{{ proto_d.warnings|pluralize }} to review</strong>
+      <span>Nothing was changed; these are prompts to verify.</span>
+      {% else %}
+      <strong>All integrity checks clear</strong>
+      <span>{{ proto_d.checks|length }} checks passed against live event data.</span>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="sp-audit-grid">
+    <section class="sp-audit-main">
+      <div class="sp-section-head">
+        <h2>Integrity checklist</h2>
+        <div class="sp-filter-row" role="group" aria-label="Filter checks">
+          <button type="button" class="btn btn-ghost btn-sm sp-filter-btn active" data-filter="all">All</button>
+          <button type="button" class="btn btn-ghost btn-sm sp-filter-btn" data-filter="warn">Review only</button>
+        </div>
+      </div>
+      <ul class="sp-checklist sp-audit-checks" id="sp-d-checks">
+        {% for c in proto_d.checks %}
+        <li class="sp-check sp-check-{{ c.status }}" data-status="{{ c.status }}">
+          <span class="sp-check-dot" aria-hidden="true"></span>
+          <div class="sp-check-body">
+            <div class="sp-check-title">
+              <strong>{{ c.label }}</strong>
+              <span class="sp-badge sp-badge-{% if c.status == 'ok' %}done{% elif c.status == 'warn' %}warn{% else %}info{% endif %}">
+                {% if c.status == "ok" %}Pass{% elif c.status == "warn" %}Review{% else %}Note{% endif %}
+              </span>
+            </div>
+            <p>{{ c.detail }}</p>
+            {% if c.href %}<a href="{{ c.href }}">{{ c.action }} <span aria-hidden="true">→</span></a>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted sp-empty-filter" id="sp-d-empty-filter" hidden>No warning items — all clear.</p>
+    </section>
+
+    <aside class="sp-audit-side">
+      <section class="card sp-side-card">
+        <div class="sp-section-head sp-section-head-tight">
+          <h2>Judge bias watch</h2>
+          <span class="pill {% if proto_d.flagged_judges %}off{% else %}on{% endif %}">
+            {% if proto_d.flagged_judges %}{{ proto_d.flagged_judges }} flagged{% else %}Within range{% endif %}
+          </span>
+        </div>
+        <p class="muted sp-preview-note">Each judge’s average score as % of round max versus the panel average, averaged over the rounds they have scored. Bars farther than 10 points from centre are flagged for review.</p>
+        {% if proto_d.bias_rows %}
+        <div class="sp-bias-list">
+          {% for row in proto_d.bias_rows %}
+          <div class="sp-bias-row{% if row.flagged %} is-flagged{% endif %}">
+            <div class="sp-bias-head">
+              <strong>{{ row.judge.name }}</strong>
+              {% if row.scored_rounds %}
+              <span class="sp-bias-delta {% if row.avg_delta > 0 %}pos{% elif row.avg_delta < 0 %}neg{% endif %}">
+                {% if row.avg_delta > 0 %}+{% endif %}{{ row.avg_delta }} pts
+              </span>
+              {% else %}
+              <span class="sp-bias-delta muted">No scores yet</span>
+              {% endif %}
+            </div>
+            {% if row.scored_rounds %}
+            <div class="sp-dev-track" aria-hidden="true">
+              <span class="sp-dev-center"></span>
+              <span class="sp-dev-fill {% if row.avg_delta >= 0 %}pos{% else %}neg{% endif %}{% if row.flagged %} flagged{% endif %}"
+                    style="width: {{ row.bar_pct }}%;"></span>
+            </div>
+            {% endif %}
+            <span class="muted sp-bias-detail">{{ row.detail }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">No scoring judges configured yet.</p>
+        {% endif %}
+      </section>
+
+      <section class="card sp-side-card">
+        <div class="sp-section-head sp-section-head-tight">
+          <h2>Round coverage</h2>
+          <a class="sp-small-link" href="/manage/progress/">Full matrix <span aria-hidden="true">→</span></a>
+        </div>
+        {% for rc in proto_d.round_cov %}
+        <div class="sp-cov-row">
+          <div class="sp-cov-head">
+            <strong>{{ rc.round.name }}</strong>
+            <span class="{% if rc.locked and rc.got < rc.expected %}sp-text-bad{% else %}muted{% endif %}">
+              {{ rc.got }} / {{ rc.expected }}{% if rc.locked %} · Locked{% endif %}
+            </span>
+          </div>
+          <div class="sp-progress-track"><span style="width: {{ rc.pct }}%;"></span></div>
+        </div>
+        {% empty %}
+        <p class="muted">No rounds configured yet.</p>
+        {% endfor %}
+      </section>
+
+      <section class="card sp-side-card">
+        <h2>Tie-break watch</h2>
+        {% if proto_d.tie_groups %}
+        <p class="muted sp-preview-note">Showing top {{ proto_d.tie_groups|length }} of {{ proto_d.tie_total }} tie group{{ proto_d.tie_total|pluralize }} on the current board.</p>
+        <ul class="sp-tie-list">
+          {% for g in proto_d.tie_groups %}
+          <li>
+            <strong>{{ g.total|floatformat:2 }} pts</strong>
+            <span>{% for c in g.candidates %}#{{ c.number }} {{ c.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+            <em class="muted">Ordered by candidate number ascending — deterministic, no coin flip.</em>
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif proto_d.leaderboard_count %}
+        <p class="muted">No ties on the current leaderboard — every displayed grand total is distinct.</p>
+        {% else %}
+        <p class="muted">Leaderboard is empty; tie detection starts once scores are entered.</p>
+        {% endif %}
+      </section>
+
+      <section class="sp-tip-card">
+        <strong>What this catches</strong>
+        <p>Missing entries in locked rounds, judges scoring outside their assigned round, out-of-range values, loud scoring outliers and display ties — the fairness risks that are hard to spot by scanning raw score tables during a live event.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

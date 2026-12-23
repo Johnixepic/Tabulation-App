@@ -6,9 +6,9 @@ Covers the post-event polish batch:
   screens used to fall back to "Pageant Tabulation");
 - /results/ carries the sidebar nav (staff menu; Scoreboard-only anonymous);
 - My Settings highlights itself as the active sidebar link;
-- D · Split Masthead desktop chrome + G · Drawer mobile chrome: the masthead
-  carries brand, nav and the user footer; pages with actions get a page-actions
-  row; the ≤900px strip can shrink/ellipse the event name.
+- Icon Rail + Dock chrome: the masthead carries brand, nav and the user footer;
+  pages with actions get a page-actions row; ≤900px the nav becomes a bottom
+  dock and the strip burger opens the all-pages sheet.
 """
 import re
 from os.path import join, dirname
@@ -104,15 +104,16 @@ class ChromeCssTests(SimpleTestCase):
         for variant in (".btn-primary", ".btn-accent", ".btn-ghost", ".btn-danger"):
             self.assertRegex(self.css, re.escape(variant) + r":hover")
 
-    def test_mobile_drawer_css(self):
-        # G · Drawer: the strip's event name can shrink/ellipse and the
-        # off-canvas masthead slides in when body.nav-open is set.
-        self.assertIn("body.nav-open .masthead", self.css)
+    def test_mobile_dock_css(self):
+        # Icon Rail + Dock: the strip's event name can shrink/ellipse, the
+        # nav is a bottom dock, and body.nav-open turns it into the sheet.
+        self.assertIn("body.nav-open .sidebar-nav", self.css)
         self.assertIn("text-overflow: ellipsis", self.css)
+        self.assertIn(".btn.btn-sm", self.css)
 
 
-class SplitMastheadChromeTests(TestCase):
-    """D · desktop split masthead + G · mobile drawer markup guards."""
+class RailDockChromeTests(TestCase):
+    """Icon Rail + Dock markup guards."""
 
     def setUp(self):
         self.brand, _ = Brand.objects.get_or_create(pk=1)
@@ -124,10 +125,12 @@ class SplitMastheadChromeTests(TestCase):
         self.assertIn('class="masthead', body)
         self.assertIn("masthead-brand", body)
         self.assertIn("masthead-foot", body)
-        # The mobile strip + burger exist in every render; CSS hides them on
-        # desktop and shows them ≤900px.
+        # The mobile strip + burger + sheet close button exist in every render;
+        # CSS hides them on desktop and shows them ≤900px.
         self.assertIn('id="nav-burger"', body)
         self.assertIn("mobile-strip", body)
+        self.assertIn('id="masthead-nav"', body)
+        self.assertIn('id="nav-sheet-close"', body)
         # The old top navbar / left rail are gone.
         self.assertNotIn('class="navbar"', body)
         self.assertNotIn('class="sidebar"', body)

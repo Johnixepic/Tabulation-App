@@ -86,9 +86,10 @@ editing the theme afterwards never changes what's already applied.
 The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
 fallback if a network blocks it). The top scorer of each round column, and of the grand total, is
 marked with an accent ring; ties are highlighted on every tied candidate. Columns nobody has scored
-yet stay plain, so a fresh board never looks fully lit. On desktop the brand/nav masthead stays
-pinned on the left while you scroll long pages (on phones and tablets it opens from the menu
-button in the top strip).
+yet stay plain, so a fresh board never looks fully lit. On desktop the nav rail stays
+pinned on the left while you scroll long pages — hover or focus it to expand the event name and
+labels (on phones and tablets every destination sits in the bottom dock, with the full list under
+the menu button in the top strip).
 
 ### Two-stage competition (Prelims → Finals)
 Two-stage mode is **off by default**: most events run a single stage, where every round is on one
@@ -147,7 +148,7 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 ## 4. Personal settings (every account)
 
-Open **My Settings** in the left masthead (or in the menu drawer on phones/tablets):
+Open **My Settings** in the left rail (or from the bottom dock / All pages sheet on phones and tablets):
 
 - **Theme**: 18 curated looks — nine light/dark families, one of which is your default *Programmers
   Guild* (tinted canvas, white cards, black structure, orange accent): *Midnight* (its dark sibling),

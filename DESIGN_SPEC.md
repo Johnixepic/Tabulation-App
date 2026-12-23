@@ -2,7 +2,7 @@
 
 ## Status (2026-12-23)
 
-Core stack verified, full Django test suite green, D+G chrome shipped, post-event
+Core stack verified, full Django test suite green, Icon Rail + Dock chrome shipped, post-event
 polish sprint applied. LAN real-hardware verification (P0-3) remains before event day.
 `AGENTS.md` is the authoritative current navigation/decision log; this file is the
 condensed design spec + historical bug register.
@@ -35,9 +35,11 @@ condensed design spec + historical bug register.
 - **Theming**: brand palette (Event Settings + `ColorTheme` manager, apply copies onto
   `Brand.palette`) → CSS variables; per-user `User.theme` (18 themes, 9 light/dark
   families) + `User.text_size`; quick light/dark toggle in masthead footer
-- **Chrome**: desktop D · Split Masthead (sticky left brand/nav panel, no top bar, page
-  actions row above content) + mobile G · Drawer (≤900px sticky strip + burger, off-canvas
-  masthead, backdrop/Escape close); print CSS strips chrome
+- **Chrome**: Icon Rail + Dock — desktop 74px fixed left rail expanding on hover/focus to
+  254px (two-line clamped title + tooltip, nav labels, user/theme footer), page actions row above
+  content; mobile ≤900px persistent bottom dock + sticky strip burger opening the "All pages"
+  grid sheet (backdrop/close/Escape/link); shared control sizing 42/34px desktop, 44px mobile;
+  print CSS strips chrome
 - **Static assets**: self-contained, zero external CDNs; bundled Inter variable font +
   Material Symbols Rounded subset; icons as PUA entities
 - **Uploads**: candidate photos, logo, background validated with PIL `verify()` and
