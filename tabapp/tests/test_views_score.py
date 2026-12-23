@@ -155,6 +155,40 @@ class ScoreScreenTests(TestCase):
         resp = self.client.get(reverse("tabapp:score_round", args=[rnd.pk]))
         self.assertEqual(resp.context["values"][str(cand.pk)], "8.500")
 
+    def test_unassigned_judge_redirected_with_warning(self):
+        rnd = make_round(name="Talent")
+        other = make_judge(name="Other", email="other@event.local")
+        rnd.judges.add(other)
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_round", args=[rnd.pk]), follow=True)
+        self.assertRedirects(resp, reverse("tabapp:score_home"))
+        self.assertContains(resp, "not assigned to score Talent")
+
+    def test_assigned_judge_can_open_round(self):
+        rnd = make_round(name="Talent")
+        rnd.judges.add(self.judge)
+        make_candidate(number=1)
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_round", args=[rnd.pk]))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_score_home_flags_unassigned_round(self):
+        rnd = make_round(name="Talent")
+        other = make_judge(name="Other", email="other@event.local")
+        rnd.judges.add(other)
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertContains(resp, "Not assigned")
+        self.assertContains(resp, "You are not assigned to score this round.")
+        self.assertNotContains(resp, reverse("tabapp:score_round", args=[rnd.pk]))
+
+    def test_score_home_keeps_open_rounds_for_unassigned_judge(self):
+        rnd = make_round(name="Talent")
+        self.client.force_login(self.judge_user)
+        resp = self.client.get(reverse("tabapp:score_home"))
+        self.assertTrue(resp.context["rounds"][0].judge_assigned)
+        self.assertContains(resp, reverse("tabapp:score_round", args=[rnd.pk]))
+
 
 class ScoreSubmitTests(TestCase):
     def setUp(self):

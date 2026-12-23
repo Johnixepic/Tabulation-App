@@ -180,12 +180,20 @@ def brand_json(request):
 def score_home(request):
     """Judge landing: pick a round to score."""
     brand = current_brand()
-    rounds = list(Round.objects.all())
+    rounds = list(Round.objects.prefetch_related("judges"))
     # Two-stage mode: Stage 2 (finals) rounds only become visible once the cast
     # is announced; before that they're not scorable by anyone and would just
     # dead-end. Single-stage events show every round to everyone.
     if brand.two_stage_enabled and not Candidate.objects.filter(is_finalist=True).exists():
         rounds = [r for r in rounds if r.stage != Round.STAGE_FINAL]
+    # Flag rounds this judge is not assigned to, so the card is honest before
+    # they click through to a scoring form that would reject every row.
+    judge = getattr(request.user, "judge_profile", None)
+    for r in rounds:
+        assigned_ids = {j.pk for j in r.judges.all()}
+        r.judge_assigned = (
+            judge is None or not assigned_ids or judge.pk in assigned_ids
+        )
     return render(
         request, "score_home.html",
         {"rounds": rounds, "brand": brand,
@@ -205,6 +213,14 @@ def round_scores(request, round_id):
         msgs.warning(request, "This round is locked; no further scoring.")
         return redirect("tabapp:score_home")
 
+    judge = getattr(request.user, "judge_profile", None)
+    # Per-round assignment: when a round names specific judges, everyone else
+    # must find out before filling a whole sheet (score_submit would reject
+    # every row with 403 "not assigned to this round").
+    if judge is not None and rnd.judges.exists() and not rnd.judges.filter(pk=judge.pk).exists():
+        msgs.warning(request, f"You are not assigned to score {rnd.name}.")
+        return redirect("tabapp:score_home")
+
     if rnd.stage == Round.STAGE_FINAL and current_brand().two_stage_enabled:
         # Two-stage mode: finals rounds are scored on the announced cast only.
         candidates = list(Candidate.objects.filter(active=True, is_finalist=True))
@@ -213,7 +229,6 @@ def round_scores(request, round_id):
             return redirect("tabapp:score_home")
     else:
         candidates = list(Candidate.objects.filter(active=True))
-    judge = getattr(request.user, "judge_profile", None)
     values = {}
     if judge:
         for s in judge.scores.filter(round_field=rnd):
