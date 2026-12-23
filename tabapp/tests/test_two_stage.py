@@ -328,7 +328,7 @@ class BoardModeTests(TestCase):
 
 
 class TwoStageSettingsTests(TestCase):
-    """Event Settings exposes cast size and carryover; bad values are ignored."""
+    """Event Settings exposes cast size and carryover; bad values are rejected with an error."""
 
     def setUp(self):
         self.admin = make_user(username="admin", role="admin", is_staff=True)
@@ -352,10 +352,23 @@ class TwoStageSettingsTests(TestCase):
         self.assertEqual(brand.carryover_percent, 25)
 
     def test_out_of_range_values_keep_previous(self):
-        self._save_settings(finalist_count=0, carryover_percent=150)
+        self._save_settings(pageant_name="Saved Name", finalist_count=5, carryover_percent=25)
+        resp = self._save_settings(pageant_name="Rejected Name", finalist_count=0, carryover_percent=150)
         brand = current_brand()
-        self.assertEqual(brand.finalist_count, 3)   # default kept
+        self.assertEqual(brand.finalist_count, 5)
+        self.assertEqual(brand.carryover_percent, 25)
+        # Nothing in the same POST was saved, and the bad fields were reported.
+        self.assertEqual(brand.pageant_name, "Saved Name")
+        self.assertContains(resp, "Finalist count must be between 1 and 50.")
+        self.assertContains(resp, "Carryover percent must be between 0 and 100.")
+
+    def test_non_numeric_values_rejected(self):
+        resp = self._save_settings(finalist_count="three", carryover_percent="ten")
+        brand = current_brand()
+        self.assertEqual(brand.finalist_count, 3)
         self.assertEqual(brand.carryover_percent, 0)
+        self.assertContains(resp, "Finalist count must be a whole number.")
+        self.assertContains(resp, "Carryover percent must be a whole number.")
 
     def test_two_stage_toggle_saved(self):
         self._save_settings(two_stage_enabled="on")

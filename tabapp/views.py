@@ -1213,27 +1213,40 @@ def admin_settings(request):
         # Handle event identity (name / slogan / board visibility)
         elif "pageant_name" in request.POST:
             name = (request.POST.get("pageant_name") or "").strip()
-            if name:  # never blank out the event name; keep the previous one
-                brand.pageant_name = name[:120]
-            brand.slogan = (request.POST.get("slogan") or "").strip()[:200]
-            brand.board_public = request.POST.get("board_public") == "on"
+            slogan = (request.POST.get("slogan") or "").strip()[:200]
+            board_public = request.POST.get("board_public") == "on"
             # Two-stage mode toggle (checkbox: present+checked = on). Most
             # events run a single stage, so this is opt-in.
-            brand.two_stage_enabled = request.POST.get("two_stage_enabled") == "on"
-            # Two-stage knobs: cast size and Stage 1 carryover. Bad/missing
-            # values fall back to safe defaults rather than rejecting the save.
+            two_stage = request.POST.get("two_stage_enabled") == "on"
+            # Validate the two-stage knobs BEFORE writing anything: a malformed
+            # or out-of-range number is reported honestly and nothing is saved
+            # (same atomicity rule as user_settings / candidate photos).
+            errors = []
             try:
                 fc = int(request.POST.get("finalist_count", brand.finalist_count))
-                if 1 <= fc <= 50:
-                    brand.finalist_count = fc
+                if not 1 <= fc <= 50:
+                    errors.append("Finalist count must be between 1 and 50.")
             except (TypeError, ValueError):
-                pass
+                errors.append("Finalist count must be a whole number.")
+                fc = brand.finalist_count
             try:
                 cp = int(request.POST.get("carryover_percent", brand.carryover_percent))
-                if 0 <= cp <= 100:
-                    brand.carryover_percent = cp
+                if not 0 <= cp <= 100:
+                    errors.append("Carryover percent must be between 0 and 100.")
             except (TypeError, ValueError):
-                pass
+                errors.append("Carryover percent must be a whole number.")
+                cp = brand.carryover_percent
+            if errors:
+                for err in errors:
+                    msgs.error(request, err)
+                return redirect("tabapp:admin_settings")
+            if name:  # never blank out the event name; keep the previous one
+                brand.pageant_name = name[:120]
+            brand.slogan = slogan
+            brand.board_public = board_public
+            brand.two_stage_enabled = two_stage
+            brand.finalist_count = fc
+            brand.carryover_percent = cp
             brand.save()
             msgs.success(request, "Event settings saved!")
         # Handle logo upload (validated like every other image upload).
