@@ -366,6 +366,18 @@ Key decisions:
   force-push of master + tags is required once network returns. The app remains pure Django + Channels;
   nothing in Python code, scripts, or CI ever referenced the Rust tree.
 
+- **Post-event polish sprint (2026-12-23):** Event Settings now hosts Export CSV +
+  confirm-guarded Reset; logo/background uploads PIL-validated with 8 MB cap; invalid
+  two-stage numbers are rejected atomically with honest errors; unassigned judges are
+  flagged on score home and redirected from the round form; zero-round events show an
+  empty board/results state (no fabricated 0.0 rankings); malformed non-integer pks
+  return 404; delete endpoints are DELETE-only; `advance_finalists` and `admin_judges`
+  multi-writes are atomic; dead `GrandTotalLog` (migration 0015) + `round_active()`
+  removed; progress matrix numerator/totals count active candidates only; debounce
+  tests are deterministic. Docs reconciled (`docs/API.md`, `docs/DATABASE_SCHEMA.md`,
+  `DESIGN_SPEC.md`, `CODEBASE_REVIEW.md`, `MISSING_FEATURES.md`, `MANUAL.md`). Suite:
+  458 tests green.
+
 ---
 
 ## How to Use This File
