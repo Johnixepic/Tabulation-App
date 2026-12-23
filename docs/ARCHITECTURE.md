@@ -56,12 +56,13 @@ logic, and real-time updates.
 
 A single SQLite database (`db.sqlite3`, gitignored):
 
-- **Brand** — singleton event branding (palette, pageant name, logo)
-- **Candidate** — contestants with unique numbers
-- **Round** — scoring rounds with max/min score bounds and finalize lock
-- **Judge** — named judge identities; scores are attributable
+- **Brand** — singleton event branding (palette, pageant name, logo, background, board visibility, two-stage settings)
+- **ColorTheme** — saved palettes the admin can apply to the brand (copies onto `Brand.palette`)
+- **Candidate** — contestants with unique numbers, optional portrait, finalist flag
+- **Round** — scoring rounds with min/max score bounds, stage, assigned judges, finalize lock
+- **Judge** — named judge identities; scores are attributable; linked 1:1 to a login User
 - **Score** — individual score entries; unique on `(round_field, candidate, judge)`
-- **GrandTotalLog** — cached leaderboard snapshots
+- **User** — auth accounts with role (admin/judge) + per-user theme/text size
 
 ## Data Flow
 
@@ -102,7 +103,8 @@ Standard Django session auth against `db.sqlite3`:
 2. **Idempotent scoring:** `Score` has a unique constraint on
    `(round_field, candidate, judge)`; resubmission updates rather than duplicates.
 3. **Recomputed aggregates:** the leaderboard is recomputed from raw scores on
-   each write, never incrementally updated.
+   each write, never incrementally updated. (The old unused `GrandTotalLog`
+   snapshot model was removed in migration 0015.)
 4. **LAN-first:** designed for offline operation on a local network; zero
    external CDNs — fonts, icons, CSS and JS are all bundled locally.
 5. **Role-based access:** admin (full control) vs. judge (score entry only).

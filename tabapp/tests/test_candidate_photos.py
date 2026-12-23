@@ -189,6 +189,7 @@ class PhotoPayloadTests(TestCase):
         return Candidate.objects.get(number=number)
 
     def test_prelim_board_payload_includes_photo_url(self):
+        make_round(name="Talent")
         cand = self._candidate_with_photo()
         plain = make_candidate(number=2, name="Bob")  # no photo
         board = compute_leaderboard()
@@ -200,6 +201,8 @@ class PhotoPayloadTests(TestCase):
         brand = Brand.objects.get_or_create(pk=1)[0]
         brand.two_stage_enabled = True
         brand.save()
+        make_round(name="Talent", stage=Round.STAGE_PRELIM)
+        make_round(name="Coronation", stage=Round.STAGE_FINAL)
         cand = self._candidate_with_photo()
         Candidate.objects.filter(pk=cand.pk).update(is_finalist=True)
         board = compute_finalist_board()

@@ -12,7 +12,7 @@
 | 6 | `tabapp/templatetags/tabapp_tags.py` | `safejson` returned a plain `str`, so autoescape turned every JSON `"` into `&#34;` inside `<script>`: a JS syntax error that killed all Rounds-page handlers (edit/lock/delete/add did nothing) | Filter now returns `mark_safe` output with `<`, `>`, `&` escaped as `\uXXXX` (valid JSON, neutralizes `</script>` breakout); regression tests in `SafeJsonInlineScriptTests` |
 | 7 | `tabapp/templates/final_results.html` | Multi-line `{# #}` comment rendered **verbatim** at the top of every /results/ page: Django's inline-comment regex has no `re.DOTALL`, so it only matches single-line comments | Comment collapsed to one line; regression tests: live-page check + `TemplateCommentHygieneTests` scans every template for unbalanced `{#`/`#}` per line |
 | 8 | `tabapp/views.py::admin_judges` + `admin_judges.html` | The Judges form had a Password field but **no username field**: the login name was silently forced to the email, so admins couldn't see or set it, and editing a judge's email silently renamed their account (breaking their login) | Form now has an explicit "Login Username" field (blank → falls back to email; edit prefills the current one); new judges without a password are rejected up front (an account with no password can never log in); duplicate-username check covers the explicit name; 5 regression tests in `AdminJudgesTests` |
-| 9 | `style.css` mobile media query + all table templates | On phones (≤768px) the sidebar shrank to a 60px rail with `.sidebar-link span { display:none }`, which hid **both** label and emoji spans, leaving an empty strip; wide tables (board, progress matrix) were crushed unreadable; `user-scalable=no` blocked pinch-zoom | Sidebar is now a fixed bottom bar ≤900px (icon-over-label, horizontally scrollable, safe-area insets); every `<table>` wrapped in `.table-wrap { overflow-x:auto }`; viewport meta allows zoom; modals capped at 86vh; regression tests in `ResponsiveLayoutTests` |
+| 9 | `style.css` mobile media query + all table templates | On phones the old sidebar shrank to a 60px rail and hid labels; wide tables were crushed; `user-scalable=no` blocked pinch-zoom | Mobile chrome is now the G · Drawer (sticky strip + burger, off-canvas masthead; desktop D · Split Masthead); every table sits in `.table-wrap { overflow-x:auto }`; viewport allows zoom; modals capped at 86vh; tested (`ResponsiveLayoutTests`, `test_page_chrome.py`) |
 
 ## Architecture review: what's working well
 
@@ -25,64 +25,43 @@
 - **Audit trail**: `edited_at`/`edited_by` on Score captures modifications.
 - **Static files**: self-contained CSS + JS, no external dependencies.
 
-## Remaining gaps / TODOs (non-blocking but recommended)
+## Remaining gaps / TODOs (status reconciled 2026-12-23)
 
-### 1. No per-round judge assignment (spec gap)
-Original ticket #03 mentioned "per-round judge pools" but the current model has no mechanism to restrict which judges score which rounds. Any authenticated judge can score any open round. This is a simplification, acceptable if all judges score all rounds, but if you need selective assignment, add a `Round.judges` ManyToManyField or a separate `JudgeRoundAssignment` model.
+All ten items originally listed here have since been resolved, except the operational
+notes at the end:
 
-### 2. GrandTotalLog is dead code
-The `GrandTotalLog` model exists in `models.py` but no code writes to it. The leaderboard is computed on demand (read from Score log each time). If you want historical snapshots, wire up writes in `score_submit`; otherwise delete the model to avoid confusion.
+1. **Per-round judge assignment — Done.** `Round.judges` M2M; enforced in `score_submit`
+   and surfaced on `/score/home/` + `/score/round/` (unassigned judge warned/blocked).
+2. **GrandTotalLog dead code — Done.** Model removed (migration 0015); unused
+   `round_active()` helper also removed.
+3. **No data export / backup — Done.** `GET /export/` CSV + Event Settings button +
+   `archive_event` snapshot command.
+4. **No reset-all-scores button — Done.** `POST /reset/scores/` (clears scores + cast,
+   broadcasts zeroed board) with confirm dialog on Event Settings; CLI `reset_scores --yes`.
+5. **MCP server requires `fastmcp` — Documented.** Optional; see README/AGENTS.md.
+6. **No Django test suite — Done.** Full suite under `tabapp/tests/` (run
+   `python manage.py test tabapp`).
+7. **board.js empty state — Done.** Empty-state row rendered for no scores/finalists/
+   rounds.
+8. **WebSocket broadcast on every submit — Done.** Debounced (~200 ms) fan-out with
+   failure health reporting (`tabapp/broadcast.py`), deterministic debounce tests.
+9. **DEBUG=1 by default — Operational.** Dev machine `.env` currently has `DEBUG=1`;
+   flip `DJANGO_DEBUG=0` on the event server before the event.
+10. **SECRET_KEY placeholder — Done in installers.** `setup.sh`/`.bat` and frozen
+    bootstrap generate a random key; confirm the event server's `.env` has a real one.
 
-### 3. No data export / backup
-No way to export scores or back up the database. For a pageant app this is important: if the SQLite file corrupts, all scores are lost. Recommend:
-- Add a `/admin/export/` view that dumps scores as CSV/JSON
-- Document regular `cp db.sqlite3 db.sqlite3.bak` as part of the run procedure
-
-### 4. No "reset all scores" button
-If scoring goes wrong mid-event, there's no easy way to clear all scores and start over (short of deleting via Django admin). Consider adding an admin action "Clear all scores" on the Score model.
-
-### 5. MCP server requires `fastmcp`
-The MCP branding server (`mcp_server/`) depends on the `fastmcp` package which is not installed in the default Python environment. The Windows server needs:
-```
-pip install fastmcp
-```
-Document this explicitly in README.
-
-### 6. No Django test suite
-Only a manual e2e script exists (`/tmp/final_e2e.py`). Before pageant day, add at least:
-```bash
-python manage.py test tabapp --keepdb
-```
-with tests covering: scoring, locking, idempotency, permission checks, leaderboard math.
-
-### 7. board.js empty state
-When no scores exist yet, the WebSocket sends an empty array and the table shows blank rows. Consider rendering a "No scores yet" placeholder instead.
-
-### 8. WebSocket broadcast on every submit (performance)
-Every score write triggers a full `compute_leaderboard()` + broadcast to all connected clients. For a small LAN this is fine, but if many judges score simultaneously you could add debouncing (batch broadcasts 200ms after last write). Low priority for current scale.
-
-### 9. DEBUG=1 by default
-`DJANGO_DEBUG` defaults to `"1"` in settings.py. Turn this off on the production server:
-```bash
-export DJANGO_DEBUG=0
-```
-
-### 10. SECRET_KEY placeholder
-The default `DJANGO_SECRET_KEY` is a known string. Generate a real one on the server:
-```python
-from django.core.management.utils import get_random_secret_key
-print(get_random_secret_key())
-```
-Then set `DJANGO_SECRET_KEY=<output>` in the server's `.env`.
+Operational follow-ups still open:
+- Real-hardware LAN test (P0-3 in `MISSING_FEATURES.md`).
+- Progress-matrix numerator semantics for inactive candidates (R5/R6) — awaiting
+  product decision.
+- Offline network: force-push rewritten `master` + tags and delete stale v1.0.0–v1.2.0
+  Windows release assets once connectivity returns.
 
 ---
 
 ## Verdict
 
-The app is **functionally correct and ready for LAN deployment** after the fixes applied this session. The 5 bugs found and fixed were real runtime issues. The remaining gaps are either intentional simplifications (no per-round judge assignment) or nice-to-haves (export, test suite, empty-state UI). 
-
-**Before pageant day, prioritize:**
-1. Run the e2e script on the actual Windows server (not just this sandbox)
-2. Generate a real `DJANGO_SECRET_KEY` and set `DJANGO_DEBUG=0`
-3. Add at least one manual test pass with real judges on real tablets on the LAN
-4. Decide whether per-round judge assignment is needed: if yes, implement before event day
+The app is **functionally complete and ready for LAN deployment**; the full automated
+test suite is green. What remains before pageant day is operational: run the real
+hardware checklist, confirm production `.env` settings, and optionally settle the
+progress-matrix inactive-candidate question.

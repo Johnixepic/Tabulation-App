@@ -2,163 +2,134 @@
 
 ## Overview
 
-The app uses two separate SQLite databases:
-
-1. **`tabulation.db`**: Rust backend authentication database
-2. **`db.sqlite3`**: Django backend main application database
-
----
-
-## Rust Backend Database (`tabulation.db`)
-
-### Tables
-
-#### `users`
-
-Admin authentication table.
-
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | User ID               |
-| `email`      | TEXT      | NOT NULL, UNIQUE         | Admin email address   |
-| `password_hash`| TEXT    | NOT NULL                 | Hashed password       |
-| `created_at` | TEXT      | NOT NULL, DEFAULT NOW    | Account creation time |
-
-**Migration:** `001_users.sql`
+Single SQLite database, **`db.sqlite3`** (gitignored), configured with WAL mode and
+`busy_timeout=5000`. Django owns the schema through `tabapp/migrations/` (latest:
+`0015_drop_grandtotallog`). There is no separate backend database; the earlier Rust
+experiment was removed.
 
 ---
 
-## Django Backend Database (`db.sqlite3`)
+## Tables (`tabapp` app)
 
-### Tables
+### `tabapp_user` (extends `AbstractUser`)
 
-#### `auth_user` (Django AbstractUser)
+Django's auth user, extended with role and appearance preferences.
 
-Django's built-in user table, extended with a `role` field.
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | User ID |
+| `username` | TEXT | UNIQUE | Login name |
+| `password` | TEXT | NOT NULL | Password hash |
+| `email` | TEXT | Blankable | Email address |
+| `is_staff` | BOOLEAN | DEFAULT False | Staff gate (admins) |
+| `is_superuser` | BOOLEAN | DEFAULT False | Root console admin |
+| `role` | TEXT | DEFAULT `'judge'` | `admin` or `judge` |
+| `theme` | TEXT | DEFAULT `'guild'` | Per-user theme slug (18 choices, 9 light/dark families) |
+| `text_size` | TEXT | DEFAULT `'normal'` | `normal` or `large` |
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | User ID               |
-| `username`   | TEXT      | UNIQUE                   | Username              |
-| `password`   | TEXT      | NOT NULL                 | Hashed password       |
-| `email`      | TEXT      | NOT NULL                 | Email address         |
-| `role`       | TEXT      | DEFAULT 'judge'          | 'admin' or 'judge'    |
+### `tabapp_brand`
 
-#### `brand`
+Singleton event branding/configuration (pk 1).
 
-Pageant branding configuration (singleton).
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK | Brand ID |
+| `palette` | JSON | NOT NULL | Color palette object (default Guild palette) |
+| `pageant_name` | TEXT | DEFAULT `'Pageant Tabulation'`, max 120 | Event name |
+| `slogan` | TEXT | Blankable, max 200 | Event slogan |
+| `logo` | IMAGE | Blankable, nullable | Logo path (`brand/`) |
+| `background` | IMAGE | Blankable, nullable | Full-bleed board background (`brand/bg/`) |
+| `board_public` | BOOLEAN | DEFAULT False | Anonymous big-screen access to board/results |
+| `two_stage_enabled` | BOOLEAN | DEFAULT False | Opt-in Stage 1/Stage 2 competition |
+| `finalist_count` | POSITIVE INT | DEFAULT 3 | Number of Stage 1 finalists advancing |
+| `carryover_percent` | POSITIVE INT | DEFAULT 0 | % of Stage 1 total carried into finals ranking |
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Brand ID              |
-| `palette`    | JSON      | NOT NULL                 | Color palette (JSON)  |
-| `pageant_name`| TEXT     | DEFAULT 'Pageant Tabulation' | Pageant name       |
-| `slogan`     | TEXT      | Blankable                | Pageant slogan        |
-| `logo`       | IMAGE     | Blankable, Nullable      | Logo file path        |
-| `board_public`| BOOLEAN  | DEFAULT False            | Board visibility      |
+### `tabapp_colortheme`
 
-#### `candidate`
+Saved brand palettes managed on Event Settings. Apply copies values onto
+`Brand.palette` (no foreign key).
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | Theme ID |
+| `name` | TEXT | UNIQUE, max 60 | Theme name |
+| `palette` | JSON | NOT NULL | Six swatch keys: primary, accent, bg, surface, surface-2, text (hex colors) |
+
+### `tabapp_candidate`
 
 Pageant candidates.
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Candidate ID          |
-| `number`     | INTEGER   | UNIQUE, NOT NULL         | Contest number        |
-| `name`       | TEXT      | NOT NULL                 | Candidate name        |
-| `email`      | TEXT      | Blankable                | Contact email         |
-| `active`     | BOOLEAN   | DEFAULT True             | Active status         |
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | Candidate ID |
+| `number` | POSITIVE INT | UNIQUE, NOT NULL | Contestant number |
+| `name` | TEXT | NOT NULL, max 150 | Candidate name |
+| `photo` | IMAGE | Blankable, nullable | Optional portrait (`candidates/`) |
+| `active` | BOOLEAN | DEFAULT True | Active status (inactive hidden from score entry/board) |
+| `is_finalist` | BOOLEAN | DEFAULT False | Advanced to Stage 2 by Advance Finalists |
 
-#### `round`
+### `tabapp_round`
 
 Scoring rounds.
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Round ID              |
-| `name`       | TEXT      | NOT NULL                 | Round name            |
-| `max_score`  | INTEGER   | NOT NULL                 | Maximum score allowed |
-| `min_score`  | INTEGER   | NOT NULL, DEFAULT 0      | Minimum (floor) score; 0 = off |
-| `order`      | INTEGER   | NOT NULL                 | Display/order index   |
-| `finalized`  | BOOLEAN   | DEFAULT False            | Lock status           |
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | Round ID |
+| `name` | TEXT | NOT NULL, max 100 | Round name |
+| `description` | TEXT | Blankable | Optional judge guidance |
+| `max_score` | POSITIVE INT | DEFAULT 100 | Maximum score |
+| `min_score` | POSITIVE INT | DEFAULT 0 | Input floor; 0 = off |
+| `order` | POSITIVE INT | DEFAULT 0 | Display order |
+| `stage` | INT | DEFAULT 1 | `1` = Preliminaries, `2` = Finals |
+| `finalized` | BOOLEAN | DEFAULT False | Locked round (scores frozen) |
+| `judges` | M2M → `tabapp_judge` | Blankable | Assigned judges; empty = all judges |
 
-#### `judge`
+### `tabapp_judge`
 
-Judge identities.
+Named judge identities, linked 1:1 to a login account.
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Judge ID              |
-| `name`       | TEXT      | NOT NULL                 | Judge name            |
-| `email`      | TEXT      | UNIQUE, NOT NULL         | Judge email           |
-| `user_id`    | INTEGER   | FOREIGN KEY (auth_user)  | Linked Django user    |
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | Judge ID |
+| `name` | TEXT | NOT NULL, max 150 | Judge name |
+| `email` | TEXT | UNIQUE, NOT NULL | Email / audit identity |
+| `user_id` | INT | FK → `tabapp_user`, SET_NULL, nullable | Linked login account (`judge_profile`) |
 
-#### `score`
+Staff-linked Judge rows are excluded from scoring-judge pickers and the progress matrix.
 
-Individual score submissions.
+### `tabapp_score`
 
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Score ID              |
-| `round_field`| INTEGER   | FOREIGN KEY (round)      | Associated round      |
-| `candidate`  | INTEGER   | FOREIGN KEY (candidate)  | Scoring candidate     |
-| `judge`      | INTEGER   | FOREIGN KEY (judge)      | Submitting judge      |
-| `value`      | DECIMAL   | NOT NULL                 | Score value           |
-| `created_at` | DATETIME  | DEFAULT NOW              | Submission time       |
-| `edited_at`  | DATETIME  | Blankable                | Last edit time        |
-| `edited_by`  | INTEGER   | FOREIGN KEY (auth_user)  | User who edited       |
+One judge's input for one candidate in one round.
 
-**Unique Constraint:** `(round_field, candidate, judge)`, which ensures idempotent writes.
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INTEGER | PK, AUTOINCREMENT | Score ID |
+| `round_field_id` | INT | FK → `tabapp_round`, CASCADE | Round |
+| `candidate_id` | INT | FK → `tabapp_candidate`, CASCADE | Candidate |
+| `judge_id` | INT | FK → `tabapp_judge`, CASCADE | Submitting judge |
+| `value` | DECIMAL(8,3) | NOT NULL | Score value |
+| `created_at` | DATETIME | DEFAULT now | Submission time |
+| `edited_at` | DATETIME | Blankable, nullable | Last edit time |
+| `edited_by_id` | INT | FK → `tabapp_user`, SET_NULL, nullable | User who last edited |
 
-#### `grandtotallog`
-
-Cached leaderboard snapshots.
-
-| Column       | Type      | Constraints              | Description           |
-|--------------|-----------|--------------------------|-----------------------|
-| `id`         | INTEGER   | PRIMARY KEY, AUTOINCREMENT | Log ID                |
-| `computed_at`| DATETIME  | UNIQUE, DEFAULT NOW      | Computation timestamp |
-| `data`       | JSON      | NOT NULL                 | Leaderboard data      |
+**Unique constraint:** `(round_field, candidate, judge)` — idempotent upserts.
 
 ---
 
-## Entity Relationship Diagram
+## Entity relationships
 
 ```
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   brand      │     │   round      │     │   score      │
-├──────────────┤     ├──────────────┤     ├──────────────┤
-│ id (PK)      │     │ id (PK)      │     │ id (PK)      │
-│ palette      │     │ name         │     │ value        │
-│ pageant_name │     │ max_score    │     │ round_field  │
-│ slogan       │     │ order        │     │ candidate    │
-│ logo         │     │ finalized    │     │ judge        │
-│ board_public │     └──────┬───────┘     │ created_at   │
-└──────────────┘            │             └──────┬───────┘
-                            │                    │
-                            ▼                    ▼
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│  candidate   │     │    judge     │     │grandtotallog │
-├──────────────┤     ├──────────────┤     ├──────────────┤
-│ id (PK)      │     │ id (PK)      │     │ computed_at  │
-│ number       │     │ name         │     │ data         │
-│ name         │     │ email        │     └──────────────┘
-│ active       │     │ user_id (FK) │
-└──────────────┘     └──────────────┘
-                            │
-                            ▼
-┌──────────────┐
-│   auth_user  │
-├──────────────┤
-│ id (PK)      │
-│ username     │
-│ role         │
-└──────────────┘
+Brand (singleton)          ColorTheme (standalone palettes)
+Candidate 1───* Score *───1 Round *───* Judge 1───1 User (optional)
+                  │                          
+                  └──────── * Round        (Score cascades on candidate/round/judge delete)
 ```
 
-## Indexes
+## Indexes / uniqueness
 
 - `candidate.number`: UNIQUE
 - `judge.email`: UNIQUE
-- `score.round_field, score.candidate, score.judge`: UNIQUE (composite)
-- `grandtotallog.computed_at`: UNIQUE
+- `judge.user_id`: UNIQUE (OneToOne)
+- `colortheme.name`: UNIQUE
+- `score(round_field, candidate, judge)`: UNIQUE composite
+- `user.username`: UNIQUE (Django auth)

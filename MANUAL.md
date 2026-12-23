@@ -86,8 +86,9 @@ editing the theme afterwards never changes what's already applied.
 The **Scoreboard** updates the instant any judge submits (WebSocket, with an automatic polling
 fallback if a network blocks it). The top scorer of each round column, and of the grand total, is
 marked with an accent ring; ties are highlighted on every tied candidate. Columns nobody has scored
-yet stay plain, so a fresh board never looks fully lit. The sidebar stays pinned under the navbar
-while you scroll long pages.
+yet stay plain, so a fresh board never looks fully lit. On desktop the brand/nav masthead stays
+pinned on the left while you scroll long pages (on phones and tablets it opens from the menu
+button in the top strip).
 
 ### Two-stage competition (Prelims → Finals)
 Two-stage mode is **off by default**: most events run a single stage, where every round is on one
@@ -115,12 +116,13 @@ Rounds belong to a **Stage**: Stage 1 = Prelims, Stage 2 = Finals (set per round
 5. **Announce the winner.** Once a cast exists, `/results/` switches to the *Final Results: Stage 2*
    sheet (finalists only, carryover column included) and prints with the same logo header.
 
-Resetting scores (Reset page or `reset_scores --yes`) wipes the finalist cast along with the scores.
+Resetting scores (the **Reset All Scores** button under Event Settings → Data, or
+`reset_scores --yes`) wipes the finalist cast along with the scores.
 
 ### Announcing results
 Open **Final Results** (`/results/`) for the top-3 podium and the full ranked table. Use the
-**Print** button to produce the paper sheet; print styling strips navigation and sidebars so only
-the results print, headed by the **Programmers Guild** and **Cristal e-College** logos and the
+**Print** button to produce the paper sheet; print styling strips navigation and the masthead so
+only the results print, headed by the **Programmers Guild** and **Cristal e-College** logos and the
 current **Event Name** (set under Event Settings). The page follows the same visibility rule as the
 live board: staff always, anonymous viewers once the board is marked public in Event Settings;
 judge accounts are blocked either way.
@@ -145,7 +147,7 @@ for confirmation first, so use it only if the lock was a mistake (judges can the
 
 ## 4. Personal settings (every account)
 
-Open **My Settings** in the sidebar:
+Open **My Settings** in the left masthead (or in the menu drawer on phones/tablets):
 
 - **Theme**: 18 curated looks — nine light/dark families, one of which is your default *Programmers
   Guild* (tinted canvas, white cards, black structure, orange accent): *Midnight* (its dark sibling),

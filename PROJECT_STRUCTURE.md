@@ -42,14 +42,13 @@ For agents that need to understand or modify specific parts of the codebase.
 
 | Model | Fields | Key Behavior |
 |-------|--------|--------------|
-| `User` | extends AbstractUser; `role` (admin/judge) | `is_admin()` helper method |
-| `Brand` | palette (JSON), pageant_name, slogan, logo (ImageField), board_public | Singleton (pk=1); palette drives CSS variables live |
-| `Candidate` | number (unique), name, email, active | Ordered by number; inactive candidates excluded from leaderboard |
-| `Round` | name, max_score, order, finalized | `finalized=True` locks scoring; ordered by `order` field |
-| `Judge` | name, email | Named identity; scores are attributable to this record |
+| `User` | extends AbstractUser; `role` (admin/judge), `theme`, `text_size` | `is_admin()`, light/dark theme toggle helpers |
+| `Brand` | palette (JSON), pageant_name, slogan, logo, background, board_public, two_stage_enabled, finalist_count, carryover_percent | Singleton (pk=1); palette drives CSS variables live |
+| `ColorTheme` | name (unique), palette (JSON, six hex swatches) | Saved palettes; Apply copies onto `Brand.palette` |
+| `Candidate` | number (unique), name, photo, active, is_finalist | Ordered by number; inactive candidates excluded from leaderboard |
+| `Round` | name, description, max_score, min_score, order, stage, finalized, judges (M2M) | `finalized=True` locks scoring; ordered by `order` field |
+| `Judge` | name, email (unique), user (OneToOne, optional) | Named identity; scores are attributable to this record |
 | `Score` | judge (FK), candidate (FK), round_field (FK), value (Decimal), edited_at, edited_by | Unique constraint: `(round_field, candidate, judge)`; writes are idempotent |
-
-**Note:** `GrandTotalLog` exists in the model but is dead code (no writer). Do not use it.
 
 ---
 
