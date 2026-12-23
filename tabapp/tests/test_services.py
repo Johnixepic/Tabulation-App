@@ -12,13 +12,11 @@ class ComputeLeaderboardTests(TestCase):
         seed_five_rounds()
         self.assertEqual(compute_leaderboard(), [])
 
-    def test_no_rounds_still_lists_candidates_with_zero_total(self):
+    def test_no_rounds_returns_empty_board_not_fabricated_ranking(self):
+        # F4: with zero rounds configured there is nothing to rank; listing
+        # every candidate at 0.0 with a rank would fabricate a result.
         make_candidate(number=1, name="Alice")
-        board = compute_leaderboard()
-        self.assertEqual(len(board), 1)
-        self.assertEqual(board[0]["grand_total"], 0.0)
-        self.assertEqual(board[0]["rounds"], [])
-        self.assertEqual(board[0]["rank"], 1)
+        self.assertEqual(compute_leaderboard(), [])
 
     def test_round_average_is_mean_of_judge_inputs(self):
         rnd = make_round(name="Talent", max_score=10)
@@ -143,10 +141,9 @@ class BestHighlightTests(TestCase):
         self.assertEqual(board["Unscored"]["best_rounds"], [False])
 
     def test_flags_present_even_without_rounds(self):
+        # F4: zero rounds -> empty board (no fabricated rows to flag).
         make_candidate(number=1, name="Alice")
-        row = compute_leaderboard()[0]
-        self.assertEqual(row["best_rounds"], [])
-        self.assertFalse(row["best_total"])
+        self.assertEqual(compute_leaderboard(), [])
 
 
 class BrandUtilTests(TestCase):

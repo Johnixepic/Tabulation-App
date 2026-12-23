@@ -39,6 +39,9 @@ def compute_leaderboard():
         rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
     else:
         rounds = list(Round.objects.order_by("order", "name"))
+    if not rounds:
+        # Zero-round event: an empty board, never a fabricated 0.0 ranking.
+        return []
     active_candidates = Candidate.objects.filter(active=True)
 
     board = []
@@ -89,6 +92,9 @@ def compute_finalist_board():
 
     prelim_rounds = list(Round.objects.filter(stage=Round.STAGE_PRELIM).order_by("order", "name"))
     final_rounds = list(Round.objects.filter(stage=Round.STAGE_FINAL).order_by("order", "name"))
+    if not final_rounds:
+        # Finals not configured yet: no fabricated 0.0 ranking.
+        return []
     finalists = Candidate.objects.filter(active=True, is_finalist=True)
 
     carry_pct = brand.carryover_percent / 100.0

@@ -59,6 +59,13 @@ class FinalResultsTests(TestCase):
         resp = staff_client().get(reverse("tabapp:final_results"))
         self.assertContains(resp, "No scores recorded yet")
 
+    def test_zero_round_event_shows_empty_state_not_fabricated_ranking(self):
+        # F4: candidates exist but no rounds are configured yet.
+        make_candidate(number=1, name="Alice")
+        resp = staff_client().get(reverse("tabapp:final_results"))
+        self.assertContains(resp, "No scores recorded yet")
+        self.assertEqual(resp.context["leaderboard"], [])
+
     def test_event_name_printed_on_results(self):
         """The admin-set event name must appear on the printable sheet."""
         self.brand.pageant_name = "Miss Totolan 2026"
