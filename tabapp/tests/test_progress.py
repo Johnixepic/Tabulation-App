@@ -91,3 +91,20 @@ class AdminProgressTests(TestCase):
         cell = resp.context["rows"][0]["cells"][0]
         # Only the active candidate counts toward coverage.
         self.assertEqual(cell["level"], "full")
+
+    def test_inactive_candidate_scores_excluded_from_numerator_and_total(self):
+        """R5/R6: a withdrawn candidate's score must not inflate coverage/totals."""
+        rnd = make_round(max_score=10)
+        active = make_candidate(number=1, name="Active", active=True)
+        withdrawn = make_candidate(number=2, name="Withdrawn", active=False)
+        judge = make_judge(name="Ada")
+        add_score(rnd, active, judge, 5)
+        add_score(rnd, withdrawn, judge, 6)
+
+        resp = staff_client().get(reverse("tabapp:admin_progress"))
+        row = resp.context["rows"][0]
+        cell = row["cells"][0]
+        # 1 active score / 1 active candidate -> full, label "1" (not "2 / 1").
+        self.assertEqual(cell["level"], "full")
+        self.assertEqual(cell["label"], "1")
+        self.assertEqual(row["total"], 1)

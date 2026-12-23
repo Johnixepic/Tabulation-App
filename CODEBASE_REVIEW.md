@@ -52,8 +52,6 @@ notes at the end:
 
 Operational follow-ups still open:
 - Real-hardware LAN test (P0-3 in `MISSING_FEATURES.md`).
-- Progress-matrix numerator semantics for inactive candidates (R5/R6) — awaiting
-  product decision.
 - Offline network: force-push rewritten `master` + tags and delete stale v1.0.0–v1.2.0
   Windows release assets once connectivity returns.
 

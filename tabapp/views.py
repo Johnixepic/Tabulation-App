@@ -883,14 +883,17 @@ def admin_progress(request):
     rounds = list(Round.objects.order_by("order", "id"))
     active_count = Candidate.objects.filter(active=True).count()
 
-    # Score counts per (judge, round) pair and per judge overall.
+    # Coverage counts only the active cast: both the numerator and the
+    # denominator describe the same roster, so a withdrawn candidate's old
+    # score can never inflate a cell to "9 / 8" or paint a false green.
+    active_scores = Score.objects.filter(candidate__active=True)
     scored = {
         (row["judge_id"], row["round_field_id"]): row["n"]
-        for row in Score.objects.values("judge_id", "round_field_id").annotate(n=Count("id"))
+        for row in active_scores.values("judge_id", "round_field_id").annotate(n=Count("id"))
     }
     totals = {
         row["judge_id"]: row["n"]
-        for row in Score.objects.values("judge_id").annotate(n=Count("id"))
+        for row in active_scores.values("judge_id").annotate(n=Count("id"))
     }
     # Last activity per judge: latest created/edited timestamp across their scores.
     last_activity = {}

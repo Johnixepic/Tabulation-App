@@ -70,7 +70,7 @@ condensed design spec + historical bug register.
 |17 | `tabapp/views.py` | Invalid two-stage settings silently ignored | Atomic validation with honest error messages |
 |18 | `tabapp/views.py` / templates | Unassigned judge could fill a sheet then hit 403s | Score-home flags + round page redirect warning |
 |19 | `tabapp/services.py` | Zero-round event fabricated 0.0 ranking | Empty board/results state |
-|20 | `tabapp/views.py` | R5/R6 progress-matrix inactive-candidate numerator divergence | **Open — awaiting product decision** (numerator counts scores from inactive candidates while denominator counts active only) |
+|20 | `tabapp/views.py` | R5/R6 progress-matrix inactive-candidate numerator divergence (numerator counted scores from inactive candidates while denominator counted active only → "9 / 8", false green) | Active-candidate-only counts for both cells and totals |
 
 Earlier audit items (incl. mobile layout, safejson, comments hygiene, broadcast
 resilience/debounce/health) are recorded in `CODEBASE_REVIEW.md` and `AGENTS.md`.
@@ -79,7 +79,6 @@ resilience/debounce/health) are recorded in `CODEBASE_REVIEW.md` and `AGENTS.md`
 
 ## Known gaps / TODO
 
-- Progress-matrix numerator semantics (R5/R6) — open decision.
 - Real-hardware LAN verification (P0-3 in `MISSING_FEATURES.md`).
 - Live `.env`: flip `DJANGO_DEBUG=0` before the event (dev machine currently has 1).
 - Login has no rate limiting (acceptable for trusted LAN).
